@@ -489,7 +489,7 @@ func (r *Renderer) sidebar(home, active string, hide map[string]bool, links map[
 						}
 						return nil
 					})
-					templ_7745c5c3_Err = c.NavGroup(c.NavGroupProps{Label: t.Label, Icon: c.IconName(t.Icon), Open: t.holds(active)}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var20), templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = c.NavGroup(c.NavGroupProps{Label: t.Label, Icon: r.appIcon(t.Icon), Open: t.holds(active)}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var20), templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -5748,7 +5748,7 @@ func (r *Renderer) navItem(e navEntry, active string) templ.Component {
 			templ_7745c5c3_Var251 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = c.NavItem(c.NavItemProps{Label: e.Label, Href: e.Href, Active: e.lit(active), Icon: c.IconName(e.Icon), NewTab: e.NewTab}).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = c.NavItem(c.NavItemProps{Label: e.Label, Href: e.Href, Active: e.lit(active), Icon: r.appIcon(e.Icon), NewTab: e.NewTab}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

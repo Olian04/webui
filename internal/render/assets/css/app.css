@@ -771,6 +771,21 @@ button.item-button {
   font-size: 14px;
   opacity: 0.85;
 }
+/* An icon that the app named is an svg that refers to its symbol in the app's file of icons, and is drawn in the text's colour. Its box is what the icon font's was: 16px wide, and the
+   14px that its glyphs were high; the outline is scaled to fit it, and centred. */
+svg.ni,
+svg.menu-icon {
+  fill: currentColor;
+}
+.nav-section svg.ni,
+.nav-item svg.ni,
+svg.menu-icon {
+  height: 14px;
+}
+svg.menu-icon {
+  width: 16px;
+  flex: none;
+}
 
 /* command palette */
 .palette {

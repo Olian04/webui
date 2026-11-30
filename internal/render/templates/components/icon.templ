@@ -6,11 +6,9 @@ import (
 	"sync"
 )
 
-// IconName is a Font Awesome Free solid icon, by its name without the class prefix:
-// "house" is the house icon. The renderer draws it with the icon font, which has a
-// file for each group of icons: the ones below are what the design itself uses, and
-// they are in icons_core.txt, which every page links. A name that is not there
-// is drawn only when an app names it, in a page's Nav or an external link.
+// IconName is an icon that the library draws itself, by its Font Awesome name without the class prefix:
+// "gear" is the gear. The renderer draws it with the icon font, which has these and no others: they are in
+// icons_core.txt, and every app is served the same font. The icons that an app names are an AppIcon.
 type IconName string
 
 const (
@@ -101,4 +99,42 @@ func iconMarkup(p IconProps) string {
 	}
 	b.WriteString("></i>")
 	return b.String()
+}
+
+// AppIcon is an icon that the app named, which is drawn from the file of icons that the app serves: the address of that file, and the icon's name in it. The page carries a reference
+// to it and not the outline, which is why an entry with an icon is a few bytes more than one without.
+type AppIcon struct {
+	Sprite string
+	ID     string
+}
+
+// None is whether there is no icon: the entry holds the place of one.
+func (a AppIcon) None() bool { return a.ID == "" }
+
+type appIconKey struct {
+	icon  AppIcon
+	class string
+}
+
+// appIcons is the markup of each app icon with its class, made once: an app names few, and a page draws each of them every time.
+var appIcons sync.Map
+
+// Markup is the icon as it is written on a page, with the class of the place it is in: an svg that is hidden from a reader (the entry's label says what it is) and refers to its
+// symbol in the app's file. The icon's box is the stylesheet's, and the outline is scaled to fit it.
+func (a AppIcon) Markup(class string) string {
+	key := appIconKey{icon: a, class: class}
+	if m, ok := appIcons.Load(key); ok {
+		return m.(string)
+	}
+	m := `<svg class="` + html.EscapeString(class) + `" aria-hidden="true" focusable="false"><use href="` + html.EscapeString(a.Sprite) + "#" + html.EscapeString(a.ID) + `"/></svg>`
+	actual, _ := appIcons.LoadOrStore(key, m)
+	return actual.(string)
+}
+
+// Component is the icon as a templ component, for a template.
+func (a AppIcon) Component(class string) templ.Component {
+	if a.None() {
+		return templ.NopComponent
+	}
+	return templ.Raw(a.Markup(class))
 }

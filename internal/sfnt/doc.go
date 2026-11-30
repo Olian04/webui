@@ -1,5 +1,5 @@
 // Package sfnt reads an OpenType font with CFF outlines and writes a subset of it, as a WOFF file that a browser takes. It is how the renderer cuts the icon font of
-// Font Awesome Free to the icons an app can draw (see assets.IconFont): the whole font is 120 KB and a page draws a few glyphs.
+// Font Awesome Free to the icons the library draws itself (see assets.IconFont): the whole font is 120 KB and the library draws 25 of its glyphs.
 //
 // It is not written for this library. It is the sfnt code of github.com/tdewolff/font (commit 88a7f6b56918, October 2026) with the binary reader and writer of
 // github.com/tdewolff/parse/v2 (v2.8.16), both under the MIT license (LICENSE-font.md and LICENSE-parse.md), copied here and cut down, since this library does

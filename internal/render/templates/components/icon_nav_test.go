@@ -78,14 +78,20 @@ func navOf(t *testing.T, props NavItemProps) page.El {
 	t.Helper()
 
 	p := rendered(t, func(ctx context.Context, b *bytes.Buffer) error { return NavItem(props).Render(ctx, b) })
-	return page.One(t, "the entry", p.ByAttr("href", ""))
+	var links []page.El
+	for _, e := range p.ByAttr("href", "") {
+		if e.Tag() == "a" { // not the use of an icon, which has an href of its own
+			links = append(links, e)
+		}
+	}
+	return page.One(t, "the entry", links)
 }
 
 func TestANavItemIsALinkThatIsCalledWhatItsLabelSaysAndLeadsWhereItsAddressSays(t *testing.T) {
 	t.Parallel()
 
 	for _, label := range []string{"Devices", `A "q" <b> & 'x'`, "Ünï", ""} {
-		entry := navOf(t, NavItemProps{Label: label, Href: "/admin/a?x=1&y=\"2\"", Icon: "bell"})
+		entry := navOf(t, NavItemProps{Label: label, Href: "/admin/a?x=1&y=\"2\"", Icon: AppIcon{Sprite: "/admin/_webui/icons.0a1b2c3d.svg", ID: "fa-bell"}})
 		assert.Equal(t, entry.Attr("href"), "/admin/a?x=1&y=\"2\"")
 		assert.Equal(t, entry.Attr("title"), label)
 		assert.Equal(t, entry.Name(), label)
@@ -97,7 +103,7 @@ func TestANavItemIsALinkThatIsCalledWhatItsLabelSaysAndLeadsWhereItsAddressSays(
 func TestANavItemHasAnIconOrAnEmptyPlaceOfOneAndNeitherIsItsName(t *testing.T) {
 	t.Parallel()
 
-	withIcon := navOf(t, NavItemProps{Label: "Devices", Href: "/x", Icon: "display"})
+	withIcon := navOf(t, NavItemProps{Label: "Devices", Href: "/x", Icon: AppIcon{Sprite: "/admin/_webui/icons.0a1b2c3d.svg", ID: "fa-display"}})
 	assert.True(t, len(withIcon.ByAttr("class", "")) > 0) // the icon is drawn
 	assert.Equal(t, withIcon.AllText(), "Devices")        // and says nothing
 
@@ -115,4 +121,20 @@ func TestANavItemDoesNotLeadToAddressThatWouldRunSomething(t *testing.T) {
 		assert.False(t, strings.HasPrefix(strings.ToLower(entry.Attr("href")), "javascript:"))
 		assert.False(t, strings.HasPrefix(strings.ToLower(entry.Attr("href")), "data:"))
 	}
+}
+
+// An icon that an app named is drawn as a reference to its symbol in the app's file of icons: hidden from a reader, in the class of the place it is in, and not the outline.
+func TestAnAppIconIsAReferenceToItsSymbolInTheAppsFile(t *testing.T) {
+	t.Parallel()
+
+	icon := AppIcon{Sprite: "/admin/_webui/icons.0a1b2c3d.svg", ID: "fa-house"}
+	assert.Equal(t, icon.Markup("ni"), `<svg class="ni" aria-hidden="true" focusable="false"><use href="/admin/_webui/icons.0a1b2c3d.svg#fa-house"/></svg>`)
+	assert.Equal(t, icon.Markup("menu-icon"), `<svg class="menu-icon" aria-hidden="true" focusable="false"><use href="/admin/_webui/icons.0a1b2c3d.svg#fa-house"/></svg>`)
+	assert.Equal(t, icon.Markup("ni"), icon.Markup("ni")) // made once
+	assert.True(t, AppIcon{}.None())
+	assert.False(t, icon.None())
+
+	// What is written into the markup is escaped, whatever it is.
+	hostile := AppIcon{Sprite: `/a"><script>`, ID: `x"y`}
+	assert.False(t, strings.Contains(hostile.Markup(`c"`), `"><script>`))
 }

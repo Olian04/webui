@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 
+	"github.com/Olian04/webui/pkg/icon/fontawesome"
 	"github.com/Olian04/webui/pkg/webui"
 )
 
@@ -42,7 +43,7 @@ func Example() {
 		Brand: webui.Brand{Name: "Acme"},
 		Pages: webui.Pages{Devices},
 		Navigation: []webui.NavItem{
-			webui.NavPage{Page: Devices, Label: "Devices", Icon: "display"},
+			webui.NavPage{Page: Devices, Label: "Devices", Icon: fontawesome.Display},
 		},
 	}
 

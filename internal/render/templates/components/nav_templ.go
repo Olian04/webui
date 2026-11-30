@@ -217,7 +217,7 @@ func BrandLogo(logo string) templ.Component {
 // NavGroupProps is a category of the sidebar: a name, the icon that the app gave it, and whether it is open.
 type NavGroupProps struct {
 	Label string
-	Icon  IconName
+	Icon  AppIcon
 	Open  bool // it holds the entry that is on screen
 }
 
@@ -272,8 +272,8 @@ func NavGroup(p NavGroupProps) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if p.Icon != IconNone {
-			templ_7745c5c3_Err = Icon(IconProps{Name: p.Icon, Class: "ni"}).Render(ctx, templ_7745c5c3_Buffer)
+		if !p.Icon.None() {
+			templ_7745c5c3_Err = p.Icon.Component("ni").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -322,7 +322,7 @@ func NavGroup(p NavGroupProps) templ.Component {
 type NavItemProps struct {
 	Label  string
 	Href   string
-	Icon   IconName
+	Icon   AppIcon
 	Active bool
 	NewTab bool // the address is on the web: it opens in a tab of its own, and says so to a reader
 }
@@ -349,8 +349,8 @@ func NavItem(p NavItemProps) templ.Component {
 		b.WriteString(` target="_blank" rel="noopener noreferrer"`)
 	}
 	b.WriteByte('>')
-	if p.Icon != IconNone {
-		b.WriteString(iconOf(p.Icon, "ni").markup)
+	if !p.Icon.None() {
+		b.WriteString(p.Icon.Markup("ni"))
 	} else {
 		b.WriteString(`<span class="ni ni-blank" aria-hidden="true"></span>`) // holds the place of an icon, so that the labels line up
 	}

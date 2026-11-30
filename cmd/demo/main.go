@@ -46,6 +46,7 @@ import (
 	// And TypeScript's, which is large (about 7 MB of worker), so it is the one to leave out when
 	// the program should be small: the editor then highlights TypeScript and checks nothing.
 	_ "github.com/Olian04/webui/pkg/codeeditor/typescript"
+	"github.com/Olian04/webui/pkg/icon/fontawesome"
 	"github.com/Olian04/webui/pkg/prom"
 	"github.com/Olian04/webui/pkg/webui"
 )
@@ -61,52 +62,52 @@ var app = webui.App{
 	// The links behind their own button in the top bar, made of the same entries as the sidebar's: a NavURL on its own, a NavGroup of them under a caption, and a NavPage that opens a page
 	// of the app, which is left out for a visitor whose Guard refuses it. A NavURL is used as written: a web address opens in a tab of its own, a path such as /login in this one.
 	Menu: []webui.NavItem{
-		webui.NavURL{Label: "Status page", Icon: "heart-pulse", URL: "https://example.com/status"},
+		webui.NavURL{Label: "Status page", Icon: fontawesome.HeartPulse, URL: "https://example.com/status"},
 		webui.NavGroup{Label: "Help", Items: []webui.NavItem{
-			webui.NavURL{Label: "Documentation", Icon: "book", URL: "https://pkg.go.dev/github.com/Olian04/webui/pkg/webui"},
-			webui.NavURL{Label: "Report a problem", Icon: "bug", URL: "https://github.com/Olian04/webui/issues"},
+			webui.NavURL{Label: "Documentation", Icon: fontawesome.Book, URL: "https://pkg.go.dev/github.com/Olian04/webui/pkg/webui"},
+			webui.NavURL{Label: "Report a problem", Icon: fontawesome.Bug, URL: "https://github.com/Olian04/webui/issues"},
 		}},
 		webui.NavGroup{Label: "Account", Items: []webui.NavItem{
-			webui.NavPage{Page: Audit, Label: "My audit log", Icon: "clock-rotate-left"},
-			webui.NavURL{Label: "Log out", Icon: "right-from-bracket", URL: "/login"},
+			webui.NavPage{Page: Audit, Label: "My audit log", Icon: fontawesome.ClockRotateLeft},
+			webui.NavURL{Label: "Log out", Icon: fontawesome.RightFromBracket, URL: "/login"},
 		}},
 	},
 	// The sidebar, in the order written, and made of all four kinds of entry. A NavPage on its own is an entry with no category (the first here); a NavGroup is a category that opens and
 	// closes, with an icon, open when it holds the page on screen; a NavPages is one entry for each address of a page that has arguments (the sites); a NavURL opens an address, in a tab of
 	// its own when it is on the web (the last of the handbook). A page that is in no entry (a detail page, a form for a new device) lights the entry of its nearest ancestor.
 	Navigation: []webui.NavItem{
-		webui.NavPage{Page: Overview, Label: "Overview", Icon: "house"},
-		webui.NavGroup{Label: "Platform", Icon: "server", Items: []webui.NavItem{
-			webui.NavPage{Page: Devices, Label: "Devices", Icon: "display"},
-			webui.NavPage{Page: Compare, Label: "Compare devices", Icon: "code-compare"},
-			webui.NavPage{Page: Sites, Label: "Sites", Icon: "location-dot"},
-			webui.NavPage{Page: Alerts, Label: "Alerts", Icon: "bell"},
-			webui.NavPage{Page: Activity, Label: "Activity", Icon: "bolt"},
+		webui.NavPage{Page: Overview, Label: "Overview", Icon: fontawesome.House},
+		webui.NavGroup{Label: "Platform", Icon: fontawesome.Server, Items: []webui.NavItem{
+			webui.NavPage{Page: Devices, Label: "Devices", Icon: fontawesome.Display},
+			webui.NavPage{Page: Compare, Label: "Compare devices", Icon: fontawesome.CodeCompare},
+			webui.NavPage{Page: Sites, Label: "Sites", Icon: fontawesome.LocationDot},
+			webui.NavPage{Page: Alerts, Label: "Alerts", Icon: fontawesome.Bell},
+			webui.NavPage{Page: Activity, Label: "Activity", Icon: fontawesome.Bolt},
 		}},
-		webui.NavGroup{Label: "Sites", Icon: "location-dot", Items: []webui.NavItem{
+		webui.NavGroup{Label: "Sites", Icon: fontawesome.LocationDot, Items: []webui.NavItem{
 			// A page with arguments has one entry for each address it lists: each site, which the page loads when a page is drawn. The page of a site lights its entry, and so does
 			// any page below it that borrows its place.
-			webui.NavPages[SiteArgs]{Page: SiteDetail, Load: siteAddresses, Label: siteLabel, Icon: "location-dot"},
+			webui.NavPages[SiteArgs]{Page: SiteDetail, Load: siteAddresses, Label: siteLabel, Icon: fontawesome.LocationDot},
 		}},
-		webui.NavGroup{Label: "Configuration", Icon: "sliders", Items: []webui.NavItem{
-			webui.NavPage{Page: Ingest, Label: "Ingest", Icon: "database"},
+		webui.NavGroup{Label: "Configuration", Icon: fontawesome.Sliders, Items: []webui.NavItem{
+			webui.NavPage{Page: Ingest, Label: "Ingest", Icon: fontawesome.Database},
 			webui.NavPage{Page: Retention, Label: "Retention and archival policy for every kind of collected event"}, // no Icon: the place of one stays empty, and the label is cut short when it is wider than the sidebar
-			webui.NavPage{Page: Configuration, Label: "Config", Icon: "file-code"},
-			webui.NavPage{Page: PagingRule, Label: "Paging rule", Icon: "code"},
+			webui.NavPage{Page: Configuration, Label: "Config", Icon: fontawesome.FileCode},
+			webui.NavPage{Page: PagingRule, Label: "Paging rule", Icon: fontawesome.Code},
 		}},
-		webui.NavGroup{Label: "Operations", Icon: "gears", Items: []webui.NavItem{
-			webui.NavPage{Page: System, Label: "System", Icon: "wave-square"},
-			webui.NavPage{Page: HealthChecks, Label: "Health checks", Icon: "heart-pulse"},
-			webui.NavPage{Page: Audit, Label: "Audit log", Icon: "list"},
-			webui.NavPage{Page: FirmwarePage, Label: "Firmware", Icon: "database"},
-			webui.NavPage{Page: FilesRoot, Label: "Files", Icon: "folder-open"},
+		webui.NavGroup{Label: "Operations", Icon: fontawesome.Gears, Items: []webui.NavItem{
+			webui.NavPage{Page: System, Label: "System", Icon: fontawesome.WaveSquare},
+			webui.NavPage{Page: HealthChecks, Label: "Health checks", Icon: fontawesome.HeartPulse},
+			webui.NavPage{Page: Audit, Label: "Audit log", Icon: fontawesome.List},
+			webui.NavPage{Page: FirmwarePage, Label: "Firmware", Icon: fontawesome.Database},
+			webui.NavPage{Page: FilesRoot, Label: "Files", Icon: fontawesome.FolderOpen},
 		}},
-		webui.NavGroup{Label: "Handbook", Icon: "book", Items: []webui.NavItem{
-			webui.NavPage{Page: HandbookRunbook, Label: "Runbook", Icon: "book-open"},
-			webui.NavPage{Page: HandbookIncidents, Label: "Incidents", Icon: "triangle-exclamation"},
-			webui.NavPage{Page: HandbookSinks, Label: "Sinks", Icon: "plug"},
-			webui.NavPage{Page: HandbookGlossary, Label: "Glossary", Icon: "spell-check"},
-			webui.NavURL{Label: "The library's reference", Icon: "arrow-up-right-from-square", URL: "https://pkg.go.dev/github.com/Olian04/webui/pkg/webui"},
+		webui.NavGroup{Label: "Handbook", Icon: fontawesome.Book, Items: []webui.NavItem{
+			webui.NavPage{Page: HandbookRunbook, Label: "Runbook", Icon: fontawesome.BookOpen},
+			webui.NavPage{Page: HandbookIncidents, Label: "Incidents", Icon: fontawesome.TriangleExclamation},
+			webui.NavPage{Page: HandbookSinks, Label: "Sinks", Icon: fontawesome.Plug},
+			webui.NavPage{Page: HandbookGlossary, Label: "Glossary", Icon: fontawesome.SpellCheck},
+			webui.NavURL{Label: "The library's reference", Icon: fontawesome.ArrowUpRightFromSquare, URL: "https://pkg.go.dev/github.com/Olian04/webui/pkg/webui"},
 		}},
 	},
 	Pages: webui.Pages{Overview, Devices, NewDevicePage, Details, Compare, Sites, SiteDetail, Alerts, AlertDetails, Activity, ReleaseDay, Ingest, Retention, Configuration, PagingRule, System, Audit, FirmwarePage, FilesRoot, FilesAt, HandbookRunbook, HandbookIncidents, HandbookSinks, HandbookGlossary, HealthChecks},

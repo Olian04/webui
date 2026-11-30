@@ -1,0 +1,153 @@
+package webui_test
+
+import (
+	"math"
+	"net/http"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/Olian04/webui/pkg/icon/fontawesome"
+	"github.com/Olian04/webui/pkg/webui"
+	"github.com/Olian04/webui/test/util/assert"
+	"github.com/Olian04/webui/test/util/page"
+)
+
+// drawn is an Icon of a test's own: the symbol it is given. A program may write one for a picture of its own, such as its logo.
+type drawn webui.Symbol
+
+func (d drawn) Symbol() webui.Symbol { return webui.Symbol(d) }
+
+// shape is a well-formed icon with the ID it is given, drawn in a ten by ten box.
+func shape(id string) drawn {
+	return drawn{ID: id, ViewBox: webui.ViewBox{Width: 10, Height: 10}, Path: "M0 0L10 10z"}
+}
+
+// panics is an Icon whose Symbol fails.
+type panics struct{}
+
+func (panics) Symbol() webui.Symbol { panic("no drawing") }
+
+// iconApp has one entry for each icon it is given, each to a page of its own.
+func iconApp(icons ...webui.Icon) webui.App {
+	var pages webui.Pages
+	var nav []webui.NavItem
+	for i, icon := range icons {
+		id := webui.PageID[webui.NoArgs]("/p" + string(rune('a'+i)))
+		pages = append(pages, webui.Page[webui.NoArgs]{Path: id, View: webui.Stack{}})
+		nav = append(nav, webui.NavPage{Page: id, Label: "Entry " + string(rune('A'+i)), Icon: icon})
+	}
+	return webui.App{Pages: pages, Navigation: nav}
+}
+
+func compileProblems(t *testing.T, app webui.App) string {
+	t.Helper()
+	var all string
+	for _, e := range compileErrors(t, app) {
+		all += e.Error() + "\n"
+	}
+	return all
+}
+
+// An icon is data that the app is compiled with, so what is wrong with it is said at startup, naming the entry and what to change: a drawing that cannot be a symbol of the file
+// of icons is not found as a missing picture in a page.
+func TestCompileRefusesAnIconThatIsNotWellFormed(t *testing.T) {
+	t.Parallel()
+
+	box := webui.ViewBox{Width: 10, Height: 10}
+	for name, tc := range map[string]struct {
+		icon webui.Icon
+		want []string
+	}{
+		"an ID with a capital":       {drawn{ID: "Fa-house", ViewBox: box, Path: "M0 0z"}, []string{"App.Navigation[0]", "Icon", `"Fa-house"`}},
+		"an ID with a space":         {drawn{ID: "fa house", ViewBox: box, Path: "M0 0z"}, []string{"App.Navigation[0]", `"fa house"`}},
+		"an ID with a quote":         {drawn{ID: `a"b`, ViewBox: box, Path: "M0 0z"}, []string{"App.Navigation[0]", "ID"}},
+		"no ID":                      {drawn{ViewBox: box, Path: "M0 0z"}, []string{"App.Navigation[0]", "ID"}},
+		"a box with no width":        {drawn{ID: "a", ViewBox: webui.ViewBox{Height: 10}, Path: "M0 0z"}, []string{"App.Navigation[0]", "ViewBox"}},
+		"a negative height":          {drawn{ID: "a", ViewBox: webui.ViewBox{Width: 10, Height: -1}, Path: "M0 0z"}, []string{"App.Navigation[0]", "ViewBox"}},
+		"a box that is not a number": {drawn{ID: "a", ViewBox: webui.ViewBox{Width: math.NaN(), Height: 10}, Path: "M0 0z"}, []string{"App.Navigation[0]", "ViewBox"}},
+		"an infinite box":            {drawn{ID: "a", ViewBox: webui.ViewBox{X: math.Inf(1), Width: 10, Height: 10}, Path: "M0 0z"}, []string{"App.Navigation[0]", "ViewBox"}},
+		"no path":                    {drawn{ID: "a", ViewBox: box}, []string{"App.Navigation[0]", "Path"}},
+		"a path with markup":         {drawn{ID: "a", ViewBox: box, Path: `M0 0"/><script>alert(1)</script>`}, []string{"App.Navigation[0]", "Path"}},
+		"a path with a word":         {drawn{ID: "a", ViewBox: box, Path: "move to the corner"}, []string{"App.Navigation[0]", "Path"}},
+		"a Symbol that panics":       {panics{}, []string{"App.Navigation[0]", "Icon", "Symbol"}},
+	} {
+		refuses(t, compileProblems(t, iconApp(tc.icon)), tc.want...)
+		_ = name
+	}
+}
+
+func TestCompileAcceptsAnIconOfASetAndOneOfTheProgramsOwn(t *testing.T) {
+	t.Parallel()
+
+	_, err := iconApp(fontawesome.House, shape("acme-logo"), nil).Compile("/admin")
+	assert.NoError(t, err) // a nil icon is no icon
+}
+
+// The app serves one file with every icon it names, so one name cannot be two drawings.
+func TestCompileRefusesTwoDifferentDrawingsWithOneID(t *testing.T) {
+	t.Parallel()
+
+	same := drawn{ID: "fa-house", ViewBox: webui.ViewBox{Width: 10, Height: 10}, Path: "M5 5z"} // not the house of the set
+	refuses(t, compileProblems(t, iconApp(fontawesome.House, same)), "App.Navigation[1]", "Icon", `"fa-house"`, "App.Navigation[0]")
+	_, err := iconApp(fontawesome.House, fontawesome.House, shape("a"), shape("a")).Compile("/admin")
+	assert.NoError(t, err) // the same drawing again is one icon
+}
+
+// What an entry says of its icon is a reference to a symbol in the file the app serves, and the file has that symbol, drawn from what the icon gave.
+func TestAnIconIsDrawnFromTheAppsFileOfIcons(t *testing.T) {
+	t.Parallel()
+
+	h := iconApp(fontawesome.House, shape("acme-logo")).MustCompile("/admin")
+	p := pageOf(t, h, "/admin/pa")
+	sprite := assetURL(t, h, "icons.svg")
+	assert.True(t, regexp.MustCompile(`^/admin/_webui/icons\.[0-9a-f]{8}\.svg$`).MatchString(sprite))
+
+	entry := page.One(t, "the first entry", p.ByRole("link", "Entry A"))
+	icon := entry.Children()[0]
+	assert.Equal(t, icon.Tag(), "svg")
+	assert.Equal(t, icon.Attr("aria-hidden"), "true") // the entry is called by its label
+	assert.Equal(t, icon.Children()[0].Attr("href"), sprite+"#fa-house")
+	assert.Equal(t, page.One(t, "the second entry", p.ByRole("link", "Entry B")).Children()[0].Children()[0].Attr("href"), sprite+"#acme-logo")
+
+	rec := serve(h, http.MethodGet, sprite)
+	assert.Equal(t, rec.Code, http.StatusOK)
+	assert.Equal(t, rec.Header().Get("Content-Type"), "image/svg+xml")
+	assert.Contains(t, rec.Header().Get("Cache-Control"), "immutable")
+	body := rec.Body.String()
+	assert.Contains(t, body, `<symbol id="fa-house" viewBox="0 0 512 512"><path d="M277.8 8.6`)
+	assert.Contains(t, body, `<symbol id="acme-logo" viewBox="0 0 10 10"><path d="M0 0L10 10z"/></symbol>`)
+}
+
+// A page carries a reference and not the outline, which is the reason for the file: the same entries with an outline each made every page about twice as big.
+func TestAPageCarriesAReferenceToAnIconAndNotItsOutline(t *testing.T) {
+	t.Parallel()
+
+	h := iconApp(fontawesome.House, fontawesome.Bell, fontawesome.Server).MustCompile("/admin")
+	body := serve(h, http.MethodGet, "/admin/pa").Body.String()
+	assert.False(t, strings.Contains(body, "<path"))
+	assert.False(t, strings.Contains(body, "M277.8 8.6"))
+}
+
+func TestAnAppThatNamesNoIconServesNoFileOfThemAndLinksNone(t *testing.T) {
+	t.Parallel()
+
+	h := iconApp(nil, nil).MustCompile("/admin")
+	assert.False(t, strings.Contains(serve(h, http.MethodGet, "/admin/pa").Body.String(), "_webui/icons."))
+}
+
+// Every Font Awesome icon is a value of the set, drawn as one path in a box that starts at 0,0, so that an icon that is not in the set is not a name in the program.
+func TestEveryFontAwesomeIconIsWellFormed(t *testing.T) {
+	t.Parallel()
+
+	for name, icon := range map[string]webui.Icon{"House": fontawesome.House, "Bell": fontawesome.Bell, "N0": fontawesome.N0, "ArrowUpRightFromSquare": fontawesome.ArrowUpRightFromSquare, "Display": fontawesome.Display} {
+		sym := icon.Symbol()
+		assert.True(t, strings.HasPrefix(sym.ID, "fa-"))
+		assert.Equal(t, sym.ViewBox.Height, 512.0)
+		assert.True(t, sym.ViewBox.Width > 0 && sym.Path != "")
+		_ = name
+	}
+	assert.Equal(t, fontawesome.House.Symbol().ID, "fa-house")
+	assert.Equal(t, fontawesome.ArrowUpRightFromSquare.Symbol().ID, "fa-arrow-up-right-from-square")
+	assert.Equal(t, fontawesome.N0.Symbol().ID, "fa-0")
+}

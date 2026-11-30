@@ -110,7 +110,7 @@ templ (r *Renderer) sidebar(home, active string, hide map[string]bool, links map
 					@r.navItem(e, active)
 				}
 			} else {
-				@c.NavGroup(c.NavGroupProps{Label: t.Label, Icon: c.IconName(t.Icon), Open: t.holds(active)}) {
+				@c.NavGroup(c.NavGroupProps{Label: t.Label, Icon: r.appIcon(t.Icon), Open: t.holds(active)}) {
 					for _, e := range t.Entries {
 						@r.navItem(e, active)
 					}
@@ -1277,5 +1277,5 @@ templ SearchPage(query string, groups []SearchGroup) {
 
 // navItem is an entry of the sidebar: a link to a page, or to an address, which opens in a tab of its own when it is on the web.
 templ (r *Renderer) navItem(e navEntry, active string) {
-	@c.NavItem(c.NavItemProps{Label: e.Label, Href: e.Href, Active: e.lit(active), Icon: c.IconName(e.Icon), NewTab: e.NewTab})
+	@c.NavItem(c.NavItemProps{Label: e.Label, Href: e.Href, Active: e.lit(active), Icon: r.appIcon(e.Icon), NewTab: e.NewTab})
 }

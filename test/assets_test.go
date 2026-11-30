@@ -54,7 +54,7 @@ func assetURL(t *testing.T, h http.Handler, logical string) string {
 	if dot > 0 {
 		base, ext = logical[:dot], logical[dot:]
 	}
-	pattern := regexp.MustCompile(`(/[^"' ]*_webui/` + regexp.QuoteMeta(base) + `\.[0-9a-f]{8}` + regexp.QuoteMeta(ext) + `)["' >]`)
+	pattern := regexp.MustCompile(`(/[^"' ]*_webui/` + regexp.QuoteMeta(base) + `\.[0-9a-f]{8}` + regexp.QuoteMeta(ext) + `)["' >#]`)
 
 	rec := serve(h, http.MethodGet, "/admin/")
 	if rec.Code == http.StatusFound { // the root goes to the first page

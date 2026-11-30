@@ -8,7 +8,6 @@ import (
 	"github.com/Olian04/webui/internal/args"
 	"github.com/Olian04/webui/internal/convert"
 	"github.com/Olian04/webui/internal/ir"
-	"github.com/Olian04/webui/internal/render/assets"
 )
 
 // NavItem is an entry of [App.Navigation] (the sidebar) or [App.Menu] (the links behind the button in the top bar): a [NavPage], a [NavPages], a [NavURL] or a [NavGroup].
@@ -37,9 +36,8 @@ type NavPage struct {
 	// Label is what the entry says. It is required.
 	Label string
 
-	// Icon is the name of a Font Awesome Free solid icon, "house" for fa-house, drawn beside the label. An unknown name is a compile error. Without one, the place of an icon is
-	// left empty, so that the labels line up.
-	Icon string
+	// Icon is drawn beside the label: a value of an icon set, such as fontawesome.House. Without one, the place of an icon is left empty, so that the labels line up.
+	Icon Icon
 }
 
 // NavPages is an entry for a page that lists an entry for each of several addresses: the sites of a fleet, the projects of a team. The page is the one it opens, and A its arguments,
@@ -58,7 +56,7 @@ type NavPages[A any] struct {
 	Label func(a A) string
 
 	// Icon is drawn beside each entry, as [NavPage.Icon] is.
-	Icon string
+	Icon Icon
 }
 
 // NavURL is an entry that opens an address: a path on the same site, such as "/logout", or an http, https or mailto address. The address is used as written, and the mount prefix is
@@ -69,7 +67,7 @@ type NavURL struct {
 	Label string
 
 	// Icon is drawn beside the label, as [NavPage.Icon] is.
-	Icon string
+	Icon Icon
 
 	// URL is where it goes: an http, https or mailto address, or a path on the same site. Nothing else is one: a script or a data address in a link is how a stored value becomes code.
 	URL string
@@ -83,7 +81,7 @@ type NavGroup struct {
 	Label string
 
 	// Icon is drawn before the name, as [NavPage.Icon] is.
-	Icon string
+	Icon Icon
 
 	// Items are the entries under it: a [NavPage], a [NavPages] or a [NavURL] (a [NavPages] only in the sidebar).
 	Items []NavItem
@@ -96,6 +94,7 @@ type navCheck struct {
 	seen    map[string]string // the entries of the list being checked by the page they open, to say where a page is in it twice
 	menu    bool              // the list is the menu: it cannot list several pages
 	inGroup bool
+	icons   map[string]iconSeen // the icons of both lists by ID: the app serves one file of them, so an ID is one drawing
 }
 
 func (c *navCheck) bad(at, detail, fix string) {
@@ -108,15 +107,40 @@ func (c *navCheck) label(at, label string) {
 	}
 }
 
-func (c *navCheck) icon(at, icon string) {
-	if icon == "" || assets.HasIcon(icon) {
+// icon checks the icon of an entry: what it gives is well-formed, and no other icon of the app has its ID with a different drawing, since the app serves one file with all of them.
+func (c *navCheck) icon(at string, i Icon) {
+	if i == nil {
 		return
 	}
-	fix := "Use the name of a Font Awesome Free solid icon, such as \"book\", or leave Icon empty."
-	if after, ok := strings.CutPrefix(icon, "fa-"); ok {
-		fix = fmt.Sprintf("Write the name without the fa- prefix: %q.", after)
+	sym, ok := symbolOf(i)
+	if !ok {
+		c.bad(at, "has an Icon whose Symbol panicked", "An Icon's Symbol gives its drawing, and nothing else: it must not fail.")
+		return
 	}
-	c.bad(at, fmt.Sprintf("has the Icon %q, which is not a Font Awesome Free solid icon", icon), fix)
+	if detail := checkSymbol(sym); detail != "" {
+		c.bad(at, "Icon "+detail, "Give the Symbol an ID such as \"fa-house\", a ViewBox of a size above zero, and a Path of SVG path data; or use an icon of a set, such as fontawesome.House.")
+		return
+	}
+	if first, dup := c.icons[sym.ID]; dup && first.sym != sym {
+		c.bad(at, fmt.Sprintf("has an Icon with the ID %q, which %s has for a different drawing", sym.ID, first.at), "Give each drawing an ID of its own: two icons share one only if they are the same.")
+		return
+	}
+	c.icons[sym.ID] = iconSeen{sym: sym, at: at}
+}
+
+// symbolOf is an icon's Symbol, or false if asking for it panicked: an Icon is the program's own code, but a compile is not where it should take the program down.
+func symbolOf(i Icon) (sym Symbol, ok bool) {
+	defer func() {
+		if recover() != nil {
+			ok = false
+		}
+	}()
+	return i.Symbol(), true
+}
+
+type iconSeen struct {
+	sym Symbol
+	at  string
 }
 
 // page checks the page that an entry opens: that there is one, that the app serves it, and that no other entry of the list opens it.
@@ -200,7 +224,7 @@ func (n NavGroup) validateNav(c *navCheck, at string) {
 
 // validateNavigation checks the sidebar and the menu: each entry, and that a page is in the sidebar once.
 func (a App) validateNavigation() []CompileError {
-	c := &navCheck{mounted: map[string]bool{}}
+	c := &navCheck{mounted: map[string]bool{}, icons: map[string]iconSeen{}}
 	for _, p := range a.Pages {
 		if p != nil {
 			c.mounted[p.pagePath()] = true
@@ -230,7 +254,7 @@ type navLower struct {
 }
 
 func (n NavPage) lowerNav(*navLower) ir.NavItem {
-	return ir.NavItem{Kind: ir.NavKindPage, Label: n.Label, Icon: n.Icon, Path: n.Page.pagePath()}
+	return ir.NavItem{Kind: ir.NavKindPage, Label: n.Label, Icon: lowerIcon(n.Icon), Path: n.Page.pagePath()}
 }
 
 func (n NavPages[A]) lowerNav(l *navLower) ir.NavItem {
@@ -242,15 +266,15 @@ func (n NavPages[A]) lowerNav(l *navLower) ir.NavItem {
 		}
 		return convert.Slice(addresses, func(a A) ir.NavEntry { return ir.NavEntry{Args: a, Label: n.Label(a)} }), nil
 	}
-	return ir.NavItem{Kind: ir.NavKindPages, Icon: n.Icon, Path: path}
+	return ir.NavItem{Kind: ir.NavKindPages, Icon: lowerIcon(n.Icon), Path: path}
 }
 
 func (n NavURL) lowerNav(*navLower) ir.NavItem {
-	return ir.NavItem{Kind: ir.NavKindURL, Label: n.Label, Icon: n.Icon, URL: n.URL}
+	return ir.NavItem{Kind: ir.NavKindURL, Label: n.Label, Icon: lowerIcon(n.Icon), URL: n.URL}
 }
 
 func (n NavGroup) lowerNav(l *navLower) ir.NavItem {
-	out := ir.NavItem{Kind: ir.NavKindGroup, Label: n.Label, Icon: n.Icon}
+	out := ir.NavItem{Kind: ir.NavKindGroup, Label: n.Label, Icon: lowerIcon(n.Icon)}
 	for _, it := range n.Items {
 		out.Items = append(out.Items, it.lowerNav(l))
 	}

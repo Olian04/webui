@@ -32,7 +32,7 @@
 //		app := webui.App{
 //			Brand: webui.Brand{Name: "Acme"},
 //			// The sidebar: what it lists, in this order. A page that is in no entry is not in it.
-//			Navigation: []webui.NavItem{webui.NavPage{Page: Devices, Label: "Devices", Icon: "display"}},
+//			Navigation: []webui.NavItem{webui.NavPage{Page: Devices, Label: "Devices", Icon: fontawesome.Display}},
 //			Pages:      webui.Pages{Devices},
 //		}
 //		http.Handle("/admin/", app.MustCompile("/admin"))
@@ -73,13 +73,13 @@
 //
 //	app := webui.App{
 //		Navigation: []webui.NavItem{
-//			webui.NavPage{Page: Overview, Label: "Overview", Icon: "house"},
-//			webui.NavGroup{Label: "Fleet", Icon: "server", Items: []webui.NavItem{
-//				webui.NavPage{Page: Devices, Label: "Devices", Icon: "display"},
-//				webui.NavPages[SiteArgs]{Page: SitePage, Load: sites, Label: siteName, Icon: "location-dot"},
+//			webui.NavPage{Page: Overview, Label: "Overview", Icon: fontawesome.House},
+//			webui.NavGroup{Label: "Fleet", Icon: fontawesome.Server, Items: []webui.NavItem{
+//				webui.NavPage{Page: Devices, Label: "Devices", Icon: fontawesome.Display},
+//				webui.NavPages[SiteArgs]{Page: SitePage, Load: sites, Label: siteName, Icon: fontawesome.LocationDot},
 //			}},
 //		},
-//		Menu: []webui.NavItem{webui.NavURL{Label: "Log out", Icon: "right-from-bracket", URL: "/login"}},
+//		Menu: []webui.NavItem{webui.NavURL{Label: "Log out", Icon: fontawesome.RightFromBracket, URL: "/login"}},
 //		Pages: webui.Pages{Overview, Devices, SitePage},
 //	}
 //
@@ -851,9 +851,8 @@
 // is a caption above its entries. [Theme] restyles the four colours that carry meaning (accent, ok, warning and critical), each a [Color], a hex string such as "#1f7a6d" that Compile refuses when it is anything else, and the library derives
 // the rest for light and dark, which follow the visitor's system. A Theme may also give Light and Dark, each a [ModeColors], the page's Canvas in that mode, from which the surfaces, borders and
 // text of the mode are derived, and colours that win over the shared ones in that mode: a look of its own in each, with the visitor still choosing between the modes. Compile checks that what a Theme
-// derives can be read, and refuses one that cannot, naming the field and the pair. An entry's Icon is the
-// name of a Font Awesome Free solid icon, "house" for fa-house, served by the app
-// itself.
+// derives can be read, and refuses one that cannot, naming the field and the pair. An entry's Icon is a value of an
+// icon set, such as fontawesome.House: see [Icon].
 //
 // There is a sidebar when the app declares a Navigation, and none when it does not: an app whose pages are all reached by link has
 // the width for its pages, and its top bar begins with the app's mark. The declaration

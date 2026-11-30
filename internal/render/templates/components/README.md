@@ -88,7 +88,7 @@ when the component set is not.
 | File | Components |
 | --- | --- |
 | `types.go` | `Tone`, `Size`, `Variant`, `Align`, `SortDir` |
-| `icon.templ` | `Icon` — any Font Awesome Free solid icon, by name |
+| `icon.templ` | `Icon` — one of the icons the library draws itself, by name (the font has those and no others); `AppIcon`, an icon the app named, as a reference into its file of icons |
 | **Inputs** | |
 | `button.templ` | `Button` (which also draws the dialog that asks before it acts, and the wrapper of a control that is disabled with a reason), `IconButton` |
 | `field.templ` | `Field`, `FieldRow`, `Input`, `FileInput`, `Textarea`, `Select`, `Checkbox`, `Switch`, `Form` (and `Rules`, the props of the constraints) |

@@ -384,6 +384,14 @@ func (r *Renderer) brand() string {
 	return r.app.Brand.Name
 }
 
+// appIcon is an icon that the app named, by its ID in the app's file of icons, to draw from it; none for an entry that has no icon.
+func (r *Renderer) appIcon(id string) c.AppIcon {
+	if id == "" {
+		return c.AppIcon{}
+	}
+	return c.AppIcon{Sprite: r.AssetHref("icons.svg"), ID: id}
+}
+
 // navTop is one thing the sidebar draws: an entry, or a category with the entries under it.
 type navTop struct {
 	Group   bool
@@ -400,18 +408,18 @@ func (r *Renderer) entriesOf(it ir.NavItem, hide map[string]bool, links map[stri
 		if hide[it.Path] {
 			return nil
 		}
-		return []navEntry{{Label: it.Label, Icon: it.Icon, Path: it.Path, Href: r.Href(it.Path)}}
+		return []navEntry{{Label: it.Label, Icon: it.Icon.ID, Path: it.Path, Href: r.Href(it.Path)}}
 	case ir.NavKindPages:
 		if hide[it.Path] {
 			return nil
 		}
 		var out []navEntry
 		for _, l := range links[it.Path] {
-			out = append(out, navEntry{Label: l.Label, Icon: it.Icon, Path: it.Path, Href: l.Href, Dynamic: true, Lit: l.Active})
+			out = append(out, navEntry{Label: l.Label, Icon: it.Icon.ID, Path: it.Path, Href: l.Href, Dynamic: true, Lit: l.Active})
 		}
 		return out
 	case ir.NavKindURL:
-		return []navEntry{{Label: it.Label, Icon: it.Icon, Href: it.URL, NewTab: isWebAddress(it.URL)}}
+		return []navEntry{{Label: it.Label, Icon: it.Icon.ID, Href: it.URL, NewTab: isWebAddress(it.URL)}}
 	}
 	return nil
 }
@@ -431,7 +439,7 @@ func (r *Renderer) navTops(hide map[string]bool, links map[string][]NavLink) []n
 			entries = append(entries, r.entriesOf(sub, hide, links)...)
 		}
 		if len(entries) > 0 {
-			out = append(out, navTop{Group: true, Label: it.Label, Icon: it.Icon, Entries: entries})
+			out = append(out, navTop{Group: true, Label: it.Label, Icon: it.Icon.ID, Entries: entries})
 		}
 	}
 	return out
@@ -507,9 +515,9 @@ func (r *Renderer) linkEntries(hide map[string]bool) []c.LinkEntry {
 			if hide[it.Path] {
 				return c.LinkEntry{}, false
 			}
-			return c.LinkEntry{Label: it.Label, Href: r.Href(it.Path), Icon: c.IconName(it.Icon)}, true
+			return c.LinkEntry{Label: it.Label, Href: r.Href(it.Path), Icon: r.appIcon(it.Icon.ID)}, true
 		case ir.NavKindURL:
-			return c.LinkEntry{Label: it.Label, Href: it.URL, Icon: c.IconName(it.Icon), NewTab: isWebAddress(it.URL)}, true
+			return c.LinkEntry{Label: it.Label, Href: it.URL, Icon: r.appIcon(it.Icon.ID), NewTab: isWebAddress(it.URL)}, true
 		}
 		return c.LinkEntry{}, false
 	}

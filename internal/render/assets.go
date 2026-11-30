@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
+	"html"
 	"maps"
 	"path"
 	"slices"
@@ -73,6 +74,7 @@ func (r *Renderer) buildAssets() error {
 	if err := r.addIcons(add, read); err != nil {
 		return err
 	}
+	r.addSprite(add)
 
 	for logical, file := range map[string]string{"app.css": "min/css/app.css", "enhance.js": "min/js/enhance.js"} {
 		body, err := read(file)
@@ -131,31 +133,15 @@ func (r *Renderer) Asset(name string) (*assetserve.Blob, bool) {
 // faviconName is the asset a favicon of one size is served as.
 func faviconName(size int) string { return "favicon-" + strconv.Itoa(size) + ".png" }
 
-// addIcons makes the icon stylesheet of this app, and serves its font. An app can name an icon in two places only, an entry of its Navigation and one of its Menu (a group and what it holds), and both are
-// checked against the list of icons when it compiles, so the icons it can draw are known now: those, and the ones the library draws itself. The font is cut to
-// them, and the stylesheet has a rule for each of them and no other: the stylesheet of every icon was 83 KB of which a page used a few lines, and the font 120 KB of
-// which it drew a few glyphs.
+// addIcons makes the icon stylesheet and serves the font: the icons that the library draws itself, which are the same for every app, so are the font and the stylesheet. The font
+// is cut to them and no others, and the stylesheet has a rule for each: the stylesheet of every icon was 83 KB of which a page used a few lines, and the font 120 KB of which it
+// drew a few glyphs. The icons that the app names are not in the font: they are in the file that addSprite makes.
 func (r *Renderer) addIcons(add func(logical string, body []byte, mime string, brotli ...[]byte), read func(string) ([]byte, error)) error {
-	names := map[string]bool{}
-	for _, name := range assets.CoreIcons() {
-		names[name] = true
-	}
-	var collect func(items []ir.NavItem)
-	collect = func(items []ir.NavItem) {
-		for _, it := range items {
-			if it.Icon != "" {
-				names[it.Icon] = true
-			}
-			collect(it.Items)
-		}
-	}
-	collect(r.app.Navigation)
-	collect(r.app.Menu)
-	sorted := slices.Sorted(maps.Keys(names))
+	sorted := slices.Sorted(slices.Values(assets.CoreIcons()))
 
 	font, err := assets.IconFont(sorted)
 	if err != nil {
-		return err // Compile checks every name, so this is icons.txt being out of step with the font
+		return err // the names are the core list's, which has a code point for each: this is the list being out of step with the font
 	}
 	add("fa-solid.woff", font, "font/woff")
 
@@ -172,6 +158,36 @@ func (r *Renderer) addIcons(add func(logical string, body []byte, mime string, b
 	}
 	add("fontawesome.css", css.Bytes(), "text/css; charset=utf-8")
 	return nil
+}
+
+// addSprite makes the one file that has the drawing of each icon that the app names, and serves it. An app can name an icon in two places only, an entry of its Navigation and one of its
+// Menu (a group and what it holds), and Compile has checked each, and that no ID is two drawings, so what the app draws is known now. An entry refers to its icon in the file by
+// its ID and the page carries that and not the outline: with the outline in every page the pages were twice the size. An app that names no icon has no file.
+func (r *Renderer) addSprite(add func(logical string, body []byte, mime string, brotli ...[]byte)) {
+	symbols := map[string]ir.Symbol{}
+	var collect func(items []ir.NavItem)
+	collect = func(items []ir.NavItem) {
+		for _, it := range items {
+			if it.Icon.ID != "" {
+				symbols[it.Icon.ID] = it.Icon
+			}
+			collect(it.Items)
+		}
+	}
+	collect(r.app.Navigation)
+	collect(r.app.Menu)
+	if len(symbols) == 0 {
+		return
+	}
+	num := func(f float64) string { return strconv.FormatFloat(f, 'f', -1, 64) }
+	var b strings.Builder
+	b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg">`)
+	for _, id := range slices.Sorted(maps.Keys(symbols)) {
+		s := symbols[id]
+		fmt.Fprintf(&b, `<symbol id="%s" viewBox="%s %s %s %s"><path d="%s"/></symbol>`, html.EscapeString(id), num(s.X), num(s.Y), num(s.Width), num(s.Height), html.EscapeString(s.Path))
+	}
+	b.WriteString("</svg>")
+	add("icons.svg", []byte(b.String()), "image/svg+xml")
 }
 
 // readPrefs reads the script that sets the stored theme and sidebar before first paint. It is in the head of every page and not a file the page links: it has to run before

@@ -1,4 +1,4 @@
-.PHONY: format lint test e2e help generate assets monaco build run
+.PHONY: format lint test e2e help generate assets monaco icons build run
 
 # Trees this library owns. A missing path fails the whole target.
 SOURCE_CODE ?= ./cmd/... ./internal/... ./pkg/... ./test/...
@@ -57,6 +57,9 @@ assets: ## Minify the stylesheets and scripts the renderer serves (sources in cs
 monaco: ## Rebuild the embedded Monaco editor assets (needs node); the output is committed
 	cd tools/monaco && npm ci && node build.mjs
 	cd tools && go run ./precompress ../pkg/codeeditor/editor ../pkg/codeeditor/css/worker ../pkg/codeeditor/html/worker ../pkg/codeeditor/json/worker ../pkg/codeeditor/typescript/worker
+
+icons: ## Rebuild pkg/icon/fontawesome from Font Awesome Free (needs node); the output is committed
+	cd tools/fontawesome && npm ci && node build.mjs
 
 build: generate ## Build the application
 	go build -o webui ./cmd/demo

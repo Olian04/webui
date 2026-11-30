@@ -25,11 +25,18 @@ const (
 	NavKindGroup                // holds entries
 )
 
+// Symbol is an icon's drawing: its name in the app's icon file, the box it is drawn in, and its outline. The zero Symbol is no icon.
+type Symbol struct {
+	ID                  string
+	X, Y, Width, Height float64 // the view box
+	Path                string
+}
+
 // NavItem is an entry of the sidebar or of the menu. A group holds entries and no other groups.
 type NavItem struct {
 	Kind  NavKind
 	Label string // empty for NavKindPages, whose entries say their own
-	Icon  string // a Font Awesome Free solid icon name, or empty
+	Icon  Symbol // the icon, or none
 	Path  string // the PathTemplate of the page, for NavKindPage and NavKindPages
 	URL   string // for NavKindURL
 	Items []NavItem

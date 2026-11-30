@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Olian04/webui/pkg/icon/fontawesome"
 	"github.com/Olian04/webui/pkg/webui"
 	"github.com/Olian04/webui/test/util/assert"
 )
@@ -62,7 +63,7 @@ func labelledEntriesApp(load func(context.Context) ([]siteArgs, webui.Loaded), l
 	return webui.App{
 		Navigation: []webui.NavItem{webui.NavGroup{Label: "Platform", Items: []webui.NavItem{
 			webui.NavPage{Page: home, Label: "Home"},
-			webui.NavPages[siteArgs]{Page: site, Load: load, Label: label, Icon: "location-dot"},
+			webui.NavPages[siteArgs]{Page: site, Load: load, Label: label, Icon: fontawesome.LocationDot},
 			webui.NavPage{Page: alerts, Label: "Alerts"},
 		}}},
 		Pages: webui.Pages{home, site, log, alerts},
@@ -319,7 +320,7 @@ func TestAPageThatListsSeveralIsCheckedWhenTheAppCompiles(t *testing.T) {
 	refuses(t, problems(webui.NavPages[siteArgs]{Page: site, Label: siteLabel}), "App.Navigation[0]", "Load")
 	refuses(t, problems(webui.NavPages[siteArgs]{Page: site, Load: siteAddresses("x")}), "App.Navigation[0]", "Label")
 	// And an icon is the group's, and the entries' own.
-	_, err := webui.App{Navigation: []webui.NavItem{webui.NavGroup{Label: "Platform", Icon: "server", Items: []webui.NavItem{webui.NavPages[siteArgs]{Page: site, Load: siteAddresses("x"), Label: siteLabel, Icon: "location-dot"}}}}, Pages: webui.Pages{site}}.Compile("/admin")
+	_, err := webui.App{Navigation: []webui.NavItem{webui.NavGroup{Label: "Platform", Icon: fontawesome.Server, Items: []webui.NavItem{webui.NavPages[siteArgs]{Page: site, Load: siteAddresses("x"), Label: siteLabel, Icon: fontawesome.LocationDot}}}}, Pages: webui.Pages{site}}.Compile("/admin")
 	assert.NoError(t, err)
 }
 
