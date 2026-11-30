@@ -129,11 +129,14 @@ func TestAPageCarriesAReferenceToAnIconAndNotItsOutline(t *testing.T) {
 	assert.False(t, strings.Contains(body, "M277.8 8.6"))
 }
 
-func TestAnAppThatNamesNoIconServesNoFileOfThemAndLinksNone(t *testing.T) {
+// The file of icons is the library's own as well, so an app that names no icon has one, and it has only the library's.
+func TestAnAppThatNamesNoIconHasAFileOfOnlyTheLibrarysIcons(t *testing.T) {
 	t.Parallel()
 
 	h := iconApp(nil, nil).MustCompile("/admin")
-	assert.False(t, strings.Contains(serve(h, http.MethodGet, "/admin/pa").Body.String(), "_webui/icons."))
+	file := serve(h, http.MethodGet, assetURL(t, h, "icons.svg")).Body.String()
+	assert.Contains(t, file, `<symbol id="webui-chevron-down"`)
+	assert.False(t, strings.Contains(file, `id="fa-`))
 }
 
 // Every Font Awesome icon is a value of the set, drawn as one path in a box that starts at 0,0, so that an icon that is not in the set is not a name in the program.

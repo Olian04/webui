@@ -52,10 +52,11 @@ templ (r *Renderer) early() {
 	}
 }
 
-// head is what the page's head has after its stylesheets and scripts: the font, the description, the icons of the tab and, on a page with an editor, the editor.
+// head is what the page's head has after its stylesheets and scripts: the file of icons, the description, the icons of the tab and, on a page with an editor, the editor.
 templ (r *Renderer) head(needs CodeNeeds) {
-	// The font is asked for as the page begins, and not when the icon stylesheet has been read and found to name it.
-	<link rel="preload" href={ r.AssetHref("fa-solid.woff") } as="font" type="font/woff" crossorigin/>
+	// The file of icons is asked for as the page begins, and not when the body has been read as far as the first icon: an icon in a file of its own is only asked for where it is met, and a page
+	// that is sent as it is built would wait for the whole file from there. The icon then finds it in the browser's cache, where this put it (the file is immutable).
+	<link rel="preload" href={ r.AssetHref("icons.svg") } as="image" type="image/svg+xml"/>
 	if r.app.Description != "" {
 		<meta name="description" content={ r.app.Description }/>
 	}

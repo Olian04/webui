@@ -41,10 +41,15 @@ func policy(base string, imgOrigins []string) string {
 }
 
 // securedFor sets the headers every response carries, with the content security policy it is given.
-// The context of the request carries the app's logger, for the code that is called with no more than a value.
-func securedFor(policy string, log *slog.Logger, next http.Handler) http.Handler {
+// The context of the request carries the app's logger, for the code that is called with no more than a value, and its icons (nil for a response that is not the app's, which has no file of
+// them to draw from), since a component that draws an icon is not given the app.
+func securedFor(policy string, log *slog.Logger, icons func(context.Context) context.Context, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r = r.WithContext(ir.WithLogger(context.WithValue(r.Context(), startedKey{}, time.Now()), log))
+		ctx := ir.WithLogger(context.WithValue(r.Context(), startedKey{}, time.Now()), log)
+		if icons != nil {
+			ctx = icons(ctx)
+		}
+		r = r.WithContext(ctx)
 		h := w.Header()
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "same-origin")

@@ -8,7 +8,7 @@ import (
 	"github.com/Olian04/webui/internal/render/assets"
 )
 
-// Every icon the design names must be one the icon font has (the core list): a typo would draw
+// Every icon the design names must be one the file of icons has (the core list): a typo would draw
 // nothing. The constants are read from the source.
 func TestEveryIconNameIsInTheIconFont(t *testing.T) {
 	src, err := os.ReadFile("icon.templ")
@@ -18,8 +18,8 @@ func TestEveryIconNameIsInTheIconFont(t *testing.T) {
 	found := 0
 	for _, m := range regexp.MustCompile(`(?m)^\s+Icon\w+\s+IconName = "(.+)"$`).FindAllStringSubmatch(string(src), -1) {
 		found++
-		if _, ok := assets.IconCode(m[1]); !ok {
-			t.Errorf("icon %q is not one of the icons of the library's font (icons_core.txt)", m[1])
+		if _, ok := assets.CoreIconNamed(m[1]); !ok {
+			t.Errorf("icon %q is not one of the icons that the library draws (icons_core.txt)", m[1])
 		}
 	}
 	if found == 0 {

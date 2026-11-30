@@ -206,7 +206,7 @@ An entry's `Icon` is a value of an icon set that implements `webui.Icon`, such a
 serves (`<use href="…/icons.<hash>.svg#fa-house"/>`), in the text's colour, in a box 16px wide and 14px high. The file has the icons that the app names and no others, and the page carries the
 reference and not the outline. The renderer serves the file itself, so the content security policy stays `'self'` and nothing is fetched from a CDN. An icon that the set does not have is not
 a name in the program, so a typo does not compile; and what an icon gives (its ID, its box, its outline) is checked when the app is compiled. Every icon the library draws for itself (info, alert, filter,
-sort carets, refresh) is a Font Awesome icon in a font of its own, the same for every app. An entry with no icon holds the empty place of one, so labels line up.
+sort carets, refresh) is a Font Awesome icon too, in the same file of icons. An entry with no icon holds the empty place of one, so labels line up.
 
 ### The landing page
 

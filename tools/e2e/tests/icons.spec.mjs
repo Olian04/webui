@@ -24,10 +24,13 @@ test('the icons of the sidebar are drawn from the app\'s file of icons, at the s
   const colours = await icon.evaluate((el) => ({ fill: getComputedStyle(el).fill, text: getComputedStyle(el).color }));
   expect(colours.fill).toBe(colours.text);
 
-  // The file is one request, served as an image, and every entry with an icon draws from it.
-  expect(sprites.length).toBe(1);
-  expect(sprites[0].status()).toBe(200);
-  expect(sprites[0].headers()['content-type']).toBe('image/svg+xml');
+  // The file is asked for by the head (a preload) and found again by the icons, in the browser's cache: served as an image, and every entry with an icon draws from it.
+  expect(sprites.length).toBeGreaterThan(0);
+  expect(sprites.length).toBeLessThanOrEqual(2);
+  for (const sprite of sprites) {
+    expect(sprite.status()).toBe(200);
+    expect(sprite.headers()['content-type']).toBe('image/svg+xml');
+  }
   expect(await page.locator('#sidebar svg use').count()).toBeGreaterThan(5);
   expect(problems).toEqual([]);
 });
@@ -52,4 +55,23 @@ test('the page is usable while the file of icons is still coming, and has its ic
   await page.goto('/admin/device');
   await expect(page.getByRole('link', { name: 'Overview' })).toBeVisible(); // the entry is there, with its label, before its icon
   await expect(page.getByRole('link', { name: 'Overview' }).locator('svg').first()).toBeVisible();
+});
+
+// The head asks for the file of icons, and the icons that the page meets while it is read ask for it too. On a slow link the first request has not finished when the icons ask, so this is what
+// says whether the file is downloaded once or twice. (The network is slowed in the browser: a route that holds the answer would turn the cache off, and with it what is being asked.)
+test('on a slow link the file of icons is downloaded once, though the head and every icon ask for it', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'the conditions are set through the Chrome protocol');
+  const client = await page.context().newCDPSession(page);
+  await client.send('Network.enable');
+  await client.send('Network.emulateNetworkConditions', { offline: false, latency: 700, downloadThroughput: -1, uploadThroughput: -1 });
+  await page.goto('/admin/device', { waitUntil: 'load' });
+  await expect(page.getByRole('link', { name: 'Overview' }).locator('svg').first()).toBeVisible();
+  const transfers = await page.evaluate(() =>
+    performance
+      .getEntriesByType('resource')
+      .filter((e) => /\/_webui\/icons\.[0-9a-f]{8}\.svg$/.test(new URL(e.name).pathname))
+      .map((e) => ({ transfer: e.transferSize, started: Math.round(e.startTime), duration: Math.round(e.duration) }))
+  );
+  console.log(JSON.stringify(transfers));
+  expect(transfers.filter((t) => t.transfer > 0).length).toBe(1);
 });

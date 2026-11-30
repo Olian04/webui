@@ -126,24 +126,22 @@ func TestAPageAtTheRootIsTheLandingPage(t *testing.T) {
 	}
 }
 
-func TestTheIconFontAndItsClassesAreServedAndLinked(t *testing.T) {
+func TestTheIconsAreInOneFileThatIsServedAndThereIsNoFont(t *testing.T) {
 	t.Parallel()
 
 	h := navApp()
-	sheets := pageOf(t, h, "/admin/device").ByAttr("href", assetURL(t, h, "fontawesome.css"))
-	assert.Equal(t, page.One(t, "link to the icon stylesheet", sheets).Attr("rel"), "stylesheet")
+	body := serve(h, http.MethodGet, "/admin/device").Body.String()
+	assert.False(t, strings.Contains(body, "fontawesome.css")) // no icon stylesheet,
+	assert.False(t, strings.Contains(body, ".woff"))           // and no icon font: an icon is a reference into the file of icons
 
-	css := serve(h, http.MethodGet, assetURL(t, h, "fontawesome.css"))
-	assert.Equal(t, css.Code, http.StatusOK)
-	sheet := css.Body.String()
-	assert.Contains(t, sheet, ".fa-gear:before")                   // the icons the library draws itself
-	assert.False(t, strings.Contains(sheet, ".fa-display:before")) // and no other: the icons an app names are drawn from a file of their own
-	assert.False(t, strings.Contains(sheet, ".fa-house:before"))   // an app does not carry the two thousand
-
-	font := serve(h, http.MethodGet, assetURL(t, h, "fa-solid.woff"))
-	assert.Equal(t, font.Code, http.StatusOK)
-	assert.True(t, strings.HasPrefix(font.Header().Get("Content-Type"), "font/")) // a font, in whatever format is served
-	assert.True(t, font.Body.Len() < 10_000)                                      // and not the hundred and twenty kilobytes of all of them
+	sprite := serve(h, http.MethodGet, assetURL(t, h, "icons.svg"))
+	assert.Equal(t, sprite.Code, http.StatusOK)
+	assert.Equal(t, sprite.Header().Get("Content-Type"), "image/svg+xml")
+	file := sprite.Body.String()
+	assert.Contains(t, file, `<symbol id="webui-gear"`)      // the icons the library draws itself
+	assert.Contains(t, file, `<symbol id="fa-display"`)      // and the one the app names
+	assert.False(t, strings.Contains(file, `id="fa-house"`)) // and no other: an app does not carry the two thousand
+	assert.True(t, sprite.Body.Len() < 30_000)
 }
 
 // ancestryApp has pages at several depths, to see which entry a page lights.

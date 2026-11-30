@@ -29,33 +29,45 @@ func drawnIcon(t *testing.T, props IconProps) *page.Page {
 
 func classes(e page.El) []string { return strings.Fields(e.Attr("class")) }
 
-func TestAnIconHasTheClassesOfTheFontAndOfTheCaller(t *testing.T) {
+func TestAnIconHasTheClassOfAnIconAndTheClassesOfTheCaller(t *testing.T) {
 	t.Parallel()
 
 	for name, tc := range map[string]struct {
 		props IconProps
 		want  []string
 	}{
-		"the icon":          {IconProps{Name: "house"}, []string{"fa-solid", "fa-house"}},
-		"and a class":       {IconProps{Name: "house", Class: "ni"}, []string{"fa-solid", "fa-house", "ni"}},
-		"and two":           {IconProps{Name: "house", Class: "ni menu-icon"}, []string{"fa-solid", "fa-house", "ni", "menu-icon"}},
-		"spaced out":        {IconProps{Name: "house", Class: "  spaced   out "}, []string{"fa-solid", "fa-house", "spaced", "out"}},
-		"a hostile name":    {IconProps{Name: "a<b"}, []string{"fa-solid", "fa-a<b"}},
-		"a hostile class":   {IconProps{Name: "house", Class: `x"y <z>`}, []string{"fa-solid", "fa-house", `x"y`, "<z>"}},
-		"one of the font's": {IconProps{Name: "house", Class: "fa-solid"}, nil}, // the class of the font is the font's, and the caller's is not drawn twice
+		"the icon":        {IconProps{Name: "house"}, []string{"icon"}},
+		"and a class":     {IconProps{Name: "house", Class: "ni"}, []string{"icon", "ni"}},
+		"and two":         {IconProps{Name: "house", Class: "ni menu-icon"}, []string{"icon", "ni", "menu-icon"}},
+		"spaced out":      {IconProps{Name: "house", Class: "  spaced   out "}, []string{"icon", "spaced", "out"}},
+		"a hostile name":  {IconProps{Name: "a<b"}, []string{"icon"}},
+		"a hostile class": {IconProps{Name: "house", Class: `x"y <z>`}, []string{"icon", `x"y`, "<z>"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
 			icon := page.One(t, "the icon", drawnIcon(t, tc.props).ByAttr("class", ""))
-			got := classes(icon)
-			if tc.want == nil {
-				assert.Equal(t, strings.Count(strings.Join(got, " "), "fa-solid"), 1)
-				return
-			}
-			assert.DeepEqual(t, got, tc.want)
+			assert.DeepEqual(t, classes(icon), tc.want)
 		})
 	}
+}
+
+// An icon that the library draws is a reference to its symbol in the app's file of icons, found in the context of the request; a component drawn on its own refers to the page itself.
+func TestAnIconIsAReferenceToItsSymbolInTheAppsFileOfIcons(t *testing.T) {
+	t.Parallel()
+
+	draw := func(ctx context.Context, props IconProps) page.El {
+		var b bytes.Buffer
+		assert.NoError(t, Icon(props).Render(ctx, &b))
+		return page.One(t, "the use", page.Parse(t, b.String()).ByAttr("href", ""))
+	}
+	withSet := WithIcons(context.Background(), NewIconSet("/admin/_webui/icons.0a1b2c3d.svg"))
+	assert.Equal(t, draw(withSet, IconProps{Name: IconGear}).Attr("href"), "/admin/_webui/icons.0a1b2c3d.svg#webui-gear")
+	assert.Equal(t, draw(context.Background(), IconProps{Name: IconGear}).Attr("href"), "#webui-gear")
+	// Two apps in one program are two sets, and each icon is drawn from its own.
+	other := WithIcons(context.Background(), NewIconSet("/other/_webui/icons.ffffffff.svg"))
+	assert.Equal(t, draw(other, IconProps{Name: IconGear}).Attr("href"), "/other/_webui/icons.ffffffff.svg#webui-gear")
+	assert.Equal(t, draw(withSet, IconProps{Name: IconGear}).Attr("href"), "/admin/_webui/icons.0a1b2c3d.svg#webui-gear")
 }
 
 func TestAnIconIsHiddenFromAReaderUnlessItHasATitle(t *testing.T) {
@@ -66,7 +78,8 @@ func TestAnIconIsHiddenFromAReaderUnlessItHasATitle(t *testing.T) {
 
 	for _, title := range []string{"Home", `A "quoted" <b> & 'x'`} {
 		named := page.One(t, "the icon", drawnIcon(t, IconProps{Name: "house", Class: "ni", Title: title}).ByRole("img", title))
-		assert.Equal(t, named.Attr("title"), title) // and whatever it holds is text
+		assert.Equal(t, named.Attr("aria-label"), title)
+		assert.Equal(t, named.Children()[0].Text(), title) // the title element, and whatever it holds is text
 		assert.False(t, named.Hidden())
 	}
 

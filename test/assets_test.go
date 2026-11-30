@@ -38,17 +38,6 @@ func assetSource(t *testing.T, name string) string {
 func assetURL(t *testing.T, h http.Handler, logical string) string {
 	t.Helper()
 
-	if logical == "fa-solid.woff" {
-		// The font is named by the icon stylesheet, not by the page: it is found there,
-		// beside it, as the browser would.
-		sheet := assetURL(t, h, "fontawesome.css")
-		css := serve(h, http.MethodGet, sheet).Body.String()
-		m := regexp.MustCompile(`url\((fa-solid\.[0-9a-f]{8}\.woff)\)`).FindStringSubmatch(css)
-		if m == nil {
-			t.Fatal("the icon stylesheet names no font")
-		}
-		return sheet[:strings.LastIndex(sheet, "/")+1] + m[1]
-	}
 	dot := strings.LastIndex(logical, ".")
 	base, ext := logical, ""
 	if dot > 0 {
@@ -107,21 +96,11 @@ func TestAnAssetIsCachedForGoodBecauseItsAddressChangesWithIt(t *testing.T) {
 	t.Parallel()
 
 	h := webui.App{}.MustCompile("/admin")
-	for _, logical := range []string{"app.css", "enhance.js", "fa-solid.woff", "favicon.svg"} {
+	for _, logical := range []string{"app.css", "enhance.js", "icons.svg", "favicon.svg"} {
 		rec := serve(h, http.MethodGet, assetURL(t, h, logical))
 		assert.Equal(t, rec.Code, http.StatusOK)
 		assert.Equal(t, rec.Header().Get("Cache-Control"), "public, max-age=31536000, immutable")
 	}
-}
-
-func TestTheIconStylesheetNamesTheFontByItsHashedAddress(t *testing.T) {
-	t.Parallel()
-
-	h := webui.App{}.MustCompile("/admin")
-	font := assetURL(t, h, "fa-solid.woff")
-	css := serve(h, http.MethodGet, assetURL(t, h, "fontawesome.css")).Body.String()
-	assert.Contains(t, css, "url("+font[strings.LastIndex(font, "/")+1:]+")") // beside it, by name
-	assert.False(t, strings.Contains(css, "url(fa-core.woff2)"))              // by its hashed name, not the one it is made as
 }
 
 func TestTextAssetsAreCompressedForAClientThatAcceptsIt(t *testing.T) {
@@ -157,13 +136,13 @@ func TestTextAssetsAreCompressedForAClientThatAcceptsIt(t *testing.T) {
 	assert.Equal(t, none.Header().Get("Content-Encoding"), "")
 }
 
-func TestImagesAndFontsAreNotCompressedAgain(t *testing.T) {
+func TestImagesAreNotCompressedAgain(t *testing.T) {
 	t.Parallel()
 
 	img := image.NewNRGBA(image.Rect(0, 0, 8, 8))
 	img.SetNRGBA(1, 1, color.NRGBA{R: 255, A: 255})
 	h := webui.App{Brand: webui.Brand{Logo: img}}.MustCompile("/admin")
-	for _, logical := range []string{"fa-solid.woff", "logo", "favicon-32.png"} {
+	for _, logical := range []string{"logo", "favicon-32.png"} {
 		rec := gzipped(t, h, assetURL(t, h, logical))
 		assert.Equal(t, rec.Code, http.StatusOK)
 		assert.Equal(t, rec.Header().Get("Content-Encoding"), "")
@@ -242,4 +221,18 @@ func TestTheServedAppStylesheetIsFlat(t *testing.T) {
 	css := string(raw)
 	assert.False(t, strings.Contains(css, "&"))
 	assert.True(t, strings.Contains(css, ".md h1{")) // a prose rule, under .md and flat
+}
+
+// The file of icons is text, and is the one asset on every page's way: it is compressed for a client that accepts it.
+func TestTheFileOfIconsIsCompressedForAClientThatAcceptsIt(t *testing.T) {
+	t.Parallel()
+
+	h := webui.App{}.MustCompile("/admin")
+	target := assetURL(t, h, "icons.svg")
+	plain := serve(h, http.MethodGet, target)
+	assert.Contains(t, plain.Header().Get("Content-Type"), "image/svg+xml")
+	rec := gzipped(t, h, target)
+	assert.Equal(t, rec.Header().Get("Content-Encoding"), "gzip")
+	assert.True(t, rec.Body.Len() < plain.Body.Len()/2) // it shrinks
+	assert.Equal(t, unzip(t, rec.Body.Bytes()), plain.Body.String())
 }

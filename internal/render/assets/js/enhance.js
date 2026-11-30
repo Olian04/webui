@@ -885,12 +885,10 @@
   document.addEventListener('click', function (e) {
     var btn = e.target.closest('[data-copy-code]');
     if (!btn) return;
-    var icon = btn.querySelector('.fa-solid');
     var note = btn.parentElement && btn.parentElement.querySelector('[role="status"]');
     function say(done, text) {
       if (done) btn.setAttribute('data-copied', '');
       else btn.removeAttribute('data-copied');
-      if (icon) icon.className = done ? 'fa-solid fa-check' : 'fa-solid fa-copy';
       if (note) note.textContent = text;
     }
     copyText(btn.getAttribute('data-copy-code')).then(

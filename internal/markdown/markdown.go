@@ -56,6 +56,10 @@ type Options struct {
 	// TrustedOrigins are the origins a picture may be drawn from, each as Origin made it.
 	// A picture from anywhere else is a link.
 	TrustedOrigins []string
+
+	// CopyIcon and CopiedIcon are the markup of the icons of a code block's copy button: the copy, and the check that it shows for a moment once the code is copied. The button has both, and
+	// the stylesheet shows one, so the script that copies has no icon to put in. A code block has the button, and so these, only when it is drawn for a page that has script.
+	CopyIcon, CopiedIcon string
 }
 
 var converter = sync.OnceValue(func() goldmark.Markdown {
@@ -78,7 +82,7 @@ func Render(source string, opts Options) Result {
 	highlight, _ := pc.Get(highlightKey).(bool)
 	// A block that scrolls can be reached by keyboard. The only "<pre>" in the output is a
 	// code block's, since text is escaped.
-	html := wrapBlocks(buf.String())
+	html := wrapBlocks(buf.String(), opts.CopyIcon, opts.CopiedIcon)
 	// The box of a task list item has no label of its own: the item's text follows it, and is not in a label. It is named for what it is, and is read as it is
 	// checked or not and disabled, before the text. Raw HTML is never rendered, so these are all goldmark's.
 	html = strings.ReplaceAll(html, `<input checked="" disabled="" type="checkbox">`, `<input checked="" disabled="" type="checkbox" aria-label="Task">`)
@@ -90,7 +94,7 @@ func Render(source string, opts Options) Result {
 // block's text as it was written, in the button, and not what is on the page: the editor that colours a block replaces its text with markup in which a space is a
 // non-breaking one, a tab is spaces and a line ends in an element, and none of that is what was written. The status is what a reader who does not see the button
 // change is told, and the script fills it.
-func wrapBlocks(rendered string) string {
+func wrapBlocks(rendered, copyIcon, copiedIcon string) string {
 	const open, shut = "<pre>", "</pre>"
 	var out strings.Builder
 	for {
@@ -111,7 +115,7 @@ func wrapBlocks(rendered string) string {
 		out.WriteString(shut)
 		out.WriteString(`<span class="js-only"><button class="md-copy" type="button" data-copy-code="`)
 		out.WriteString(stdhtml.EscapeString(code))
-		out.WriteString(`" aria-label="Copy code" title="Copy code"><i class="fa-solid fa-copy" aria-hidden="true"></i></button>`)
+		out.WriteString(`" aria-label="Copy code" title="Copy code"><span class="md-copy-icon">` + copyIcon + `</span><span class="md-copied-icon">` + copiedIcon + `</span></button>`)
 		out.WriteString(`<span class="sr-only" role="status" aria-live="polite"></span></span></div>`)
 		rendered = rendered[end+len(shut):]
 	}

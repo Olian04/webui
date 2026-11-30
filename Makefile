@@ -49,7 +49,6 @@ assets: ## Minify the stylesheets and scripts the renderer serves (sources in cs
 	{ echo '.md {'; cat $(CSS)/prose.css; echo '}'; } > $(CSSBUILD)/prose-in-md.css
 	{ cat $(CSS)/tokens.css $(CSS)/base.css; awk -v f=$(CSSBUILD)/prose-in-md.css '/^\/\* @prose:/ { while ((getline line < f) > 0) print line; next } { print }' $(CSS)/app.css; } > $(CSSBUILD)/app.css
 	$(TOOL) esbuild $(CSSBUILD)/app.css --minify --supported:nesting=false --legal-comments=none --log-level=warning --outdir=$(ASSETS)/min/css
-	$(TOOL) esbuild $(CSS)/icons.css --minify --legal-comments=none --log-level=warning --outdir=$(ASSETS)/min/css
 	rm -rf $(CSSBUILD)
 	$(TOOL) esbuild $(ASSETS)/js/*.js --minify --legal-comments=none --log-level=warning --outdir=$(ASSETS)/min/js
 	cd tools && go run ./precompress ../$(ASSETS)/min

@@ -146,6 +146,9 @@ type Renderer struct {
 	app    *ir.App
 	prefix string
 
+	// icons is where the icons that the library draws are: the app's file of icons.
+	icons *c.IconSet
+
 	// files is each asset by the name it is served as, with the hash of its contents in it, and
 	// served is that name by the one it is known by here.
 	files  map[string]*assetserve.Blob
@@ -197,6 +200,7 @@ func New(app *ir.App, prefix string, secret []byte) (*Renderer, error) {
 	if err := r.buildAssets(); err != nil {
 		return nil, err
 	}
+	r.icons = c.NewIconSet(r.AssetHref("icons.svg"))
 	r.monaco, _ = assets.MonacoFiles() // embedded by the build: it is there
 	r.phones, r.uploads, r.queues = map[string]bool{}, map[string]bool{}, map[string]bool{}
 	for _, p := range app.Pages {
@@ -210,6 +214,9 @@ func New(app *ir.App, prefix string, secret []byte) (*Renderer, error) {
 	}
 	return r, nil
 }
+
+// WithIcons is ctx for drawing this app's pages: the icons that the library draws are in its file of icons, which a component that draws one finds in the context.
+func (r *Renderer) WithIcons(ctx context.Context) context.Context { return c.WithIcons(ctx, r.icons) }
 
 // hasTheme is whether the app restyles its colours, so a stylesheet of its own is linked, and hasLogo
 // whether it has a logo, which is then an asset.
@@ -300,7 +307,7 @@ func (r *Renderer) title(page string) string {
 }
 
 func (r *Renderer) styles() []string {
-	s := []string{r.AssetHref("fontawesome.css"), r.AssetHref("app.css")}
+	s := []string{r.AssetHref("app.css")}
 	if r.hasTheme() {
 		s = append(s, r.AssetHref("theme.css"))
 	}
