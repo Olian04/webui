@@ -56,3 +56,10 @@ tools/e2e/node_modules/
 tools/e2e/demo
 tools/e2e/test-results/
 tools/e2e/playwright-report/
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+*.gate.lock*
