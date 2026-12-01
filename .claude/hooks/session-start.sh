@@ -7,15 +7,17 @@ if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
   exit 0
 fi
 
-# The installer puts bd in /usr/local/bin when it can write there. When it cannot it builds it with `go install` (a few minutes, the first time: the container is kept afterwards), which
-# puts it in Go's bin directory, and it fails if that directory is not on the PATH. It is put on the PATH here and for the session.
+# Put the places bd can end up on the PATH, for this script and for the session. The installer below downloads a prebuilt release when there is one for the machine and otherwise builds bd
+# from source with `go install` (it did, in the first session here, and took a few minutes; the container is kept afterwards). A source build puts bd in Go's bin directory, and the installer
+# then fails with "bd was installed but is not in PATH" unless that directory is already on the PATH, which a fresh container has not got.
 gobin="$(go env GOPATH 2>/dev/null || echo "$HOME/go")/bin"
 export PATH="$PATH:$gobin:$HOME/.local/bin"
 if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
   echo "export PATH=\"\$PATH:$gobin:\$HOME/.local/bin\"" >> "$CLAUDE_ENV_FILE"
 fi
 
-# bd: the installer downloads the release for this machine, and refuses to install it unless its SHA-256 matches the release's checksums.txt.
+# Install bd when it is not there. The installer checks the SHA-256 of a prebuilt release against the release's checksums.txt and refuses to install it if they differ; it does not do that for a
+# build from source.
 if ! command -v bd >/dev/null 2>&1; then
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT
