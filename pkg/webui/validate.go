@@ -12,7 +12,7 @@ import (
 )
 
 // viewKinds is what every error about a missing View says one may be, so that the four of them agree.
-const viewKinds = "a panel (Table, Form, Editor, Diff, Markdown, List, Cards, Calendar, Toolbar, FileUpload or Embed) or a layout (Stack, Split, Columns, When or Tabs)"
+const viewKinds = "a panel (Table, Form, Editor, Diff, Markdown, List, Cards, Calendar, Toolbar or FileUpload) or a layout (Stack, Split, Columns, When or Tabs)"
 
 // validate checks what the type system cannot, and never stops at the first
 // problem: Compile reports every error at once so one fix cycle clears them
@@ -172,7 +172,7 @@ func needLoad(v *viewValidator, what string, loads bool) {
 func validateLanguage(v *viewValidator, where string, l Language) {
 	if !l.known() {
 		v.add(fmt.Sprintf("%s.Language %q is not a language the editor highlights", where, string(l)),
-			"Use one of the constants of pkg/lang, such as lang.JSON or lang.Go; there is one for each language the editor knows.")
+			"Use one of the constants of pkg/codeeditor/lang, such as lang.JSON or lang.Go; there is one for each language the editor knows.")
 	}
 }
 
