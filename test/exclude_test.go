@@ -13,16 +13,18 @@ import (
 
 // columnsLeftOut is a table of devices whose columns leave themselves out of what a table does with all of them: the
 // ID by nothing, the IP of the sort, the occurrences of the filter, the status of both.
-func columnsLeftOut() []webui.Accessor[Device] {
-	return []webui.Accessor[Device]{
-		webui.String[Device]{Label: "ID", Load: func(d Device) string { return d.Id }},
-		webui.String[Device]{Label: "IP", NoSort: true, Load: func(d Device) string { return d.Ip }},
-		webui.Int[Device]{Label: "Occurrences", NoFilter: true, Load: func(d Device) int { return d.Count }},
-		webui.Select[Device]{
-			Label: "Status", NoSort: true, NoFilter: true, Options: []webui.Option{{Value: "up"}, {Value: "down"}},
-			Load: func(d Device) []string { return []string{map[bool]string{true: "up", false: "down"}[d.Count%2 == 0]} },
-		},
+var (
+	loID     = webui.String[Device]{Label: "ID", Load: func(d Device) string { return d.Id }}
+	loIP     = webui.String[Device]{Label: "IP", NoSort: true, Load: func(d Device) string { return d.Ip }}
+	loOcc    = webui.Int[Device]{Label: "Occurrences", NoFilter: true, Load: func(d Device) int { return d.Count }}
+	loStatus = webui.Select[Device]{
+		Label: "Status", NoSort: true, NoFilter: true, Options: []webui.Option{{Value: "up"}, {Value: "down"}},
+		Load: func(d Device) []string { return []string{map[bool]string{true: "up", false: "down"}[d.Count%2 == 0]} },
 	}
+)
+
+func columnsLeftOut() []webui.Accessor[Device] {
+	return []webui.Accessor[Device]{loID, loIP, loOcc, loStatus}
 }
 
 func leftOutApp(source string) (http.Handler, *webui.PagedQuery) {
@@ -40,7 +42,7 @@ func leftOutApp(source string) (http.Handler, *webui.PagedQuery) {
 			last = q
 			mu.Unlock()
 			return webui.PagedWindow[Device]{Items: devices, Total: len(devices)}, webui.Ready()
-		}}
+		}, SortBy: []webui.Accessor[Device]{loID, loOcc}, FilterBy: []webui.Accessor[Device]{loID, loIP}}
 	}
 	return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/d", View: table}}}.MustCompile("/admin"), &last
 }
@@ -84,18 +86,21 @@ func TestAnAddressCannotAskForWhatAColumnLeftOut(t *testing.T) {
 	h, last := leftOutApp("load")
 
 	serve(h, http.MethodGet, "/admin/d?devices.sort=ip&devices.desc=true")
-	assert.Equal(t, last.Sort, "")
+	assert.False(t, last.SortedBy(loIP))
 	assert.Equal(t, last.Desc, false)
 	serve(h, http.MethodGet, "/admin/d?devices.sort=status")
-	assert.Equal(t, last.Sort, "")
+	assert.False(t, last.SortedBy(loStatus))
 	serve(h, http.MethodGet, "/admin/d?devices.sort=occurrences")
-	assert.Equal(t, last.Sort, "Occurrences")
+	assert.True(t, last.SortedBy(loOcc))
 
 	serve(h, http.MethodGet, "/admin/d?devices.min.occurrences=2&devices.max.occurrences=3&devices.filter.status=up")
-	assert.Equal(t, len(last.Ranges), 0)
-	assert.Equal(t, len(last.Filters), 0)
+	assert.DeepEqual(t, loOcc.Filter(*last), webui.Bounds[int]{})
+	assert.Equal(t, len(loStatus.Filter(*last)), 0)
 	serve(h, http.MethodGet, "/admin/d?devices.filter.ip=10.0&devices.filter.id=a")
-	assert.DeepEqual(t, last.Filters, map[string][]string{"IP": {"10.0"}, "ID": {"a"}})
+	ip, _ := loIP.Filter(*last)
+	id, _ := loID.Filter(*last)
+	assert.Equal(t, ip, "10.0")
+	assert.Equal(t, id, "a")
 }
 
 // A table that holds its rows sorts and filters them itself, and does not for a column that left itself out.

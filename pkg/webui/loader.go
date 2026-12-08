@@ -21,8 +21,12 @@ type Loader[M any] interface {
 	// validateLoader checks the loader where it is, which at names.
 	validateLoader(v *viewValidator, at string)
 
-	// lowerLoader is the loader as the IR asks for rows, by a Query, for columns that the panel has (none, for a list), named for the address by labels.
-	lowerLoader(columns []ir.Field, labels map[string]string) loading
+	// lowerLoader is the loader as the IR asks for rows, by a Query, for columns that the panel has (none, for a list).
+	lowerLoader(columns []ir.Field) loading
+
+	// handles is the columns that the loader sorts by and filters by itself, and whether it is a loader that says: a PagedLoader does the work of its source and says which of the columns it
+	// does it for, and the table offers no other. The library does the work of the others, which have no list.
+	handles() (sortBy, filterBy []Accessor[M], declared bool)
 }
 
 // loading is a loader as the IR holds it: how to ask for a window of rows, and what kind of source it is.
@@ -49,9 +53,20 @@ type RowsLoader[M any] struct {
 // returns a [PagedWindow] with the rows and, if it can count them, the total.
 //
 // Use it when the source can do that work better than the library, or is too large to list in full, such as a database table or a remote API.
+//
+// It says which columns it does that for, and the table offers a sort or a filter by those and no others: a column that the source cannot order by has no sort link, and one that it
+// cannot filter by has no filter, so a control never does nothing. A loader that lists none sorts and filters nothing, and its table is paged and nothing else. It asks the query about
+// each column by the accessor that declared it: see [PagedQuery].
 type PagedLoader[M any] struct {
 	// Load returns the rows of the window that the query asks for, in the order it asks for, with the filters applied.
 	Load func(ctx context.Context, q PagedQuery) (PagedWindow[M], Loaded)
+
+	// SortBy is the columns that Load can order by: each is one of the table's columns, as the accessor that declared it, and none is left out of sorting by its own NoSort. A column that
+	// is not here has no sort link, and a sort by it in the address is ignored.
+	SortBy []Accessor[M]
+
+	// FilterBy is the columns that Load can filter by, as SortBy is the ones it can order by. A column that is not here has no filter, and a filter on it in the address is ignored.
+	FilterBy []Accessor[M]
 }
 
 // FeedLoader is for a source that pages by a cursor, also called a continuation token, such as an object store's listing or a feed of events. The rows come in the order
@@ -79,6 +94,18 @@ var (
 	_ Loader[struct{}] = FeedLoader[struct{}]{}
 )
 
+func (RowsLoader[M]) handles() (sortBy, filterBy []Accessor[M], declared bool) {
+	return nil, nil, false
+}
+
+func (l PagedLoader[M]) handles() (sortBy, filterBy []Accessor[M], declared bool) {
+	return l.SortBy, l.FilterBy, true
+}
+
+func (FeedLoader[M]) handles() (sortBy, filterBy []Accessor[M], declared bool) {
+	return nil, nil, false
+}
+
 func (l RowsLoader[M]) validateLoader(v *viewValidator, at string) {
 	if l.Load == nil {
 		v.add(at+" is a RowsLoader with no Load", "Set Load to func(ctx) ([]M, Loaded), returning every row.")
@@ -97,7 +124,7 @@ func (l FeedLoader[M]) validateLoader(v *viewValidator, at string) {
 	}
 }
 
-func (l RowsLoader[M]) lowerLoader(columns []ir.Field, _ map[string]string) loading {
+func (l RowsLoader[M]) lowerLoader(columns []ir.Field) loading {
 	return loading{inMemory: true, load: func(ctx context.Context, q ir.Query) (ir.Window, error) {
 		all, loaded := l.Load(ctx)
 		if err := loaded.apply(ctx); err != nil {
@@ -109,9 +136,9 @@ func (l RowsLoader[M]) lowerLoader(columns []ir.Field, _ map[string]string) load
 	}}
 }
 
-func (l PagedLoader[M]) lowerLoader(_ []ir.Field, labels map[string]string) loading {
+func (l PagedLoader[M]) lowerLoader(_ []ir.Field) loading {
 	return loading{load: func(ctx context.Context, q ir.Query) (ir.Window, error) {
-		rows, loaded := l.Load(ctx, queryOf(q, labels))
+		rows, loaded := l.Load(ctx, queryOf(q))
 		if err := loaded.apply(ctx); err != nil {
 			return ir.Window{}, err
 		}
@@ -124,7 +151,7 @@ func (l PagedLoader[M]) lowerLoader(_ []ir.Field, labels map[string]string) load
 	}}
 }
 
-func (l FeedLoader[M]) lowerLoader(columns []ir.Field, _ map[string]string) loading {
+func (l FeedLoader[M]) lowerLoader(columns []ir.Field) loading {
 	return loading{feed: true, load: func(ctx context.Context, q ir.Query) (ir.Window, error) {
 		rows, next, loaded := l.Load(ctx, q.After, q.Limit)
 		if err := loaded.apply(ctx); err != nil {
@@ -140,48 +167,6 @@ func (l FeedLoader[M]) lowerLoader(columns []ir.Field, _ map[string]string) load
 	}}
 }
 
-// PagedQuery is what the address asks of a table: a window and an order. Sort is the
-// Label of the column the table is sorted by, or empty. It is always one of the
-// table's columns.
-type PagedQuery struct {
-	// Offset is how many rows to skip: the start of the page.
-	Offset int
-
-	// Limit is how many rows the page shows: the table's PageSize.
-	Limit int
-
-	// Sort is the Label of the column to sort by, or empty for the source's own
-	// order.
-	Sort string
-
-	// Desc sorts descending.
-	Desc bool
-
-	// Filters are the column filters in force, by the column's Label.
-	// A column with a fixed set of options, a Select, whose options are those it
-	// lists, holds the options chosen, always among that set. Any other
-	// column holds the one text typed, trimmed and never empty. Numeric columns
-	// (Int, Float and Slider) and moments (Time and OptionalTime) are not here but
-	// in Ranges. Load does the filtering, as it does the sorting.
-	Filters map[string][]string
-
-	// Ranges are the bounds on the numeric columns and the moments, by the same
-	// Label. A column filters by a minimum and a maximum, either of which may be left
-	// out, so a range is an inequality, not text. A bound is always a finite number;
-	// an unreadable one never arrives. The bounds of a Time or an OptionalTime are
-	// Unix seconds, which the source reads the same way whatever it holds the moment as.
-	// Sort is by the same number, so moments order as moments and not as text.
-	Ranges map[string]PagedRange
-}
-
-// PagedRange bounds a number, both ends inclusive. A nil end is unbounded.
-type PagedRange struct {
-	// Min is the lower bound, or nil for none.
-	Min *float64
-	// Max is the upper bound, or nil for none.
-	Max *float64
-}
-
 // PagedWindow is one window of a table's rows, as Load returns it. Total is the count across all pages;
 // when it is smaller than Offset plus len(Items) it is taken as unknown, so a
 // loader that does not count can leave it zero.
@@ -192,25 +177,4 @@ type PagedWindow[M any] struct {
 	// Total is how many rows match across all pages. Leave it zero when the source
 	// does not count.
 	Total int
-}
-
-// queryOf is the IR's PagedQuery as the user's Load receives it. The IR names a column
-// as the address does, and the user knows it by its label, so each is renamed;
-// the two otherwise differ only in the type of a PagedRange, which the user sees as
-// theirs.
-func queryOf(q ir.Query, labels map[string]string) PagedQuery {
-	out := PagedQuery{Offset: q.Offset, Limit: q.Limit, Sort: labels[q.Sort], Desc: q.Desc}
-	if q.Filters != nil {
-		out.Filters = make(map[string][]string, len(q.Filters))
-		for name, values := range q.Filters {
-			out.Filters[labels[name]] = values
-		}
-	}
-	if q.Ranges != nil {
-		out.Ranges = make(map[string]PagedRange, len(q.Ranges))
-		for name, r := range q.Ranges {
-			out.Ranges[labels[name]] = PagedRange(r)
-		}
-	}
-	return out
 }

@@ -24,7 +24,7 @@ To see what the demo does not use yet, list the exported names of `pkg/webui` an
 | Navigation: `NavPage`, `NavPages` (`Load`, `Label`), `NavURL`, `NavGroup` | `main.go`, `sites.go` |
 | `Page`, `PageID`, `Guard`, `Crumb`, `Search` (`Hit`), `Open`, `ArgsOf`, path and query arguments, `{path...}` | `devices.go`, `sites.go`, `alerts.go`, `files.go`, `compare.go` |
 | `Table` and its options: `Columns`, `PageSize`, `Export`, `Key`, `RowClick`, `Actions`, `BulkActions`, `HeadActions`; `NoFilter`, `NoSort` on an accessor | `devices.go`, `alerts.go`, `sites.go`, `system.go` |
-| Loaders: `RowsLoader`, `PagedLoader` (`PagedQuery`, `PagedWindow`), `FeedLoader` | `alerts.go`, `devices.go`, `system.go` |
+| Loaders: `RowsLoader`, `PagedLoader` (`SortBy`, `FilterBy`, `PagedQuery`, `PagedWindow`), `FeedLoader`; a column read from the query: `SortedBy`, `Filter`, `Bounds` | `alerts.go`, `devices.go`, `system.go` |
 | `Form`, `Editor`, `Diff`, `Markdown`, `FileUpload`, `Toolbar` | `settings.go`, `config.go`, `rule.go`, `handbook.go`, `uploads.go`, `overview.go`, `devices.go` |
 | `List`, `Cards` (`CardsScroll`, `CardsGrid`), `Calendar` | `activity.go`, `sites.go` |
 | Layout: `Stack`, `Split`, `Columns`, `Tabs`, `When` | `overview.go`, `activity.go`, `devices.go`, `health.go` |

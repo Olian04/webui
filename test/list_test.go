@@ -546,8 +546,7 @@ func TestAListTakesAnyKindOfLoaderAndAsksForTheFirstItems(t *testing.T) {
 	assert.Contains(t, body, more)
 	assert.Equal(t, asked.Offset, 0)
 	assert.Equal(t, asked.Limit, 3)
-	assert.Equal(t, asked.Sort, "")
-	assert.Equal(t, len(asked.Filters), 0)
+	assert.DeepEqual(t, asked, webui.PagedQuery{Offset: 0, Limit: 3}) // a window, and no sort or filter
 
 	// A source that pages by a cursor: the first page, of that size.
 	var after string

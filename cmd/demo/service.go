@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Olian04/webui/pkg/webui"
 )
 
 // The data the demo serves. It stands in for whatever a real app would call: a
@@ -183,11 +185,41 @@ type Dashboard struct {
 // AuditEntry is something somebody did.
 type AuditEntry struct{ At, Actor, Action, Target string }
 
+// DeviceSort is an order that the list of devices can be asked for. The zero is the service's own.
+type DeviceSort int
+
+// The orders of the devices, one for each column that the list can be ordered by.
+const (
+	SortNone DeviceSort = iota
+	SortID
+	SortIP
+	SortStatus
+	SortSite
+	SortLastSeen
+	SortOccurrences
+	SortStored
+	SortRate
+	SortLastHour
+)
+
 // Order is what the list asks of Devices besides its filters.
 type Order struct {
 	Offset, Limit int
-	Sort          string
+	Sort          DeviceSort
 	Desc          bool
+}
+
+// DeviceFilter is what a list of devices is narrowed by; the zero value keeps every device. The text fields keep the devices whose field contains it, ignoring case; the options keep
+// the devices that hold any of them; a range keeps the devices inside it, either end of which may be left out.
+type DeviceFilter struct {
+	ID, IP, Site string
+	Sites        []string // exactly these sites, where Site is a part of a name
+	Status, Tags []string
+	LastSeen     webui.Bounds[time.Time]
+	Occurrences  webui.Bounds[int]
+	Stored       webui.Bounds[int]
+	Rate         webui.Bounds[float64]
+	LastHour     webui.Bounds[float64]
 }
 
 type Service struct {
@@ -347,25 +379,49 @@ func (s *Service) SaveDevice(d Device) {
 	s.record("changed device", d.ID)
 }
 
-// Bounds limit a number, both ends inclusive; nil is unbounded.
-type Bounds struct{ Min, Max *float64 }
-
-// Devices returns one page of the devices passing the filters and the bounds,
-// and how many pass.
-func (s *Service) Devices(filters map[string][]string, bounds map[string]Bounds, o Order) ([]Device, int) {
+// Devices returns one page of the devices passing the filter, and how many pass.
+func (s *Service) Devices(f DeviceFilter, o Order) ([]Device, int) {
 	s.mu.Lock()
 	all := slices.Clone(s.devices)
 	s.mu.Unlock()
 
-	all = filteredBy(all, filters, deviceFilters)
-	all = within(all, bounds, deviceNumbers)
-	all = sortedBy(all, o.Sort, o.Desc, deviceKeys)
+	all = slices.DeleteFunc(all, func(d Device) bool { return !f.keeps(d) })
+	all = sortedBy(all, o.Sort, o.Desc, deviceOrders)
 	lo := min(o.Offset, len(all))
 	hi := len(all)
 	if o.Limit > 0 {
 		hi = min(lo+o.Limit, len(all))
 	}
 	return all[lo:hi], len(all)
+}
+
+// keeps is whether the filter lets the device through.
+func (f DeviceFilter) keeps(d Device) bool {
+	return contains(d.ID, f.ID) && contains(d.IP, f.IP) && contains(d.Site, f.Site) &&
+		(len(f.Sites) == 0 || slices.Contains(f.Sites, d.Site)) &&
+		(len(f.Status) == 0 || slices.Contains(f.Status, d.Status)) &&
+		(len(f.Tags) == 0 || slices.ContainsFunc(d.Tags, func(t string) bool { return slices.Contains(f.Tags, t) })) &&
+		holds(f.LastSeen, d.LastSeen, time.Time.Compare) &&
+		holds(f.Occurrences, d.Count, cmp.Compare[int]) &&
+		holds(f.Stored, d.Stored, cmp.Compare[int]) &&
+		holds(f.Rate, d.Rate(), cmp.Compare[float64]) &&
+		holds(f.LastHour, d.recentChange(), cmp.Compare[float64])
+}
+
+// contains is whether text has what was typed in it, ignoring case; nothing typed is in everything.
+func contains(text, typed string) bool {
+	return typed == "" || strings.Contains(strings.ToLower(text), strings.ToLower(typed))
+}
+
+// holds is whether x is inside the bounds, both ends included. A number that is not one (a change that has nothing to be a percent of) is inside none that has an end.
+func holds[T any](b webui.Bounds[T], x T, compare func(a, b T) int) bool {
+	if b.Min == nil && b.Max == nil {
+		return true
+	}
+	if n, ok := any(x).(float64); ok && math.IsNaN(n) {
+		return false
+	}
+	return (b.Min == nil || compare(x, *b.Min) >= 0) && (b.Max == nil || compare(x, *b.Max) <= 0)
 }
 
 // Find is the global search: devices whose id, address or site contains query.
@@ -385,99 +441,22 @@ func (s *Service) Find(query string, limit int) []Device {
 	return found
 }
 
-// deviceKeys are the orders the list offers, by the Label of its columns.
-var deviceKeys = map[string]func(x, y Device) int{
-	"ID":          func(x, y Device) int { return cmp.Compare(x.ID, y.ID) },
-	"IP":          func(x, y Device) int { return cmp.Compare(x.IP, y.IP) },
-	"Status":      func(x, y Device) int { return cmp.Compare(x.Status, y.Status) },
-	"Tags":        func(x, y Device) int { return cmp.Compare(strings.Join(x.Tags, ","), strings.Join(y.Tags, ",")) },
-	"Site":        func(x, y Device) int { return cmp.Compare(x.Site, y.Site) },
-	"Last seen":   func(x, y Device) int { return x.LastSeen.Compare(y.LastSeen) },
-	"Occurrences": func(x, y Device) int { return cmp.Compare(x.Count, y.Count) },
-	"Stored":      func(x, y Device) int { return cmp.Compare(x.Stored, y.Stored) }, // by the bytes, though it reads "1.5 GiB"
-	"Rate / s":    func(x, y Device) int { return cmp.Compare(x.Rate(), y.Rate()) },
-	"Last hour":   func(x, y Device) int { return cmp.Compare(x.recentChange(), y.recentChange()) }, // by the change that the cell says
+// deviceOrders are the orders the list offers.
+var deviceOrders = map[DeviceSort]func(x, y Device) int{
+	SortID:          func(x, y Device) int { return cmp.Compare(x.ID, y.ID) },
+	SortIP:          func(x, y Device) int { return cmp.Compare(x.IP, y.IP) },
+	SortStatus:      func(x, y Device) int { return cmp.Compare(x.Status, y.Status) },
+	SortSite:        func(x, y Device) int { return cmp.Compare(x.Site, y.Site) },
+	SortLastSeen:    func(x, y Device) int { return x.LastSeen.Compare(y.LastSeen) },
+	SortOccurrences: func(x, y Device) int { return cmp.Compare(x.Count, y.Count) },
+	SortStored:      func(x, y Device) int { return cmp.Compare(x.Stored, y.Stored) }, // by the bytes, though it reads "1.5 GiB"
+	SortRate:        func(x, y Device) int { return cmp.Compare(x.Rate(), y.Rate()) },
+	SortLastHour:    func(x, y Device) int { return cmp.Compare(x.recentChange(), y.recentChange()) }, // by the change that the cell says
 }
 
-// deviceFilters are the filters the list offers, by the same Label as its sorts.
-// Status has a fixed set of options and arrives as the options chosen; the text
-// columns arrive as the text typed. The numeric columns are not here: they arrive
-// as bounds, in deviceNumbers.
-var deviceFilters = map[string]func(d Device, values []string) bool{
-	"ID":     containing(func(d Device) string { return d.ID }),
-	"IP":     containing(func(d Device) string { return d.IP }),
-	"Site":   containing(func(d Device) string { return d.Site }),
-	"Status": oneOf(func(d Device) string { return d.Status }),
-	// Tags holds several: the device passes if it has any of the tags chosen.
-	"Tags": func(d Device, values []string) bool {
-		return slices.ContainsFunc(d.Tags, func(t string) bool { return slices.Contains(values, t) })
-	},
-}
-
-// deviceNumbers are the numeric columns and the moments, which a table filters by range.
-var deviceNumbers = map[string]func(d Device) float64{
-	"Last seen":   func(d Device) float64 { return float64(d.LastSeen.Unix()) }, // a moment is Unix seconds
-	"Occurrences": func(d Device) float64 { return float64(d.Count) },
-	"Stored":      func(d Device) float64 { return float64(d.Stored) },
-	"Rate / s":    func(d Device) float64 { return d.Rate() },
-	"Last hour":   func(d Device) float64 { return d.recentChange() },
-}
-
-// within keeps the rows whose number lies inside every bound in force, which is
-// what a table's Load receives in Query.Ranges.
-func within[T any](rows []T, bounds map[string]Bounds, value map[string]func(T) float64) []T {
-	if len(bounds) == 0 {
-		return rows
-	}
-	return slices.DeleteFunc(slices.Clone(rows), func(row T) bool {
-		for key, b := range bounds {
-			get, ok := value[key]
-			if !ok {
-				continue
-			}
-			if x := get(row); math.IsNaN(x) || (b.Min != nil && x < *b.Min) || (b.Max != nil && x > *b.Max) {
-				return true
-			}
-		}
-		return false
-	})
-}
-
-// containing matches rows whose text contains what was typed, ignoring case.
-func containing[T any](text func(T) string) func(T, []string) bool {
-	return func(row T, values []string) bool {
-		return strings.Contains(strings.ToLower(text(row)), strings.ToLower(values[0]))
-	}
-}
-
-// oneOf matches rows whose value is any of the options chosen.
-func oneOf[T any](value func(T) string) func(T, []string) bool {
-	return func(row T, values []string) bool { return slices.Contains(values, value(row)) }
-}
-
-// filteredBy keeps the rows that pass every filter in force, which is what a
-// table's Load receives in Query.Filters. A filter nobody registered a match for
-// keeps everything, like a sort key nobody registered.
-func filteredBy[T any](rows []T, filters map[string][]string, by map[string]func(row T, values []string) bool) []T {
-	if len(filters) == 0 {
-		return rows
-	}
-	return slices.DeleteFunc(slices.Clone(rows), func(row T) bool {
-		for key, values := range filters {
-			if match, ok := by[key]; ok && !match(row, values) {
-				return true
-			}
-		}
-		return false
-	})
-}
-
-// sortedBy orders rows by the comparison registered for key, which is what a
-// table's Load receives in Query.Sort. A key nobody registered leaves the order
-// alone. A table whose Load ignored Query.Sort would show sort links that do
-// nothing, so every table in the demo does this.
-func sortedBy[T any](rows []T, key string, desc bool, by map[string]func(x, y T) int) []T {
-	compare, ok := by[key]
+// sortedBy orders rows by the comparison registered for the order, and leaves them as they are for one that has none (the zero, which is the source's own).
+func sortedBy[T any, K comparable](rows []T, order K, desc bool, by map[K]func(x, y T) int) []T {
+	compare, ok := by[order]
 	if !ok {
 		return rows
 	}

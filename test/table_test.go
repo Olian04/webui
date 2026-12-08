@@ -20,6 +20,34 @@ type tableArgs struct {
 
 type detailsArgs struct{ Id string }
 
+// The columns of the paged tables of these tests, each written once: the source is asked about a column by its accessor, and offers a sort and a filter by the ones it lists.
+var (
+	tblID     = webui.String[Device]{Label: "ID", Load: func(d Device) string { return d.Id }}
+	tblStatus = webui.Select[Device]{
+		Label: "Status",
+		Load: func(d Device) []string {
+			if d.Count%2 == 0 {
+				return []string{"healthy"}
+			}
+			return []string{"degraded"}
+		},
+		Options: []webui.Option{{Value: "healthy", Tone: webui.ToneOK}, {Value: "degraded", Tone: webui.ToneWarning}},
+	}
+	tblCount   = webui.Int[Device]{Label: "Occurrences", Load: func(d Device) int { return d.Count }}
+	tblRate    = webui.Slider[Device]{Label: "Rate", Max: 4, StepSize: 0.01, Load: func(d Device) float64 { return float64(d.Count) / 3 }}
+	tblColumns = []webui.Accessor[Device]{tblID, tblStatus, tblCount, tblRate}
+)
+
+// sortedColumn is the label of the column of tblColumns that the query is sorted by, or "".
+func sortedColumn(q webui.PagedQuery) string {
+	for name, c := range map[string]webui.ColumnRef{"ID": tblID, "Status": tblStatus, "Occurrences": tblCount, "Rate": tblRate} {
+		if q.SortedBy(c) {
+			return name
+		}
+	}
+	return ""
+}
+
 // tableApp serves 25 devices, ten to a page, and records the Query the loader
 // was handed.
 func tableApp(load func(context.Context, webui.PagedQuery) (webui.PagedWindow[Device], webui.Loaded)) (http.Handler, *webui.PagedQuery) {
@@ -45,27 +73,13 @@ func tableApp(load func(context.Context, webui.PagedQuery) (webui.PagedWindow[De
 				}
 				end := min(q.Offset+q.Limit, len(all))
 				return webui.PagedWindow[Device]{Items: all[q.Offset:end], Total: len(all)}, webui.Ready()
-			}},
+			}, SortBy: tblColumns, FilterBy: tblColumns},
 			PageSize: 10,
 			RowClick: webui.Link[Device, detailsArgs]{
 				Page: details,
 				Args: func(_ context.Context, d Device) detailsArgs { return detailsArgs{Id: d.Id} },
 			},
-			Columns: []webui.Accessor[Device]{
-				webui.String[Device]{Label: "ID", Load: func(d Device) string { return d.Id }},
-				webui.Select[Device]{
-					Label: "Status",
-					Load: func(d Device) []string {
-						if d.Count%2 == 0 {
-							return []string{"healthy"}
-						}
-						return []string{"degraded"}
-					},
-					Options: []webui.Option{{Value: "healthy", Tone: webui.ToneOK}, {Value: "degraded", Tone: webui.ToneWarning}},
-				},
-				webui.Int[Device]{Label: "Occurrences", Load: func(d Device) int { return d.Count }},
-				webui.Slider[Device]{Label: "Rate", Max: 4, StepSize: 0.01, Load: func(d Device) float64 { return float64(d.Count) / 3 }},
-			},
+			Columns: tblColumns,
 		},
 	}
 	h := webui.App{Pages: webui.Pages{list, details}, Navigation: []webui.NavItem{webui.NavPage{Page: list, Label: "Devices"}}}.MustCompile("/admin")
@@ -132,7 +146,9 @@ func TestTableSortLinksCycleAndKeepWindowOut(t *testing.T) {
 	assert.True(t, hasLink(unsorted, "ID", "/admin/device?devices.sort=id")) // sorting resets to the first page
 
 	asc := pageOf(t, h, "/admin/device?devices.sort=id")
-	assert.DeepEqual(t, *last, webui.PagedQuery{Limit: 10, Sort: "ID"}) // Load knows the column by its Label
+	assert.True(t, last.SortedBy(tblID)) // Load asks by the accessor, not by the Label
+	assert.Equal(t, last.Limit, 10)
+	assert.Equal(t, last.Desc, false)
 	assert.Equal(t, column(t, asc, "Devices", "ID").Attr("aria-sort"), "ascending")
 	assert.True(t, hasLink(asc, "ID", "/admin/device?devices.desc=true&devices.sort=id"))
 
@@ -198,8 +214,8 @@ func twoTables() (http.Handler, *[2]webui.PagedQuery) {
 			Loader: webui.PagedLoader[Device]{Load: func(_ context.Context, q webui.PagedQuery) (webui.PagedWindow[Device], webui.Loaded) {
 				seen[i] = q
 				return webui.PagedWindow[Device]{Items: []Device{{Id: "row"}}, Total: 50}, webui.Ready()
-			}},
-			Columns: []webui.Accessor[Device]{webui.String[Device]{Label: "ID", Load: func(d Device) string { return d.Id }}},
+			}, SortBy: []webui.Accessor[Device]{tblID}},
+			Columns: []webui.Accessor[Device]{tblID},
 		}
 	}
 	page := webui.Page[tableArgs]{Path: "/p", View: webui.Split{table(0), table(1)}}
@@ -213,7 +229,10 @@ func TestTwoTablesKeepIndependentStateUnderTheirTitles(t *testing.T) {
 	p := pageOf(t, h, "/p?t0.offset=10&t1.offset=15&t1.sort=id&t1.desc=true&q=x")
 
 	assert.DeepEqual(t, seen[0], webui.PagedQuery{Offset: 10, Limit: 5})
-	assert.DeepEqual(t, seen[1], webui.PagedQuery{Offset: 15, Limit: 5, Sort: "ID", Desc: true})
+	assert.Equal(t, seen[1].Offset, 15)
+	assert.Equal(t, seen[1].Limit, 5)
+	assert.True(t, seen[1].SortedBy(tblID) && seen[1].Desc)
+	assert.False(t, seen[0].SortedBy(tblID))
 
 	// Each table's links change only its own state and carry the other's along.
 	assert.True(t, hasLink(p, "Next", "/p?q=x&t0.offset=15&t1.desc=true&t1.offset=15&t1.sort=id"))
@@ -271,17 +290,18 @@ func TestEveryColumnIsSortableAndLoadReceivesItsLabel(t *testing.T) {
 	assert.True(t, hasLink(p, "Rate", "/admin/device?devices.sort=rate"))               // and a slider
 
 	serve(h, http.MethodGet, "/admin/device?devices.sort=status&devices.desc=true")
-	assert.DeepEqual(t, *last, webui.PagedQuery{Limit: 10, Sort: "Status", Desc: true})
+	assert.Equal(t, sortedColumn(*last), "Status")
+	assert.Equal(t, last.Desc, true)
 
 	serve(h, http.MethodGet, "/admin/device?devices.sort=id")
-	assert.Equal(t, last.Sort, "ID")
+	assert.Equal(t, sortedColumn(*last), "ID")
 
 	// The address names a column by its label in lower case; the Label as written
 	// is not a way in, and neither is a name no column has.
 	serve(h, http.MethodGet, "/admin/device?devices.sort=ID")
-	assert.Equal(t, last.Sort, "")
+	assert.Equal(t, sortedColumn(*last), "")
 	serve(h, http.MethodGet, "/admin/device?devices.sort=nonsense")
-	assert.Equal(t, last.Sort, "")
+	assert.Equal(t, sortedColumn(*last), "")
 }
 
 func TestEveryColumnHasAFilterAFixedSetOfOptionsIsAMultiSelect(t *testing.T) {
@@ -343,8 +363,7 @@ func TestFiltersAreNamedByLabelInTheAddressAndInQuery(t *testing.T) {
 
 	h, last := tableApp(nil)
 
-	// A column is named in the address by its label in lower case, and in Query by
-	// the label as written.
+	// A column is named in the address by its label in lower case, and asked about in the query by its accessor.
 	p := pageOf(t, h, "/admin/device")
 	assert.Equal(t, len(fieldsNamed(p, "devices.filter.id")), 1)
 	assert.True(t, len(fieldsNamed(p, "devices.filter.status")) > 0)
@@ -352,10 +371,14 @@ func TestFiltersAreNamedByLabelInTheAddressAndInQuery(t *testing.T) {
 	assert.Equal(t, len(fieldsNamed(p, "devices.filter.ID")), 0)
 
 	serve(h, http.MethodGet, "/admin/device?devices.filter.id=dev01&devices.filter.status=healthy")
-	assert.DeepEqual(t, last.Filters, map[string][]string{"ID": {"dev01"}, "Status": {"healthy"}})
+	text, ok := tblID.Filter(*last)
+	assert.True(t, ok)
+	assert.Equal(t, text, "dev01")
+	assert.DeepEqual(t, tblStatus.Filter(*last), []string{"healthy"})
 
 	serve(h, http.MethodGet, "/admin/device?devices.filter.ID=dev01") // the Label as written is no way in
-	assert.True(t, last.Filters == nil)
+	_, ok = tblID.Filter(*last)
+	assert.False(t, ok)
 }
 
 func TestLoadReceivesOnlyFiltersThatMakeSense(t *testing.T) {
@@ -364,22 +387,25 @@ func TestLoadReceivesOnlyFiltersThatMakeSense(t *testing.T) {
 	h, last := tableApp(nil)
 
 	serve(h, http.MethodGet, "/admin/device?devices.filter.status=healthy&devices.filter.status=degraded&devices.filter.status=healthy")
-	assert.DeepEqual(t, last.Filters, map[string][]string{"Status": {"healthy", "degraded"}}) // in order, once each
+	assert.DeepEqual(t, tblStatus.Filter(*last), []string{"healthy", "degraded"}) // in order, once each
 
 	serve(h, http.MethodGet, "/admin/device?devices.filter.status=bogus&devices.filter.status=healthy")
-	assert.DeepEqual(t, last.Filters, map[string][]string{"Status": {"healthy"}}) // not an option: dropped
+	assert.DeepEqual(t, tblStatus.Filter(*last), []string{"healthy"}) // not an option: dropped
 
 	serve(h, http.MethodGet, "/admin/device?devices.filter.status=bogus")
-	assert.True(t, last.Filters == nil)
+	assert.Equal(t, len(tblStatus.Filter(*last)), 0)
 
 	serve(h, http.MethodGet, "/admin/device?devices.filter.id=%20%20dev01%20&devices.filter.status=")
-	assert.DeepEqual(t, last.Filters, map[string][]string{"ID": {"dev01"}}) // trimmed; empty is no filter
+	text, _ := tblID.Filter(*last)
+	assert.Equal(t, text, "dev01")                   // trimmed
+	assert.Equal(t, len(tblStatus.Filter(*last)), 0) // empty is no filter
 
 	serve(h, http.MethodGet, "/admin/device?devices.filter.id="+strings.Repeat("x", 500))
-	assert.Equal(t, len(last.Filters["ID"][0]), 200) // typed by a person: bounded
+	text, _ = tblID.Filter(*last)
+	assert.Equal(t, len(text), 200) // typed by a person: bounded
 
 	serve(h, http.MethodGet, "/admin/device?devices.filter.nope=1")
-	assert.True(t, last.Filters == nil) // a column the table does not have
+	assert.DeepEqual(t, *last, webui.PagedQuery{Limit: 10}) // a column the table does not have: nothing is asked
 }
 
 func TestAnActiveFilterShowsAndCanBeCleared(t *testing.T) {
@@ -420,27 +446,31 @@ func TestNumericColumnsFilterByRangeNotText(t *testing.T) {
 	t.Parallel()
 
 	h, last := tableApp(nil)
-	f := func(v float64) *float64 { return &v }
+	i := func(v int) *int { return &v }
+	fl := func(v float64) *float64 { return &v }
 
-	// Either bound, both, or neither; the key is the Label, as these have no Key.
+	// Either bound, both, or neither; a whole number column is given whole bounds, and a slider the numbers.
 	serve(h, http.MethodGet, "/admin/device?devices.min.occurrences=5")
-	assert.DeepEqual(t, last.Ranges, map[string]webui.PagedRange{"Occurrences": {Min: f(5)}})
-	assert.True(t, last.Filters == nil)
+	assert.DeepEqual(t, tblCount.Filter(*last), webui.Bounds[int]{Min: i(5)})
+	assert.DeepEqual(t, tblRate.Filter(*last), webui.Bounds[float64]{})
 
 	serve(h, http.MethodGet, "/admin/device?devices.max.occurrences=10.5&devices.min.rate=-2")
-	assert.DeepEqual(t, last.Ranges, map[string]webui.PagedRange{"Occurrences": {Max: f(10.5)}, "Rate": {Min: f(-2)}})
+	assert.DeepEqual(t, tblCount.Filter(*last), webui.Bounds[int]{Max: i(10)}) // 10.5 holds the whole numbers to 10
+	assert.DeepEqual(t, tblRate.Filter(*last), webui.Bounds[float64]{Min: fl(-2)})
+
+	serve(h, http.MethodGet, "/admin/device?devices.min.occurrences=5.2&devices.max.occurrences=5.9")
+	assert.DeepEqual(t, tblCount.Filter(*last), webui.Bounds[int]{Min: i(6), Max: i(5)}) // no whole number in it: an empty range
 
 	serve(h, http.MethodGet, "/admin/device?devices.min.occurrences=5&devices.max.occurrences=5")
-	assert.DeepEqual(t, last.Ranges, map[string]webui.PagedRange{"Occurrences": {Min: f(5), Max: f(5)}}) // equal bounds: exactly 5
+	assert.DeepEqual(t, tblCount.Filter(*last), webui.Bounds[int]{Min: i(5), Max: i(5)}) // equal bounds: exactly 5
 
 	// A bound that is not a finite number never arrives; neither does text for a number column.
 	for _, bad := range []string{"abc", "NaN", "Inf", "-Inf", "1e999", ""} {
 		serve(h, http.MethodGet, "/admin/device?devices.min.occurrences="+bad+"&devices.max.rate="+bad)
-		assert.True(t, last.Ranges == nil)
+		assert.DeepEqual(t, *last, webui.PagedQuery{Limit: 10})
 	}
 	serve(h, http.MethodGet, "/admin/device?devices.filter.occurrences=5&devices.filter.rate=5")
-	assert.True(t, last.Filters == nil)
-	assert.True(t, last.Ranges == nil)
+	assert.DeepEqual(t, *last, webui.PagedQuery{Limit: 10})
 }
 
 func TestAnActiveRangeShowsItsBoundsAndClearsBoth(t *testing.T) {
@@ -498,8 +528,8 @@ func viewTable(title string, seen *webui.PagedQuery) webui.Table[Device] {
 		Loader: webui.PagedLoader[Device]{Load: func(_ context.Context, q webui.PagedQuery) (webui.PagedWindow[Device], webui.Loaded) {
 			*seen = q
 			return webui.PagedWindow[Device]{Items: []Device{{Id: "row"}}, Total: 1}, webui.Ready()
-		}},
-		Columns: []webui.Accessor[Device]{webui.String[Device]{Label: "ID", Load: func(d Device) string { return d.Id }}},
+		}, SortBy: []webui.Accessor[Device]{tblID}},
+		Columns: []webui.Accessor[Device]{tblID},
 	}
 }
 
@@ -511,8 +541,9 @@ func TestATablesStateIsNamedByItsTitleAndAnUntitledOneIsTable(t *testing.T) {
 	h := webui.App{Pages: webui.Pages{page}}.MustCompile("")
 	serve(h, http.MethodGet, "/p?open-alerts.sort=id&table.sort=id&table.desc=true")
 
-	assert.DeepEqual(t, a, webui.PagedQuery{Limit: 25, Sort: "ID"})
-	assert.DeepEqual(t, b, webui.PagedQuery{Limit: 25, Sort: "ID", Desc: true})
+	assert.True(t, a.SortedBy(tblID) && !a.Desc)
+	assert.True(t, b.SortedBy(tblID) && b.Desc)
+	assert.Equal(t, a.Limit, 25)
 }
 
 func TestTablesWithTheSameTitleOnScreenTogetherAreToldApartByANumber(t *testing.T) {
@@ -523,9 +554,9 @@ func TestTablesWithTheSameTitleOnScreenTogetherAreToldApartByANumber(t *testing.
 	h := webui.App{Pages: webui.Pages{page}}.MustCompile("")
 	serve(h, http.MethodGet, "/p?devices.sort=id&devices-2.offset=3")
 
-	assert.Equal(t, first.Sort, "ID")
+	assert.True(t, first.SortedBy(tblID))
 	assert.Equal(t, first.Offset, 0)
-	assert.Equal(t, second.Sort, "")
+	assert.False(t, second.SortedBy(tblID))
 	assert.Equal(t, second.Offset, 3)
 }
 
@@ -547,7 +578,7 @@ func TestTheTablesOfOneTabsShareANameAndAnotherTabsIsNumbered(t *testing.T) {
 
 	// Outside the Tabs it is "events", so the one in a panel is "events-2" in both panels.
 	serve(h, http.MethodGet, "/p?events.sort=id&events-2.offset=7")
-	assert.Equal(t, outside.Sort, "ID")
+	assert.True(t, outside.SortedBy(tblID))
 	assert.Equal(t, inA.Offset, 7)
 	serve(h, http.MethodGet, "/p?tabs.tab=b&events-2.offset=7")
 	assert.Equal(t, inB.Offset, 7)

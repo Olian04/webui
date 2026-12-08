@@ -85,7 +85,7 @@ var OverviewToolbar = webui.Toolbar{
 		webui.Form[Collector]{
 			Title: "System",
 			Load: func(context.Context) (Collector, webui.Loaded) {
-				_, devices := service.Devices(nil, nil, Order{})
+				_, devices := service.Devices(DeviceFilter{}, Order{})
 				return Collector{SystemInfo: service.System(), Devices: devices}, webui.Ready()
 			},
 			Fields: []webui.Accessor[Collector]{overviewHealth, overviewVersion, overviewUptime, overviewDevices, overviewQueue, overviewDisk},
@@ -116,7 +116,7 @@ var OverviewDevices = webui.Table[Device]{
 	Desc:     "The same table as the Devices page's, with fewer columns. Every header sorts and filters, and a row opens its device.",
 	PageSize: 9,
 	Loader: webui.RowsLoader[Device]{Load: func(context.Context) ([]Device, webui.Loaded) {
-		devices, _ := service.Devices(nil, nil, Order{})
+		devices, _ := service.Devices(DeviceFilter{}, Order{})
 		return devices, webui.Ready()
 	}},
 	RowClick: webui.Link[Device, DeviceArgs]{

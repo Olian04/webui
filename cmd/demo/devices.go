@@ -24,8 +24,8 @@ type DeviceArgs struct {
 // Accessors are written once and used as a column in the list and as a field in
 // the form. Without a Store an accessor is read-only.
 var (
-	// The Label is what a Load receives in Query.Sort and Query.Filters, and what
-	// names the column in the address: ?devices.sort=ip, ?devices.filter.status=...
+	// The Label names the column in the address: ?devices.sort=ip, ?devices.filter.status=...
+	// A source that sorts and filters itself is asked about a column by its accessor, not by its Label.
 	DeviceID = webui.String[Device]{
 		Label: "ID",
 		Load:  func(d Device) string { return d.ID },
@@ -190,11 +190,15 @@ var DevicesTable = webui.Table[Device]{
 	// other table in the demo says only what its rows are, with Rows, and
 	// leaves the rest to the library.
 	Loader: webui.PagedLoader[Device]{Load: func(_ context.Context, q webui.PagedQuery) (webui.PagedWindow[Device], webui.Loaded) {
-		// A column is named by its Label. The numeric columns, Occurrences and
-		// Rate / s, arrive as bounds.
-		devices, total := service.Devices(q.Filters, boundsOf(q.Ranges), Order{Offset: q.Offset, Limit: q.Limit, Sort: q.Sort, Desc: q.Desc})
+		// The query is asked about each column by its accessor: a text typed, the options chosen, a
+		// range of numbers or of moments, and which column the table is sorted by.
+		devices, total := service.Devices(deviceFilterOf(q), Order{Offset: q.Offset, Limit: q.Limit, Sort: deviceSortOf(q), Desc: q.Desc})
 		return webui.PagedWindow[Device]{Items: devices, Total: total}, webui.Ready()
-	}},
+	},
+		// The columns that the source handles: the table offers a sort or a filter by those and no others, so a control that does nothing cannot be on the page.
+		SortBy:   deviceSortColumns(),
+		FilterBy: []webui.Accessor[Device]{DeviceID, IP, Status, Tags, Site, LastSeen, Occurrences, Stored, Rate, Recent},
+	},
 	RowClick: webui.Link[Device, DeviceArgs]{
 		Page: Details,
 		Args: func(_ context.Context, d Device) DeviceArgs { return DeviceArgs{ID: d.ID} },
@@ -333,11 +337,41 @@ var (
 	EventDetail = webui.String[Event]{Label: "Detail", NoSort: true, Load: func(e Event) string { return e.Detail }}
 )
 
-// boundsOf is a table's numeric filters as the service takes them.
-func boundsOf(ranges map[string]webui.PagedRange) map[string]Bounds {
-	bounds := make(map[string]Bounds, len(ranges))
-	for key, r := range ranges {
-		bounds[key] = Bounds(r)
+// deviceSorts are the orders that the list offers, each by the column that it is the order of. The list's SortBy is made of the same, so a column is not offered without being handled.
+var deviceSorts = []struct {
+	column webui.Accessor[Device]
+	order  DeviceSort
+}{
+	{DeviceID, SortID}, {IP, SortIP}, {Status, SortStatus}, {Site, SortSite}, {LastSeen, SortLastSeen},
+	{Occurrences, SortOccurrences}, {Stored, SortStored}, {Rate, SortRate}, {Recent, SortLastHour},
+}
+
+func deviceSortColumns() []webui.Accessor[Device] {
+	out := make([]webui.Accessor[Device], len(deviceSorts))
+	for i, s := range deviceSorts {
+		out[i] = s.column
 	}
-	return bounds
+	return out
+}
+
+// deviceSortOf is the order that the query asks for, or none.
+func deviceSortOf(q webui.PagedQuery) DeviceSort {
+	for _, s := range deviceSorts {
+		if q.SortedBy(s.column) {
+			return s.order
+		}
+	}
+	return SortNone
+}
+
+// deviceFilterOf is what the query narrows the devices by, read from each column through its accessor.
+func deviceFilterOf(q webui.PagedQuery) DeviceFilter {
+	f := DeviceFilter{
+		Status: Status.Filter(q), Tags: Tags.Filter(q),
+		LastSeen: LastSeen.Filter(q), Occurrences: Occurrences.Filter(q), Stored: Stored.Filter(q), Rate: Rate.Filter(q), LastHour: Recent.Filter(q),
+	}
+	f.ID, _ = DeviceID.Filter(q)
+	f.IP, _ = IP.Filter(q)
+	f.Site, _ = Site.Filter(q)
+	return f
 }

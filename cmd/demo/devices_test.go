@@ -8,7 +8,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/Olian04/webui/pkg/webui"
 	"github.com/Olian04/webui/test/util/assert"
 	"github.com/Olian04/webui/test/util/page"
 )
@@ -286,7 +288,7 @@ func TestADeviceWithNoSiteIsNotASiteAndTheFormsStillLoad(t *testing.T) {
 	assert.False(t, strings.Contains(get(h, "/admin/device/new").Body.String(), "Could not load"))
 }
 
-// Every column of the list that can be sorted has an order registered under its Label, since a key nobody registered leaves the rows as they are and the column's link does nothing.
+// Every column that the list offers a sort by orders the rows: the source is asked by the accessor and the list offers only the ones it listed, so a link that does nothing is not on the page.
 func TestEveryColumnOfTheDevicesThatCanBeSortedOrdersTheRows(t *testing.T) {
 	h := handler(t)
 	ids := func(target string) []string {
@@ -308,8 +310,8 @@ func TestEveryColumnOfTheDevicesThatCanBeSortedOrdersTheRows(t *testing.T) {
 // Sorted by when it was last seen, the oldest device is first, and the newest is first when descending.
 func TestTheDevicesSortByWhenTheyWereLastSeen(t *testing.T) {
 	service = newService()
-	asc, _ := service.Devices(nil, nil, Order{Sort: "Last seen", Limit: 1000})
-	desc, _ := service.Devices(nil, nil, Order{Sort: "Last seen", Desc: true, Limit: 1000})
+	asc, _ := service.Devices(DeviceFilter{}, Order{Sort: SortLastSeen, Limit: 1000})
+	desc, _ := service.Devices(DeviceFilter{}, Order{Sort: SortLastSeen, Desc: true, Limit: 1000})
 	assert.True(t, len(asc) > 1)
 	for i := 1; i < len(asc); i++ {
 		assert.True(t, !asc[i].LastSeen.Before(asc[i-1].LastSeen))
@@ -321,12 +323,12 @@ func TestTheDevicesSortByWhenTheyWereLastSeen(t *testing.T) {
 // A moment is filtered by a range of Unix seconds, and a bound that nobody registered keeps every row, so the filter on Last seen would do nothing: it keeps the devices seen since the bound.
 func TestTheDevicesFilterByWhenTheyWereLastSeen(t *testing.T) {
 	service = newService()
-	all, total := service.Devices(nil, nil, Order{Sort: "Last seen", Limit: 1000})
+	all, total := service.Devices(DeviceFilter{}, Order{Sort: SortLastSeen, Limit: 1000})
 	assert.True(t, total > 2)
-	cut := float64(all[total/2].LastSeen.Unix())
-	kept, n := service.Devices(nil, map[string]Bounds{"Last seen": {Min: &cut}}, Order{Limit: 1000})
+	cut := all[total/2].LastSeen
+	kept, n := service.Devices(DeviceFilter{LastSeen: webui.Bounds[time.Time]{Min: &cut}}, Order{Limit: 1000})
 	assert.True(t, n > 0 && n < total)
 	for _, d := range kept {
-		assert.True(t, float64(d.LastSeen.Unix()) >= cut)
+		assert.True(t, !d.LastSeen.Before(cut))
 	}
 }
