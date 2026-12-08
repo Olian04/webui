@@ -392,6 +392,7 @@ var deviceKeys = map[string]func(x, y Device) int{
 	"Status":      func(x, y Device) int { return cmp.Compare(x.Status, y.Status) },
 	"Tags":        func(x, y Device) int { return cmp.Compare(strings.Join(x.Tags, ","), strings.Join(y.Tags, ",")) },
 	"Site":        func(x, y Device) int { return cmp.Compare(x.Site, y.Site) },
+	"Last seen":   func(x, y Device) int { return x.LastSeen.Compare(y.LastSeen) },
 	"Occurrences": func(x, y Device) int { return cmp.Compare(x.Count, y.Count) },
 	"Stored":      func(x, y Device) int { return cmp.Compare(x.Stored, y.Stored) }, // by the bytes, though it reads "1.5 GiB"
 	"Rate / s":    func(x, y Device) int { return cmp.Compare(x.Rate(), y.Rate()) },
