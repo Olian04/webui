@@ -395,13 +395,13 @@ type ticket struct {
 
 var (
 	ticketName   = webui.String[ticket]{Label: "Name", Load: func(t ticket) string { return t.Name }}
-	ticketStatus = webui.Select[ticket]{
+	ticketStatus = webui.Select[ticket, string]{
 		Label: "Status", Load: func(t ticket) []string { return t.Status },
-		Options: []webui.Option{{Value: "open", Label: "Open"}, {Value: "done", Label: "Done"}},
+		Options: []webui.Option[string]{{Value: "open", Label: "Open"}, {Value: "done", Label: "Done"}},
 	}
-	ticketLabels = webui.Select[ticket]{
+	ticketLabels = webui.Select[ticket, string]{
 		Label: "Labels", Load: func(t ticket) []string { return t.Labels }, Multi: true,
-		Options: []webui.Option{{Value: "ui", Label: "UI"}, {Value: "bug"}},
+		Options: []webui.Option[string]{{Value: "ui", Label: "UI"}, {Value: "bug"}},
 	}
 )
 

@@ -23,7 +23,7 @@ type detailsArgs struct{ Id string }
 // The columns of the paged tables of these tests, each written once: the source is asked about a column by its accessor, and offers a sort and a filter by the ones it lists.
 var (
 	tblID     = webui.String[Device]{Label: "ID", Load: func(d Device) string { return d.Id }}
-	tblStatus = webui.Select[Device]{
+	tblStatus = webui.Select[Device, string]{
 		Label: "Status",
 		Load: func(d Device) []string {
 			if d.Count%2 == 0 {
@@ -31,7 +31,7 @@ var (
 			}
 			return []string{"degraded"}
 		},
-		Options: []webui.Option{{Value: "healthy", Tone: webui.ToneOK}, {Value: "degraded", Tone: webui.ToneWarning}},
+		Options: []webui.Option[string]{{Value: "healthy", Tone: webui.ToneOK}, {Value: "degraded", Tone: webui.ToneWarning}},
 	}
 	tblCount   = webui.Int[Device]{Label: "Occurrences", Load: func(d Device) int { return d.Count }}
 	tblRate    = webui.Slider[Device]{Label: "Rate", Max: 4, StepSize: 0.01, Load: func(d Device) float64 { return float64(d.Count) / 3 }}

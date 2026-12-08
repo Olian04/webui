@@ -232,12 +232,12 @@ func TestFormLoadFailureFailsThePanel(t *testing.T) {
 }
 
 var (
-	formStatus = webui.Select[Device]{
+	formStatus = webui.Select[Device, string]{
 		Label: "Status",
 		Load: func(d Device) []string {
 			return []string{map[bool]string{true: "healthy", false: "degraded"}[d.Count > 5]}
 		},
-		Options: []webui.Option{{Value: "healthy", Tone: webui.ToneOK}, {Value: "degraded", Tone: webui.ToneWarning}},
+		Options: []webui.Option[string]{{Value: "healthy", Tone: webui.ToneOK}, {Value: "degraded", Tone: webui.ToneWarning}},
 	}
 	formLoad = webui.Slider[Device]{
 		Label: "Load", Min: 0, Max: 100, StepSize: 0.1,

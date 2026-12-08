@@ -30,10 +30,10 @@ type Collector struct {
 // The values of the landing page's toolbar are accessors of the models its Forms load, as a Form panel's fields are: the same accessors would do
 // in either, and a Store on one would do nothing here, since a toolbar only shows.
 var (
-	overviewHealth = webui.Select[Collector]{
+	overviewHealth = webui.Select[Collector, string]{
 		Label: "Health",
 		Load:  func(c Collector) []string { return []string{c.Health} },
-		Options: []webui.Option{
+		Options: []webui.Option[string]{
 			{Value: "healthy", Tone: webui.ToneOK}, {Value: "degraded", Tone: webui.ToneWarning}, {Value: "down", Tone: webui.ToneCritical},
 		},
 	}

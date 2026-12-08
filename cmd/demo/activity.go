@@ -120,15 +120,15 @@ var (
 		Label: "Downloads", Load: func(r Release) int { return r.Downloads },
 		Format: func(n int) string { return fmt.Sprintf("%d downloads", n) },
 	}
-	releaseChannel = webui.Select[Release]{
+	releaseChannel = webui.Select[Release, string]{
 		Label: "Channel", Load: func(r Release) []string { return []string{r.Channel} },
-		Options: []webui.Option{{Value: "stable", Tone: webui.ToneOK}, {Value: "beta", Tone: webui.ToneWarning}},
+		Options: []webui.Option[string]{{Value: "stable", Tone: webui.ToneOK}, {Value: "beta", Tone: webui.ToneWarning}},
 	}
 
 	personName  = webui.String[Person]{Label: "Name", Load: func(p Person) string { return p.Name }}
 	personRole  = webui.String[Person]{Label: "Role", Load: func(p Person) string { return p.Role }}
 	personSince = webui.String[Person]{Label: "Since", Load: func(p Person) string { return p.Since }}
-	personState = webui.Select[Person]{
+	personState = webui.Select[Person, string]{
 		Label: "State",
 		Load: func(p Person) []string {
 			if p.OnCall {
@@ -136,7 +136,7 @@ var (
 			}
 			return []string{"off"}
 		},
-		Options: []webui.Option{{Value: "on call", Tone: webui.ToneOK}, {Value: "off"}},
+		Options: []webui.Option[string]{{Value: "on call", Tone: webui.ToneOK}, {Value: "off"}},
 	}
 
 	dashboardName    = webui.String[Dashboard]{Label: "Name", Load: func(d Dashboard) string { return d.Name }}

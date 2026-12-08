@@ -175,7 +175,7 @@ func TestValidateDeclarationChecks(t *testing.T) {
 			Loader: webui.PagedLoader[Device]{Load: okRows}, Columns: []webui.Accessor[Device]{webui.Slider[Device]{Label: "Rate", Min: 5, Max: 5, Load: func(Device) float64 { return 0 }}},
 		}}, []string{"range"}},
 		{"select needs a load", webui.Page[okArgs]{Path: "/a", View: webui.Table[Device]{
-			Loader: webui.PagedLoader[Device]{Load: okRows}, Columns: []webui.Accessor[Device]{webui.Select[Device]{Label: "Status"}},
+			Loader: webui.PagedLoader[Device]{Load: okRows}, Columns: []webui.Accessor[Device]{webui.Select[Device, string]{Label: "Status"}},
 		}}, []string{"Load"}},
 		{"tabs need panels", webui.Page[okArgs]{Path: "/a", View: webui.Tabs{}}, []string{"Tabs", "Tab"}},
 	}

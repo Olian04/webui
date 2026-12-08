@@ -46,14 +46,14 @@ var (
 		Label: "Minutes", Load: func(a toolState) int { return a.Minutes }, Store: func(a *toolState, v int) { a.Minutes = v },
 		Rules: webui.NumberRules[int]{Min: new(1), Max: new(1440)},
 	}
-	siteInput = webui.Select[toolState]{
+	siteInput = webui.Select[toolState, string]{
 		Label: "Site", Load: func(a toolState) []string { return []string{a.Site} },
 		Store:   func(a *toolState, v []string) { a.Site = strings.Join(v, "") },
-		Options: []webui.Option{{Value: "north", Label: "North"}, {Value: "south"}},
+		Options: []webui.Option[string]{{Value: "north", Label: "North"}, {Value: "south"}},
 	}
-	tagsInput = webui.Select[toolState]{
+	tagsInput = webui.Select[toolState, string]{
 		Label: "Tags", Multi: true, Load: func(a toolState) []string { return a.Tags }, Store: func(a *toolState, v []string) { a.Tags = v },
-		Options: []webui.Option{{Value: "edge"}, {Value: "gpu"}},
+		Options: []webui.Option[string]{{Value: "edge"}, {Value: "gpu"}},
 	}
 )
 
@@ -376,8 +376,8 @@ func TestASelectInAToolbarMayReadItsOptions(t *testing.T) {
 	t.Parallel()
 
 	s := &teams{}
-	s.set(webui.Option{Value: "red"}, webui.Option{Value: "blue", Label: "Blue team"})
-	team := webui.Select[toolState]{
+	s.set(webui.Option[string]{Value: "red"}, webui.Option[string]{Value: "blue", Label: "Blue team"})
+	team := webui.Select[toolState, string]{
 		Label: "Team", Load: func(a toolState) []string { return []string{a.Site} }, LoadOptions: s.load,
 	}
 	tools := webui.Page[toolArgs]{Path: "/tools", View: webui.Toolbar{Left: []webui.ToolbarItem{settings(team)}}}

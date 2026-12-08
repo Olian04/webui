@@ -67,7 +67,7 @@ type List[M any] struct {
 	Image func(M) string
 
 	// Badge is a [Select] drawn beside the headline, such as Live or the kind of an item. Left empty, no item has one.
-	Badge Select[M]
+	Badge SelectLike[M]
 
 	// TrustedOrigins are the origins that serve the pictures of Image besides this site, each written as https://host or https://host:port, with nothing after it, as
 	// they are for a [Markdown]. The content security policy of a page with a panel that names origins has them in its img-src, and no other page does.
@@ -105,7 +105,7 @@ type Cards[M any] struct {
 	Meta     []Accessor[M]
 
 	Image          func(M) string
-	Badge          Select[M]
+	Badge          SelectLike[M]
 	TrustedOrigins []string
 
 	// Layout is a grid that wraps, which is the default, or a row that scrolls.
@@ -135,7 +135,7 @@ type itemsSpec[M any] struct {
 	key      func(M) string
 	meta     []Accessor[M]
 	image    func(M) string
-	badge    Select[M]
+	badge    SelectLike[M]
 	origins  []string
 	layout   CardLayout
 }
@@ -180,13 +180,15 @@ func (s itemsSpec[M]) validate(v *viewValidator) {
 	if s.pageSize < 0 {
 		v.add(ErrOutOfRange, s.what+".PageSize is negative", "Use a number of items, or leave it zero for the default of five.")
 	}
-	if s.badge.Load != nil {
-		checkAccessor[M](v, s.badge, s.what+".Badge", accessorSite{where: s.what + ".Badge"}, map[string]bool{})
-		if s.badge.Store != nil {
-			v.add(ErrConflict, s.what+".Badge has a Store", "An item only reads: remove Store.")
+	if s.badge != nil {
+		if shape := s.badge.badge(); shape.load {
+			checkAccessor[M](v, s.badge, s.what+".Badge", accessorSite{where: s.what + ".Badge"}, map[string]bool{})
+			if shape.store {
+				v.add(ErrConflict, s.what+".Badge has a Store", "An item only reads: remove Store.")
+			}
+		} else if shape.any {
+			v.add(ErrMissing, s.what+".Badge has no Load", "Set Load to func(M) []V, or remove the Badge: one with no Load has none.")
 		}
-	} else if s.badge.Label != "" || len(s.badge.Options) > 0 || s.badge.Multi {
-		v.add(ErrMissing, s.what+".Badge has no Load", "Set Load to func(M) []string, or remove the Badge: one with no Load has none.")
 	}
 	if s.open != nil {
 		s.open.validateControl(v, s.what+".Open", slotClick)
@@ -235,7 +237,7 @@ func (s itemsSpec[M]) lower(at ir.Pos) ir.Node {
 		f.Get = func(m any) string { return s.image(m.(M)) }
 		n.Image = &f
 	}
-	if s.badge.Load != nil {
+	if s.badge != nil && s.badge.badge().load {
 		f := fieldOf[M](s.badge, "b")
 		n.Badge = &f
 	}

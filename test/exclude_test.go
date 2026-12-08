@@ -17,8 +17,8 @@ var (
 	loID     = webui.String[Device]{Label: "ID", Load: func(d Device) string { return d.Id }}
 	loIP     = webui.String[Device]{Label: "IP", NoSort: true, Load: func(d Device) string { return d.Ip }}
 	loOcc    = webui.Int[Device]{Label: "Occurrences", NoFilter: true, Load: func(d Device) int { return d.Count }}
-	loStatus = webui.Select[Device]{
-		Label: "Status", NoSort: true, NoFilter: true, Options: []webui.Option{{Value: "up"}, {Value: "down"}},
+	loStatus = webui.Select[Device, string]{
+		Label: "Status", NoSort: true, NoFilter: true, Options: []webui.Option[string]{{Value: "up"}, {Value: "down"}},
 		Load: func(d Device) []string { return []string{map[bool]string{true: "up", false: "down"}[d.Count%2 == 0]} },
 	}
 )

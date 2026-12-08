@@ -16,14 +16,33 @@ import (
 // The data the demo serves. It stands in for whatever a real app would call: a
 // database, another service. Nothing here knows about webui.
 
+// DeviceStatus is how a device is doing: the one type that the model, the options of the Status column and the source's filter all share.
+type DeviceStatus string
+
+const (
+	StatusHealthy  DeviceStatus = "healthy"
+	StatusDegraded DeviceStatus = "degraded"
+	StatusQuiet    DeviceStatus = "quiet"
+)
+
+// AlertSeverity is how urgent an alert is.
+type AlertSeverity string
+
+const (
+	SeverityCritical AlertSeverity = "critical"
+	SeverityWarning  AlertSeverity = "warning"
+	SeverityInfo     AlertSeverity = "info"
+)
+
 type Device struct {
-	ID, IP, Status, Site string
-	Count                int
-	Stored               int // bytes kept
-	Duration             float64
-	LastSeen             time.Time
-	Tags                 []string
-	Notes                string // a few lines, by whoever looks after it
+	ID, IP, Site string
+	Status       DeviceStatus
+	Count        int
+	Stored       int // bytes kept
+	Duration     float64
+	LastSeen     time.Time
+	Tags         []string
+	Notes        string // a few lines, by whoever looks after it
 }
 
 // epoch is "now" for the seed data, fixed so the demo and its tests read the same
@@ -68,9 +87,10 @@ func (d Device) RecentChange() *float64 {
 }
 
 type Alert struct {
-	ID, Severity, Device, Message string
-	Raised                        time.Time
-	Acked                         bool
+	ID, Device, Message string
+	Severity            AlertSeverity
+	Raised              time.Time
+	Acked               bool
 }
 
 // Event is something a device did; Age is how many minutes ago.
@@ -214,7 +234,8 @@ type Order struct {
 type DeviceFilter struct {
 	ID, IP, Site string
 	Sites        []string // exactly these sites, where Site is a part of a name
-	Status, Tags []string
+	Status       []DeviceStatus
+	Tags         []string
 	LastSeen     webui.Bounds[time.Time]
 	Occurrences  webui.Bounds[int]
 	Stored       webui.Bounds[int]
@@ -260,7 +281,7 @@ func newService() *Service {
 		started:   time.Now().Add(-9*24*time.Hour - 4*time.Hour),
 	}
 	sites := []string{"Stockholm", "Malmö", "Göteborg"}
-	statuses := []string{"healthy", "healthy", "degraded", "quiet"}
+	statuses := []DeviceStatus{StatusHealthy, StatusHealthy, StatusDegraded, StatusQuiet}
 	tags := [][]string{{"edge"}, {"edge", "gpu"}, nil, {"legacy"}, {"staging", "gpu"}}
 	for i := range 37 {
 		d := Device{
@@ -269,12 +290,12 @@ func newService() *Service {
 			Count: 40 + (i*53)%900, Stored: 1<<(10+i%21) + i*977, Duration: 60 + float64(i%7)*30,
 			LastSeen: epoch.Add(-time.Duration(i*17) * time.Minute),
 		}
-		if d.Site == "Göteborg" && d.Status == "degraded" {
-			d.Status = "healthy" // one site is fine, so the sites page has both
+		if d.Site == "Göteborg" && d.Status == StatusDegraded {
+			d.Status = StatusHealthy // one site is fine, so the sites page has both
 		}
 		s.devices = append(s.devices, d)
 	}
-	severities := []string{"critical", "warning", "info"}
+	severities := []AlertSeverity{SeverityCritical, SeverityWarning, SeverityInfo}
 	for i := range 11 {
 		s.alerts = append(s.alerts, Alert{
 			ID: fmt.Sprintf("alt_%03d", i), Severity: severities[i%3], Device: s.devices[i*3+i%3].ID, // spread over the three sites; alt_000 is dev_27c38b
@@ -445,7 +466,7 @@ func (s *Service) Find(query string, limit int) []Device {
 var deviceOrders = map[DeviceSort]func(x, y Device) int{
 	SortID:          func(x, y Device) int { return cmp.Compare(x.ID, y.ID) },
 	SortIP:          func(x, y Device) int { return cmp.Compare(x.IP, y.IP) },
-	SortStatus:      func(x, y Device) int { return cmp.Compare(x.Status, y.Status) },
+	SortStatus:      func(x, y Device) int { return cmp.Compare(string(x.Status), string(y.Status)) },
 	SortSite:        func(x, y Device) int { return cmp.Compare(x.Site, y.Site) },
 	SortLastSeen:    func(x, y Device) int { return x.LastSeen.Compare(y.LastSeen) },
 	SortOccurrences: func(x, y Device) int { return cmp.Compare(x.Count, y.Count) },
@@ -512,7 +533,7 @@ func (s *Service) OpenAlerts() []Alert {
 func (s *Service) CriticalOpen() int {
 	n := 0
 	for _, a := range s.OpenAlerts() {
-		if a.Severity == "critical" {
+		if a.Severity == SeverityCritical {
 			n++
 		}
 	}
@@ -568,7 +589,7 @@ func (s *Service) Sites() []SiteSummary {
 		}
 		site.Devices++
 		site.Rate += d.Rate()
-		if d.Status == "degraded" {
+		if d.Status == StatusDegraded {
 			site.Degraded++
 		}
 	}

@@ -32,7 +32,7 @@ func TestACompileProblemHasAKind(t *testing.T) {
 		"a field that is nil":                  {form(nil), webui.ErrNil},
 		"a label that is used twice":           {form(text, text), webui.ErrDuplicate},
 		"a Min above its Max":                  {form(webui.Int[Device]{Label: "N", Load: func(Device) int { return 0 }, Rules: webui.NumberRules[int]{Min: &one, Max: &zero}}), webui.ErrOutOfRange},
-		"a Select that is Required, read-only": {form(webui.Select[Device]{Label: "S", Load: func(Device) []string { return nil }, Required: true}), webui.ErrConflict},
+		"a Select that is Required, read-only": {form(webui.Select[Device, string]{Label: "S", Load: func(Device) []string { return nil }, Required: true}), webui.ErrConflict},
 		"a Group in a Group":                   {form(webui.Group[Device]{webui.Group[Device]{text}}), webui.ErrMisplaced},
 		"a link to a page that is not there": {webui.Toolbar{Left: []webui.ToolbarItem{webui.Link[webui.NoArgs, webui.NoArgs]{
 			Label: "Go", Page: webui.PageID[webui.NoArgs]("/elsewhere"), Args: func(context.Context, webui.NoArgs) webui.NoArgs { return webui.NoArgs{} },

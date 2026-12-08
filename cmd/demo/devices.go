@@ -42,28 +42,28 @@ var (
 		Placeholder: "10.0.0.1",
 	}
 	// A Select with a Store is edited: one of the options, from a drop-down list, and a badge when it is read.
-	Status = webui.Select[Device]{
+	Status = webui.Select[Device, DeviceStatus]{
 		Label: "Status",
-		Load:  func(d Device) []string { return []string{d.Status} },
-		Store: func(d *Device, v []string) {
+		Load:  func(d Device) []DeviceStatus { return []DeviceStatus{d.Status} },
+		Store: func(d *Device, v []DeviceStatus) {
 			if len(v) == 1 {
 				d.Status = v[0]
 			}
 		},
-		Options: []webui.Option{
-			{Value: "healthy", Label: "Healthy", Tone: webui.ToneOK}, {Value: "degraded", Label: "Degraded", Tone: webui.ToneWarning}, {Value: "quiet", Label: "Quiet", Tone: webui.ToneNeutral},
+		Options: []webui.Option[DeviceStatus]{
+			{Value: StatusHealthy, Label: "Healthy", Tone: webui.ToneOK}, {Value: StatusDegraded, Label: "Degraded", Tone: webui.ToneWarning}, {Value: StatusQuiet, Label: "Quiet", Tone: webui.ToneNeutral},
 		},
 		Required: true,
 	}
 	// Multi lets it hold any number: a list to tick several of, and a badge for each when it is read.
-	Tags = webui.Select[Device]{
+	Tags = webui.Select[Device, string]{
 		Label:  "Tags",
 		Load:   func(d Device) []string { return d.Tags },
 		Store:  func(d *Device, v []string) { d.Tags = v },
 		Multi:  true,
 		NoSort: true, // a list of words has no order to sort by
 		// A list long enough to be worth typing into: with script, a select is a field that the options are filtered in by what is typed, and a column's filter has a box for it.
-		Options: []webui.Option{
+		Options: []webui.Option[string]{
 			{Value: "edge"}, {Value: "gpu"}, {Value: "legacy", Tone: webui.ToneWarning}, {Value: "staging"}, {Value: "arm64"}, {Value: "x86"},
 			{Value: "lorawan"}, {Value: "mqtt"}, {Value: "modbus"}, {Value: "indoor"}, {Value: "outdoor"}, {Value: "battery"},
 		},
@@ -85,7 +85,7 @@ var (
 	// LoadOptions reads the options of a Select when a request is answered, from where the program keeps them: here,
 	// the sites that there are devices at, with how many, so a site that has none is not offered and the counts
 	// change when a device is moved.
-	SiteChoice = webui.Select[Device]{
+	SiteChoice = webui.Select[Device, string]{
 		Label: "Site",
 		Load:  func(d Device) []string { return []string{d.Site} },
 		Store: func(d *Device, v []string) {
@@ -93,14 +93,14 @@ var (
 				d.Site = v[0]
 			}
 		},
-		LoadOptions: func(context.Context) ([]webui.Option, error) {
-			var options []webui.Option
+		LoadOptions: func(context.Context) ([]webui.Option[string], error) {
+			var options []webui.Option[string]
 			for _, s := range service.Sites() {
 				noun := "devices"
 				if s.Devices == 1 {
 					noun = "device"
 				}
-				options = append(options, webui.Option{Value: s.Name, Label: fmt.Sprintf("%s (%d %s)", s.Name, s.Devices, noun)})
+				options = append(options, webui.Option[string]{Value: s.Name, Label: fmt.Sprintf("%s (%d %s)", s.Name, s.Devices, noun)})
 			}
 			return options, nil
 		},

@@ -27,10 +27,10 @@ var (
 		Label: "Degraded",
 		Load:  func(s SiteSummary) int { return s.Degraded },
 	}
-	SiteHealth = webui.Select[SiteSummary]{
+	SiteHealth = webui.Select[SiteSummary, string]{
 		Label:   "Health",
 		Load:    func(s SiteSummary) []string { return []string{s.Health()} },
-		Options: []webui.Option{{Value: "ok", Tone: webui.ToneOK}, {Value: "degraded", Tone: webui.ToneWarning}},
+		Options: []webui.Option[string]{{Value: "ok", Tone: webui.ToneOK}, {Value: "degraded", Tone: webui.ToneWarning}},
 	}
 	SiteRate = webui.Slider[SiteSummary]{
 		Label: "Mean rate / s", Max: 15, StepSize: 0.01,

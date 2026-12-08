@@ -14,11 +14,11 @@ var (
 		Load:  func(a Alert) string { return a.ID },
 	}
 	// A Select that is read is its value as a badge, in the tone of its option.
-	Severity = webui.Select[Alert]{
+	Severity = webui.Select[Alert, AlertSeverity]{
 		Label: "Severity",
-		Load:  func(a Alert) []string { return []string{a.Severity} },
-		Options: []webui.Option{
-			{Value: "critical", Tone: webui.ToneCritical}, {Value: "warning", Tone: webui.ToneWarning}, {Value: "info"},
+		Load:  func(a Alert) []AlertSeverity { return []AlertSeverity{a.Severity} },
+		Options: []webui.Option[AlertSeverity]{
+			{Value: SeverityCritical, Tone: webui.ToneCritical}, {Value: SeverityWarning, Tone: webui.ToneWarning}, {Value: SeverityInfo},
 		},
 	}
 	AlertDevice = webui.String[Alert]{
@@ -35,7 +35,7 @@ var (
 	Runbook = webui.URL[Alert]{
 		Label: "Runbook",
 		Text:  "Open the runbook",
-		Load:  func(a Alert) string { return "https://example.com/runbooks/" + a.Severity },
+		Load:  func(a Alert) string { return "https://example.com/runbooks/" + string(a.Severity) },
 	}
 	// A Time is a moment, a time.Time. It is shown in UTC, and the
 	// table sorts and filters it as a moment, with a start and an end. Its Format reads it as
@@ -89,7 +89,7 @@ var AlertDetails = webui.Page[AlertArgs]{
 	Search: webui.SearchRows(
 		func(context.Context) ([]Alert, webui.Loaded) { return service.OpenAlerts(), webui.Ready() },
 		func(a Alert) webui.Hit[AlertArgs] {
-			return webui.Hit[AlertArgs]{Args: AlertArgs{ID: a.ID}, Title: a.ID, Desc: a.Severity + " · " + a.Message}
+			return webui.Hit[AlertArgs]{Args: AlertArgs{ID: a.ID}, Title: a.ID, Desc: string(a.Severity) + " · " + a.Message}
 		},
 		AlertID, Severity, AlertDevice, Message,
 	),
@@ -172,7 +172,7 @@ var Dismiss = webui.Action[Alert]{
 		if err := canEdit(ctx, a); err != nil {
 			return err
 		}
-		if a.Severity == "critical" {
+		if a.Severity == SeverityCritical {
 			return webui.Disabled("A critical alert is acknowledged, not dismissed")
 		}
 		return nil
@@ -192,7 +192,7 @@ var SilenceInfo = webui.Action[webui.NoArgs]{
 	Run: func(context.Context, webui.NoArgs) (webui.Outcome, error) {
 		var ids []string
 		for _, a := range service.OpenAlerts() {
-			if a.Severity == "info" {
+			if a.Severity == SeverityInfo {
 				ids = append(ids, a.ID)
 			}
 		}
@@ -211,7 +211,7 @@ var Acknowledge = webui.Action[[]Alert]{
 		critical := 0
 		for _, a := range alerts {
 			service.Acknowledge(a.ID)
-			if a.Severity == "critical" {
+			if a.Severity == SeverityCritical {
 				critical++
 			}
 		}

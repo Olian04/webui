@@ -160,7 +160,17 @@ func (a ColorPicker[M]) Filter(q PagedQuery) (text string, ok bool) { return q.t
 func (a File[M]) Filter(q PagedQuery) (text string, ok bool) { return q.text(a) }
 
 // Filter is the options that were chosen in the column's filter, always among the options it has; none means no filter. The rows to keep are those that hold any of them.
-func (a Select[M]) Filter(q PagedQuery) []string { return q.options(a) }
+func (a Select[M, V]) Filter(q PagedQuery) []V {
+	chosen := q.options(a)
+	if chosen == nil {
+		return nil
+	}
+	out := make([]V, len(chosen))
+	for i, c := range chosen {
+		out[i] = V(c)
+	}
+	return out
+}
 
 // Filter is the choices of the column's filter, Yes as true and No as false, none twice; none means no filter, and both is as good as none.
 func (a Bool[M]) Filter(q PagedQuery) []bool { return q.flags(a) }

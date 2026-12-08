@@ -21,21 +21,21 @@ type task struct {
 
 var (
 	taskName   = webui.String[task]{Label: "Name", Load: func(t task) string { return t.Name }}
-	taskStatus = webui.Select[task]{
+	taskStatus = webui.Select[task, string]{
 		Label:    "Status",
 		Load:     func(t task) []string { return t.Status },
 		Store:    func(t *task, v []string) { t.Status = v },
 		Required: true,
-		Options: []webui.Option{
+		Options: []webui.Option[string]{
 			{Value: "open", Label: "Open", Tone: webui.ToneWarning}, {Value: "done", Label: "Done", Tone: webui.ToneOK}, {Value: "later"},
 		},
 	}
-	taskLabels = webui.Select[task]{
+	taskLabels = webui.Select[task, string]{
 		Label:   "Labels",
 		Load:    func(t task) []string { return t.Labels },
 		Store:   func(t *task, v []string) { t.Labels = v },
 		Multi:   true,
-		Options: []webui.Option{{Value: "bug"}, {Value: "ui", Label: "UI"}, {Value: "docs"}},
+		Options: []webui.Option[string]{{Value: "bug"}, {Value: "ui", Label: "UI"}, {Value: "docs"}},
 	}
 )
 
@@ -262,7 +262,7 @@ func TestATableFiltersAMultiValuedColumnByAnyOfTheOptionsChosen(t *testing.T) {
 	declared := webui.Page[webui.NoArgs]{Path: "/t", View: webui.Table[task]{
 		Title:   "Tasks",
 		Loader:  webui.RowsLoader[task]{Load: func(context.Context) ([]task, webui.Loaded) { return tasks, webui.Ready() }},
-		Columns: []webui.Accessor[task]{taskName, webui.Select[task]{Label: "Labels", Load: func(t task) []string { return t.Labels }}}, // no options: the rows have them
+		Columns: []webui.Accessor[task]{taskName, webui.Select[task, string]{Label: "Labels", Load: func(t task) []string { return t.Labels }}}, // no options: the rows have them
 	}}
 	h := webui.App{Pages: webui.Pages{declared}}.MustCompile("/admin")
 
@@ -307,7 +307,7 @@ func TestTheSearchAndTheSortOfASelectColumnUseWhatItShows(t *testing.T) {
 func TestASelectIsCheckedWhenTheAppCompiles(t *testing.T) {
 	t.Parallel()
 
-	problems := func(a webui.Select[task]) string {
+	problems := func(a webui.Select[task, string]) string {
 		declared := webui.Page[webui.NoArgs]{Path: "/t", View: webui.Table[task]{
 			Loader: webui.RowsLoader[task]{Load: func(context.Context) ([]task, webui.Loaded) { return nil, webui.Ready() }}, Columns: []webui.Accessor[task]{a},
 		}}
@@ -319,12 +319,12 @@ func TestASelectIsCheckedWhenTheAppCompiles(t *testing.T) {
 	}
 	load := func(task) []string { return nil }
 	store := func(*task, []string) {}
-	refuses(t, problems(webui.Select[task]{Label: "S"}), "Load")
-	refuses(t, problems(webui.Select[task]{Label: "S", Load: load, Options: []webui.Option{{Value: ""}}}), "Options[0]", "Value")
-	refuses(t, problems(webui.Select[task]{Label: "S", Load: load, Options: []webui.Option{{Value: "a"}, {Value: "a"}}}), "Options[1]", "\"a\"")
-	refuses(t, problems(webui.Select[task]{Label: "S", Load: load, Options: []webui.Option{{Value: "a\x1fb"}}}), "control character")
-	refuses(t, problems(webui.Select[task]{Label: "S", Load: load, Store: store}), "Store", "Options")
-	refuses(t, problems(webui.Select[task]{Label: "S", Load: load, Required: true}), "Required", "Store")
+	refuses(t, problems(webui.Select[task, string]{Label: "S"}), "Load")
+	refuses(t, problems(webui.Select[task, string]{Label: "S", Load: load, Options: []webui.Option[string]{{Value: ""}}}), "Options[0]", "Value")
+	refuses(t, problems(webui.Select[task, string]{Label: "S", Load: load, Options: []webui.Option[string]{{Value: "a"}, {Value: "a"}}}), "Options[1]", "\"a\"")
+	refuses(t, problems(webui.Select[task, string]{Label: "S", Load: load, Options: []webui.Option[string]{{Value: "a\x1fb"}}}), "control character")
+	refuses(t, problems(webui.Select[task, string]{Label: "S", Load: load, Store: store}), "Store", "Options")
+	refuses(t, problems(webui.Select[task, string]{Label: "S", Load: load, Required: true}), "Required", "Store")
 }
 
 // option is the option of a select that has the value, as a reader meets it; the zero Option if there is none.
@@ -352,11 +352,11 @@ func hasOption(f page.Field, value string) bool {
 func TestALongSelectHasEveryOptionInThePageForTheScriptToNarrow(t *testing.T) {
 	t.Parallel()
 
-	var options []webui.Option
+	var options []webui.Option[string]
 	for i := range 40 {
-		options = append(options, webui.Option{Value: "v" + strconv.Itoa(i)})
+		options = append(options, webui.Option[string]{Value: "v" + strconv.Itoa(i)})
 	}
-	many := webui.Select[task]{
+	many := webui.Select[task, string]{
 		Label: "Many", Multi: true, Options: options,
 		Load:  func(t task) []string { return t.Labels },
 		Store: func(t *task, v []string) { t.Labels = v },

@@ -72,7 +72,7 @@ func TestADevicesSiteIsChosenFromTheSitesThereAreNow(t *testing.T) {
 		assert.True(t, slices.Contains(offered(), fmt.Sprintf("%s (%d devices)", name, n)))
 	}
 
-	rec := post(h, "/admin/device/dev_27c38b", url.Values{"_view": {"p.0.0"}, "f0_1": {device.IP}, "f1_0": {device.Status}, "f1_1": {other}})
+	rec := post(h, "/admin/device/dev_27c38b", url.Values{"_view": {"p.0.0"}, "f0_1": {device.IP}, "f1_0": {string(device.Status)}, "f1_1": {other}})
 	assert.Equal(t, rec.Code, http.StatusSeeOther)
 	moved, _ := service.Device("dev_27c38b")
 	assert.Equal(t, moved.Site, other)
@@ -80,7 +80,7 @@ func TestADevicesSiteIsChosenFromTheSitesThereAreNow(t *testing.T) {
 	assert.True(t, slices.Contains(offered(), fmt.Sprintf("%s (%d devices)", device.Site, counts[device.Site]-1)))
 
 	// A site that is not one of them is refused.
-	rec = post(h, "/admin/device/dev_27c38b", url.Values{"_view": {"p.0.0"}, "f0_1": {device.IP}, "f1_0": {device.Status}, "f1_1": {"Atlantis"}})
+	rec = post(h, "/admin/device/dev_27c38b", url.Values{"_view": {"p.0.0"}, "f0_1": {device.IP}, "f1_0": {string(device.Status)}, "f1_1": {"Atlantis"}})
 	assert.Equal(t, rec.Code, http.StatusUnprocessableEntity)
 	assert.True(t, shown(page.Parse(t, rec.Body.String()), "Choose from the options offered."))
 }
@@ -176,7 +176,7 @@ func TestADevicesNotesAreATextAreaThatKeepsItsLines(t *testing.T) {
 	assert.Equal(t, notes.Type, "textarea")
 
 	device, _ := service.Device("dev_27c38b")
-	rec := post(h, "/admin/device/dev_27c38b", url.Values{"_view": {"p.0.0"}, "f0_1": {device.IP}, "f1_0": {device.Status}, "f3": {"Looked after by Ines.\r\nCall before a restart."}})
+	rec := post(h, "/admin/device/dev_27c38b", url.Values{"_view": {"p.0.0"}, "f0_1": {device.IP}, "f1_0": {string(device.Status)}, "f3": {"Looked after by Ines.\r\nCall before a restart."}})
 	assert.Equal(t, rec.Code, http.StatusSeeOther)
 	device, _ = service.Device("dev_27c38b")
 	assert.Equal(t, device.Notes, "Looked after by Ines.\nCall before a restart.")

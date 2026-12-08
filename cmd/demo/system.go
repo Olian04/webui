@@ -12,10 +12,10 @@ var (
 		Label: "Version",
 		Load:  func(s SystemInfo) string { return s.Version },
 	}
-	Health = webui.Select[SystemInfo]{
+	Health = webui.Select[SystemInfo, string]{
 		Label: "Health",
 		Load:  func(s SystemInfo) []string { return []string{s.Health} },
-		Options: []webui.Option{
+		Options: []webui.Option[string]{
 			{Value: "healthy", Tone: webui.ToneOK}, {Value: "degraded", Tone: webui.ToneWarning}, {Value: "down", Tone: webui.ToneCritical},
 		},
 	}
