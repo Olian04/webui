@@ -285,3 +285,48 @@ func TestADeviceWithNoSiteIsNotASiteAndTheFormsStillLoad(t *testing.T) {
 	assert.Equal(t, get(h, "/admin/device/new").Code, http.StatusOK)
 	assert.False(t, strings.Contains(get(h, "/admin/device/new").Body.String(), "Could not load"))
 }
+
+// Every column of the list that can be sorted has an order registered under its Label, since a key nobody registered leaves the rows as they are and the column's link does nothing.
+func TestEveryColumnOfTheDevicesThatCanBeSortedOrdersTheRows(t *testing.T) {
+	h := handler(t)
+	ids := func(target string) []string {
+		var out []string
+		for _, row := range page.One(t, "Devices", pageAt(t, h, target).ByRole("table", "Devices")).Rows() {
+			out = append(out, strings.Join(row, "|"))
+		}
+		return out
+	}
+	base := ids("/admin/device")
+	for _, col := range []string{"id", "ip", "status", "site", "last-seen", "occurrences", "stored", "rate-s", "last-hour"} {
+		asc := ids("/admin/device?devices.sort=" + col)
+		desc := ids("/admin/device?devices.desc=true&devices.sort=" + col)
+		assert.True(t, !slices.Equal(asc, desc)) // the direction changes the order
+		assert.True(t, !slices.Equal(asc, base) || !slices.Equal(desc, base))
+	}
+}
+
+// Sorted by when it was last seen, the oldest device is first, and the newest is first when descending.
+func TestTheDevicesSortByWhenTheyWereLastSeen(t *testing.T) {
+	service = newService()
+	asc, _ := service.Devices(nil, nil, Order{Sort: "Last seen", Limit: 1000})
+	desc, _ := service.Devices(nil, nil, Order{Sort: "Last seen", Desc: true, Limit: 1000})
+	assert.True(t, len(asc) > 1)
+	for i := 1; i < len(asc); i++ {
+		assert.True(t, !asc[i].LastSeen.Before(asc[i-1].LastSeen))
+		assert.True(t, !desc[i].LastSeen.After(desc[i-1].LastSeen))
+	}
+	assert.True(t, asc[0].LastSeen.Before(asc[len(asc)-1].LastSeen))
+}
+
+// A moment is filtered by a range of Unix seconds, and a bound that nobody registered keeps every row, so the filter on Last seen would do nothing: it keeps the devices seen since the bound.
+func TestTheDevicesFilterByWhenTheyWereLastSeen(t *testing.T) {
+	service = newService()
+	all, total := service.Devices(nil, nil, Order{Sort: "Last seen", Limit: 1000})
+	assert.True(t, total > 2)
+	cut := float64(all[total/2].LastSeen.Unix())
+	kept, n := service.Devices(nil, map[string]Bounds{"Last seen": {Min: &cut}}, Order{Limit: 1000})
+	assert.True(t, n > 0 && n < total)
+	for _, d := range kept {
+		assert.True(t, float64(d.LastSeen.Unix()) >= cut)
+	}
+}

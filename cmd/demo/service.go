@@ -392,6 +392,7 @@ var deviceKeys = map[string]func(x, y Device) int{
 	"Status":      func(x, y Device) int { return cmp.Compare(x.Status, y.Status) },
 	"Tags":        func(x, y Device) int { return cmp.Compare(strings.Join(x.Tags, ","), strings.Join(y.Tags, ",")) },
 	"Site":        func(x, y Device) int { return cmp.Compare(x.Site, y.Site) },
+	"Last seen":   func(x, y Device) int { return x.LastSeen.Compare(y.LastSeen) },
 	"Occurrences": func(x, y Device) int { return cmp.Compare(x.Count, y.Count) },
 	"Stored":      func(x, y Device) int { return cmp.Compare(x.Stored, y.Stored) }, // by the bytes, though it reads "1.5 GiB"
 	"Rate / s":    func(x, y Device) int { return cmp.Compare(x.Rate(), y.Rate()) },
@@ -413,8 +414,9 @@ var deviceFilters = map[string]func(d Device, values []string) bool{
 	},
 }
 
-// deviceNumbers are the numeric columns, which a table filters by range.
+// deviceNumbers are the numeric columns and the moments, which a table filters by range.
 var deviceNumbers = map[string]func(d Device) float64{
+	"Last seen":   func(d Device) float64 { return float64(d.LastSeen.Unix()) }, // a moment is Unix seconds
 	"Occurrences": func(d Device) float64 { return float64(d.Count) },
 	"Stored":      func(d Device) float64 { return float64(d.Stored) },
 	"Rate / s":    func(d Device) float64 { return d.Rate() },
