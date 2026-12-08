@@ -317,3 +317,16 @@ func TestTheDevicesSortByWhenTheyWereLastSeen(t *testing.T) {
 	}
 	assert.True(t, asc[0].LastSeen.Before(asc[len(asc)-1].LastSeen))
 }
+
+// A moment is filtered by a range of Unix seconds, and a bound that nobody registered keeps every row, so the filter on Last seen would do nothing: it keeps the devices seen since the bound.
+func TestTheDevicesFilterByWhenTheyWereLastSeen(t *testing.T) {
+	service = newService()
+	all, total := service.Devices(nil, nil, Order{Sort: "Last seen", Limit: 1000})
+	assert.True(t, total > 2)
+	cut := float64(all[total/2].LastSeen.Unix())
+	kept, n := service.Devices(nil, map[string]Bounds{"Last seen": {Min: &cut}}, Order{Limit: 1000})
+	assert.True(t, n > 0 && n < total)
+	for _, d := range kept {
+		assert.True(t, float64(d.LastSeen.Unix()) >= cut)
+	}
+}

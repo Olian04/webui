@@ -414,8 +414,9 @@ var deviceFilters = map[string]func(d Device, values []string) bool{
 	},
 }
 
-// deviceNumbers are the numeric columns, which a table filters by range.
+// deviceNumbers are the numeric columns and the moments, which a table filters by range.
 var deviceNumbers = map[string]func(d Device) float64{
+	"Last seen":   func(d Device) float64 { return float64(d.LastSeen.Unix()) }, // a moment is Unix seconds
 	"Occurrences": func(d Device) float64 { return float64(d.Count) },
 	"Stored":      func(d Device) float64 { return float64(d.Stored) },
 	"Rate / s":    func(d Device) float64 { return d.Rate() },
