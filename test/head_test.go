@@ -39,15 +39,17 @@ func TestTheScriptThatSetsTheThemeIsNotServedAsAFile(t *testing.T) {
 	assert.False(t, strings.Contains(rec.Body.String(), "/_webui/prefs"))
 }
 
-// The icon font is found by reading the icon stylesheet, which a page has after its other stylesheet: asked for as the head is read, it is on its way before that.
-func TestTheIconFontIsAskedForAsTheHeadIsRead(t *testing.T) {
+// An icon is a reference to a symbol in a file of icons, and the file is only asked for where an icon is met: on a page that is sent as it is built, that is after the page has been
+// built as far as it. Asked for as the head is read, it is on its way, and the icon finds it in the browser's cache.
+func TestTheFileOfIconsIsAskedForAsTheHeadIsRead(t *testing.T) {
 	t.Parallel()
 
 	h := navApp()
 	body := serve(h, http.MethodGet, "/admin/device").Body.String()
-	assert.Contains(t, body, `<link rel="preload" href="`+assetURL(t, h, "fa-solid.woff")+`" as="font" type="font/woff" crossorigin>`)
+	assert.Contains(t, body, `<link rel="preload" href="`+assetURL(t, h, "icons.svg")+`" as="image" type="image/svg+xml">`)
 	assert.Equal(t, strings.Count(body, `rel="preload"`), 1)
 	assert.False(t, strings.Contains(body, "modulepreload")) // a page with no editor has no editor to ask for
+	assert.False(t, strings.Contains(body, ".woff"))         // and there is no font
 }
 
 // An editor is a chain of files, each found by reading the one before: the entry names chunks and they name others, and the stylesheet names the icon font. The page asks

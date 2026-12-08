@@ -96,7 +96,7 @@ func TestAnAssetTheAppMakesIsCompressedInBrotliWhenFirstAsked(t *testing.T) {
 	t.Parallel()
 
 	h := navApp()
-	target := assetURL(t, h, "fontawesome.css")
+	target := assetURL(t, h, "icons.svg")
 	rec := accepting(h, target, "br")
 	assert.Equal(t, rec.Header().Get("Content-Encoding"), "br")
 	assert.Equal(t, unbrotli(t, rec.Body.Bytes()), serve(h, http.MethodGet, target).Body.String())

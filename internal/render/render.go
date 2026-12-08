@@ -146,6 +146,9 @@ type Renderer struct {
 	app    *ir.App
 	prefix string
 
+	// icons is where the icons that the library draws are: the app's file of icons.
+	icons *c.IconSet
+
 	// files is each asset by the name it is served as, with the hash of its contents in it, and
 	// served is that name by the one it is known by here.
 	files  map[string]*assetserve.Blob
@@ -197,6 +200,7 @@ func New(app *ir.App, prefix string, secret []byte) (*Renderer, error) {
 	if err := r.buildAssets(); err != nil {
 		return nil, err
 	}
+	r.icons = c.NewIconSet(r.AssetHref("icons.svg"))
 	r.monaco, _ = assets.MonacoFiles() // embedded by the build: it is there
 	r.phones, r.uploads, r.queues = map[string]bool{}, map[string]bool{}, map[string]bool{}
 	for _, p := range app.Pages {
@@ -210,6 +214,9 @@ func New(app *ir.App, prefix string, secret []byte) (*Renderer, error) {
 	}
 	return r, nil
 }
+
+// WithIcons is ctx for drawing this app's pages: the icons that the library draws are in its file of icons, which a component that draws one finds in the context.
+func (r *Renderer) WithIcons(ctx context.Context) context.Context { return c.WithIcons(ctx, r.icons) }
 
 // hasTheme is whether the app restyles its colours, so a stylesheet of its own is linked, and hasLogo
 // whether it has a logo, which is then an asset.
@@ -300,7 +307,7 @@ func (r *Renderer) title(page string) string {
 }
 
 func (r *Renderer) styles() []string {
-	s := []string{r.AssetHref("fontawesome.css"), r.AssetHref("app.css")}
+	s := []string{r.AssetHref("app.css")}
 	if r.hasTheme() {
 		s = append(s, r.AssetHref("theme.css"))
 	}
@@ -384,6 +391,14 @@ func (r *Renderer) brand() string {
 	return r.app.Brand.Name
 }
 
+// appIcon is an icon that the app named, by its ID in the app's file of icons, to draw from it; none for an entry that has no icon.
+func (r *Renderer) appIcon(id string) c.AppIcon {
+	if id == "" {
+		return c.AppIcon{}
+	}
+	return c.AppIcon{Sprite: r.AssetHref("icons.svg"), ID: id}
+}
+
 // navTop is one thing the sidebar draws: an entry, or a category with the entries under it.
 type navTop struct {
 	Group   bool
@@ -400,18 +415,18 @@ func (r *Renderer) entriesOf(it ir.NavItem, hide map[string]bool, links map[stri
 		if hide[it.Path] {
 			return nil
 		}
-		return []navEntry{{Label: it.Label, Icon: it.Icon, Path: it.Path, Href: r.Href(it.Path)}}
+		return []navEntry{{Label: it.Label, Icon: it.Icon.ID, Path: it.Path, Href: r.Href(it.Path)}}
 	case ir.NavKindPages:
 		if hide[it.Path] {
 			return nil
 		}
 		var out []navEntry
 		for _, l := range links[it.Path] {
-			out = append(out, navEntry{Label: l.Label, Icon: it.Icon, Path: it.Path, Href: l.Href, Dynamic: true, Lit: l.Active})
+			out = append(out, navEntry{Label: l.Label, Icon: it.Icon.ID, Path: it.Path, Href: l.Href, Dynamic: true, Lit: l.Active})
 		}
 		return out
 	case ir.NavKindURL:
-		return []navEntry{{Label: it.Label, Icon: it.Icon, Href: it.URL, NewTab: isWebAddress(it.URL)}}
+		return []navEntry{{Label: it.Label, Icon: it.Icon.ID, Href: it.URL, NewTab: isWebAddress(it.URL)}}
 	}
 	return nil
 }
@@ -431,7 +446,7 @@ func (r *Renderer) navTops(hide map[string]bool, links map[string][]NavLink) []n
 			entries = append(entries, r.entriesOf(sub, hide, links)...)
 		}
 		if len(entries) > 0 {
-			out = append(out, navTop{Group: true, Label: it.Label, Icon: it.Icon, Entries: entries})
+			out = append(out, navTop{Group: true, Label: it.Label, Icon: it.Icon.ID, Entries: entries})
 		}
 	}
 	return out
@@ -507,9 +522,9 @@ func (r *Renderer) linkEntries(hide map[string]bool) []c.LinkEntry {
 			if hide[it.Path] {
 				return c.LinkEntry{}, false
 			}
-			return c.LinkEntry{Label: it.Label, Href: r.Href(it.Path), Icon: c.IconName(it.Icon)}, true
+			return c.LinkEntry{Label: it.Label, Href: r.Href(it.Path), Icon: r.appIcon(it.Icon.ID)}, true
 		case ir.NavKindURL:
-			return c.LinkEntry{Label: it.Label, Href: it.URL, Icon: c.IconName(it.Icon), NewTab: isWebAddress(it.URL)}, true
+			return c.LinkEntry{Label: it.Label, Href: it.URL, Icon: r.appIcon(it.Icon.ID), NewTab: isWebAddress(it.URL)}, true
 		}
 		return c.LinkEntry{}, false
 	}

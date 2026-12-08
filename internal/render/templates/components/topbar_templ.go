@@ -350,7 +350,7 @@ func Search(p SearchProps) templ.Component {
 type LinkEntry struct {
 	Label   string
 	Href    string
-	Icon    IconName
+	Icon    AppIcon
 	Section string
 	NewTab  bool
 }
@@ -438,8 +438,8 @@ func ExternalLinks(items []LinkEntry) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if it.Icon != IconNone {
-				templ_7745c5c3_Err = Icon(IconProps{Name: it.Icon, Class: "menu-icon"}).Render(ctx, templ_7745c5c3_Buffer)
+			if !it.Icon.None() {
+				templ_7745c5c3_Err = it.Icon.Component("menu-icon").Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

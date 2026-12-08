@@ -50,7 +50,7 @@ templ BrandLogo(logo string) {
 // NavGroupProps is a category of the sidebar: a name, the icon that the app gave it, and whether it is open.
 type NavGroupProps struct {
 	Label string
-	Icon  IconName
+	Icon  AppIcon
 	Open  bool // it holds the entry that is on screen
 }
 
@@ -60,8 +60,8 @@ type NavGroupProps struct {
 templ NavGroup(p NavGroupProps) {
 	<details class="nav-group" name="nav" open?={ p.Open }>
 		<summary class="nav-section" title={ p.Label }>
-			if p.Icon != IconNone {
-				@Icon(IconProps{Name: p.Icon, Class: "ni"})
+			if !p.Icon.None() {
+				@p.Icon.Component("ni")
 			}
 			<span>{ p.Label }</span>
 			@Icon(IconProps{Name: IconChevron, Class: "nav-chevron"})
@@ -79,7 +79,7 @@ templ NavGroup(p NavGroupProps) {
 type NavItemProps struct {
 	Label  string
 	Href   string
-	Icon   IconName
+	Icon   AppIcon
 	Active bool
 	NewTab bool // the address is on the web: it opens in a tab of its own, and says so to a reader
 }
@@ -106,8 +106,8 @@ func NavItem(p NavItemProps) templ.Component {
 		b.WriteString(` target="_blank" rel="noopener noreferrer"`)
 	}
 	b.WriteByte('>')
-	if p.Icon != IconNone {
-		b.WriteString(iconOf(p.Icon, "ni").markup)
+	if !p.Icon.None() {
+		b.WriteString(p.Icon.Markup("ni"))
 	} else {
 		b.WriteString(`<span class="ni ni-blank" aria-hidden="true"></span>`) // holds the place of an icon, so that the labels line up
 	}

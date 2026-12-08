@@ -166,11 +166,17 @@ func named(links []page.Link, name string) int {
 	return n
 }
 
-// iconOf is the class of the icon that an entry draws, which names a Font Awesome icon; "" for an entry with none.
+// iconOf is what names the icon that an entry draws: its class, and for an icon that the app named, its name in the file of icons; "" for an entry with none.
 func iconOf(e page.El) string {
 	for _, c := range e.Children() {
 		if c.Attr("aria-hidden") == "true" {
-			return c.Attr("class")
+			class := c.Attr("class")
+			// An icon of the library's own is its font's class; one that the app named is a reference to its symbol in the file of icons, whose name is after the #.
+			if use := c.Children(); len(use) > 0 {
+				_, id, _ := strings.Cut(use[0].Attr("href"), "#")
+				class += " " + id
+			}
+			return class
 		}
 	}
 	return ""

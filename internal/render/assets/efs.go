@@ -1,4 +1,4 @@
-// Package assets embeds the minified stylesheets, scripts and icon font the renderer
+// Package assets embeds the minified stylesheets and scripts the renderer
 // serves.
 package assets
 
@@ -13,23 +13,11 @@ import (
 	"sync"
 )
 
-// FS holds min/ (the minified stylesheets and scripts, built from css/ and js/ by make assets), fonts/ and the default favicon. Nothing else is served, and not the
+// FS holds min/ (the minified stylesheets and scripts, built from css/ and js/ by make assets), and the default favicon. Nothing else is served, and not the
 // editor, which is in pkg/codeeditor, so that a program that has no editor does not carry it.
 //
-//go:embed min fonts favicon.svg
+//go:embed min favicon.svg
 var FS embed.FS
-
-// iconNames is every Font Awesome Free solid icon name, one per line with its code point as hex, so a name
-// is looked up without building a map.
-//
-//go:embed icons.txt
-var iconNames string
-
-// HasIcon reports whether name is a Font Awesome Free solid icon the renderer
-// ships, such as "house", without the "fa-" prefix.
-func HasIcon(name string) bool {
-	return name != "" && !strings.ContainsAny(name, "\n ") && strings.Contains(iconNames, "\n"+name+" ")
-}
 
 // Monaco is the editor's entry module, its stylesheet and the plain worker, by name
 // under monaco/, as the build wrote them. All of them carry a hash of their contents.

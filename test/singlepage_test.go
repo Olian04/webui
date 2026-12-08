@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Olian04/webui/pkg/icon/fontawesome"
 	"github.com/Olian04/webui/pkg/webui"
 	"github.com/Olian04/webui/test/util/assert"
 	"github.com/Olian04/webui/test/util/page"
@@ -93,7 +94,7 @@ func TestAPageThatListsEntriesGivesTheAppASidebar(t *testing.T) {
 			site := webui.Page[siteArgs]{
 				Path: "/site/{name}", View: webui.Stack{},
 			}
-			h := webui.App{Pages: webui.Pages{site}, Navigation: []webui.NavItem{webui.NavPages[siteArgs]{Page: site, Load: siteAddresses(names...), Label: siteLabel, Icon: "location-dot"}}}.MustCompile("/admin")
+			h := webui.App{Pages: webui.Pages{site}, Navigation: []webui.NavItem{webui.NavPages[siteArgs]{Page: site, Load: siteAddresses(names...), Label: siteLabel, Icon: fontawesome.LocationDot}}}.MustCompile("/admin")
 			p := pageOf(t, h, "/admin/site/Stockholm")
 			assert.Equal(t, len(p.ByRole("complementary", "")), 1)
 			assert.Equal(t, len(sidebarNav(t, p).Links()), len(names))

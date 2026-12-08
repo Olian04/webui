@@ -94,7 +94,7 @@ templ Search(p SearchProps) {
 type LinkEntry struct {
 	Label   string
 	Href    string
-	Icon    IconName
+	Icon    AppIcon
 	Section string
 	NewTab  bool
 }
@@ -120,8 +120,8 @@ templ ExternalLinks(items []LinkEntry) {
 						rel="noopener noreferrer"
 					}
 				>
-					if it.Icon != IconNone {
-						@Icon(IconProps{Name: it.Icon, Class: "menu-icon"})
+					if !it.Icon.None() {
+						@it.Icon.Component("menu-icon")
 					}
 					<span>{ it.Label }</span>
 					if it.NewTab {

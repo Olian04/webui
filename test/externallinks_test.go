@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/Olian04/webui/pkg/icon/fontawesome"
 	"github.com/Olian04/webui/pkg/webui"
 	"github.com/Olian04/webui/test/util/assert"
 	"github.com/Olian04/webui/test/util/page"
@@ -33,7 +34,7 @@ func TestTheMenuButtonOpensTheAppsMenuAsWritten(t *testing.T) {
 	t.Parallel()
 
 	logout := item("Log out", "/logout")
-	logout.Icon = "right-from-bracket"
+	logout.Icon = fontawesome.RightFromBracket
 	h := linksApp(logout, item("Docs", "https://example.com/help"), item("Mail", "mailto:ops@example.com"))
 	p := pageOf(t, h, "/admin/device")
 
@@ -81,8 +82,8 @@ func TestAMenuItemMustHaveALabelAndAnAddressThatIsNotAScript(t *testing.T) {
 	}
 	refuses(t, errorsOf(webui.NavURL{URL: "/x"}), "App.Menu[0]", "Label")
 	badIcon := item("x", "/x")
-	badIcon.Icon = "rocket-ship"
-	refuses(t, errorsOf(badIcon), "App.Menu[0]", `"rocket-ship"`, "Icon")
+	badIcon.Icon = drawn{ID: "Rocket Ship", ViewBox: webui.ViewBox{Width: 1, Height: 1}, Path: "M0 0z"}
+	refuses(t, errorsOf(badIcon), "App.Menu[0]", `"Rocket Ship"`, "Icon")
 	for _, evil := range []string{"", "javascript:alert(1)", "//evil.example/", `/\evil.example`, "data:text/html,x", "ftp://example.com", "relative/path", "https://"} {
 		refuses(t, errorsOf(item("x", evil)), "App.Menu[0]", "URL")
 	}

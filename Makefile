@@ -1,4 +1,4 @@
-.PHONY: format lint test e2e help generate assets monaco build run
+.PHONY: format lint test e2e help generate assets monaco icons build run
 
 # Trees this library owns. A missing path fails the whole target.
 SOURCE_CODE ?= ./cmd/... ./internal/... ./pkg/... ./test/...
@@ -49,7 +49,6 @@ assets: ## Minify the stylesheets and scripts the renderer serves (sources in cs
 	{ echo '.md {'; cat $(CSS)/prose.css; echo '}'; } > $(CSSBUILD)/prose-in-md.css
 	{ cat $(CSS)/tokens.css $(CSS)/base.css; awk -v f=$(CSSBUILD)/prose-in-md.css '/^\/\* @prose:/ { while ((getline line < f) > 0) print line; next } { print }' $(CSS)/app.css; } > $(CSSBUILD)/app.css
 	$(TOOL) esbuild $(CSSBUILD)/app.css --minify --supported:nesting=false --legal-comments=none --log-level=warning --outdir=$(ASSETS)/min/css
-	$(TOOL) esbuild $(CSS)/icons.css --minify --legal-comments=none --log-level=warning --outdir=$(ASSETS)/min/css
 	rm -rf $(CSSBUILD)
 	$(TOOL) esbuild $(ASSETS)/js/*.js --minify --legal-comments=none --log-level=warning --outdir=$(ASSETS)/min/js
 	cd tools && go run ./precompress ../$(ASSETS)/min
@@ -57,6 +56,9 @@ assets: ## Minify the stylesheets and scripts the renderer serves (sources in cs
 monaco: ## Rebuild the embedded Monaco editor assets (needs node); the output is committed
 	cd tools/monaco && npm ci && node build.mjs
 	cd tools && go run ./precompress ../pkg/codeeditor/editor ../pkg/codeeditor/css/worker ../pkg/codeeditor/html/worker ../pkg/codeeditor/json/worker ../pkg/codeeditor/typescript/worker
+
+icons: ## Rebuild pkg/icon/fontawesome and docs/icons.html from Font Awesome Free (needs node); the output is committed
+	cd tools/fontawesome && npm ci && node build.mjs
 
 build: generate ## Build the application
 	go build -o webui ./cmd/demo

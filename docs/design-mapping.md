@@ -202,13 +202,11 @@ background, full-strength text, 2px primary bar at the left edge) when it is
 the current page. An app with no `Navigation` draws no sidebar, so there is
 no entry to draw.
 
-An entry's `Icon` is the name of a Font Awesome Free solid icon, `"house"` for
-`fa-house`, drawn at the left of the entry. The renderer uses it as a class
-(`<i class="fa-solid fa-house">`) and serves the icon font itself, so the
-content security policy stays `'self'` and nothing is fetched from a CDN. A
-name that is not in the free solid set (or is written `fa-house`) is a compile
-error, so a typo cannot draw nothing. Every icon the library draws for itself
-(info, alert, filter, sort carets, refresh) is a Font Awesome icon too. An entry with no icon holds the empty place of one, so labels line up.
+An entry's `Icon` is a value of an icon set that implements `webui.Icon`, such as `fontawesome.House`, drawn at the left of the entry: an `<svg>` that refers to its symbol in one file of icons that the app
+serves (`<use href="…/icons.<hash>.svg#fa-house"/>`), in the text's colour, in a box 16px wide and 14px high. The file has the icons that the app names and no others, and the page carries the
+reference and not the outline. The renderer serves the file itself, so the content security policy stays `'self'` and nothing is fetched from a CDN. An icon that the set does not have is not
+a name in the program, so a typo does not compile; and what an icon gives (its ID, its box, its outline) is checked when the app is compiled. Every icon the library draws for itself (info, alert, filter,
+sort carets, refresh) is a Font Awesome icon too, in the same file of icons. An entry with no icon holds the empty place of one, so labels line up.
 
 ### The landing page
 

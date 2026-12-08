@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Olian04/webui/pkg/icon/fontawesome"
 	"github.com/Olian04/webui/pkg/webui"
 	"github.com/Olian04/webui/test/util/assert"
 	"github.com/Olian04/webui/test/util/page"
@@ -20,7 +21,7 @@ func navApp() http.Handler {
 	return webui.App{
 		Brand: webui.Brand{Name: "Acme"},
 		Navigation: []webui.NavItem{
-			webui.NavPage{Page: devices, Label: "Devices", Icon: "display"},
+			webui.NavPage{Page: devices, Label: "Devices", Icon: fontawesome.Display},
 			webui.NavPage{Page: retention, Label: "retention"}, // no Icon
 		},
 		Pages: webui.Pages{devices, retention},
@@ -32,9 +33,10 @@ func TestANavEntryWithAnIconDrawsIt(t *testing.T) {
 
 	entry := page.One(t, "the Devices entry", pageOf(t, navApp(), "/admin/device").ByRole("link", "Devices"))
 	icon := entry.Children()[0]
-	assert.Contains(t, icon.Attr("class"), "fa-display") // Nav.Icon is the name of a Font Awesome icon
-	assert.Equal(t, icon.Attr("aria-hidden"), "true")    // decoration: the entry is called by its label
-	assert.Equal(t, entry.AllText(), "Devices")          // and there is no initial beside it
+	assert.Equal(t, icon.Tag(), "svg")
+	assert.Contains(t, icon.Children()[0].Attr("href"), "#fa-display") // the icon of the set, in the app's file of icons
+	assert.Equal(t, icon.Attr("aria-hidden"), "true")                  // decoration: the entry is called by its label
+	assert.Equal(t, entry.AllText(), "Devices")                        // and there is no initial beside it
 }
 
 func TestANavEntryWithoutAnIconHoldsTheEmptyPlaceOfOneAndSaysOnlyItsLabel(t *testing.T) {
@@ -124,41 +126,22 @@ func TestAPageAtTheRootIsTheLandingPage(t *testing.T) {
 	}
 }
 
-func TestCompileRefusesAnIconThatIsNotAFontAwesomeIcon(t *testing.T) {
-	t.Parallel()
-
-	for icon, names := range map[string][]string{
-		"rocket-ship": {"App.Navigation[0]", "Icon", `"rocket-ship"`},
-		"fa-house":    {"App.Navigation[0]", "Icon", `"fa-house"`, `"house"`}, // and what to write instead
-	} {
-		a := webui.Page[webui.NoArgs]{Path: "/a", View: webui.Stack{}}
-		app := webui.App{Navigation: []webui.NavItem{webui.NavPage{Page: a, Label: "A", Icon: icon}}, Pages: webui.Pages{a}}
-		var all string
-		for _, e := range compileErrors(t, app) {
-			all += e.Error() + "\n"
-		}
-		refuses(t, all, names...)
-	}
-}
-
-func TestTheIconFontAndItsClassesAreServedAndLinked(t *testing.T) {
+func TestTheIconsAreInOneFileThatIsServedAndThereIsNoFont(t *testing.T) {
 	t.Parallel()
 
 	h := navApp()
-	sheets := pageOf(t, h, "/admin/device").ByAttr("href", assetURL(t, h, "fontawesome.css"))
-	assert.Equal(t, page.One(t, "link to the icon stylesheet", sheets).Attr("rel"), "stylesheet")
+	body := serve(h, http.MethodGet, "/admin/device").Body.String()
+	assert.False(t, strings.Contains(body, "fontawesome.css")) // no icon stylesheet,
+	assert.False(t, strings.Contains(body, ".woff"))           // and no icon font: an icon is a reference into the file of icons
 
-	css := serve(h, http.MethodGet, assetURL(t, h, "fontawesome.css"))
-	assert.Equal(t, css.Code, http.StatusOK)
-	sheet := css.Body.String()
-	assert.Contains(t, sheet, ".fa-display:before")              // the icon the app names
-	assert.Contains(t, sheet, ".fa-gear:before")                 // and the ones the library draws itself
-	assert.False(t, strings.Contains(sheet, ".fa-house:before")) // and no other: an app does not carry the two thousand
-
-	font := serve(h, http.MethodGet, assetURL(t, h, "fa-solid.woff"))
-	assert.Equal(t, font.Code, http.StatusOK)
-	assert.True(t, strings.HasPrefix(font.Header().Get("Content-Type"), "font/")) // a font, in whatever format is served
-	assert.True(t, font.Body.Len() < 10_000)                                      // and not the hundred and twenty kilobytes of all of them
+	sprite := serve(h, http.MethodGet, assetURL(t, h, "icons.svg"))
+	assert.Equal(t, sprite.Code, http.StatusOK)
+	assert.Equal(t, sprite.Header().Get("Content-Type"), "image/svg+xml")
+	file := sprite.Body.String()
+	assert.Contains(t, file, `<symbol id="webui-gear"`)      // the icons the library draws itself
+	assert.Contains(t, file, `<symbol id="fa-display"`)      // and the one the app names
+	assert.False(t, strings.Contains(file, `id="fa-house"`)) // and no other: an app does not carry the two thousand
+	assert.True(t, sprite.Body.Len() < 30_000)
 }
 
 // ancestryApp has pages at several depths, to see which entry a page lights.

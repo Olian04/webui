@@ -166,7 +166,7 @@ func (p *Program) handle(mux *http.ServeMux, method, path, page, policy string, 
 	if method != "" {
 		pattern = method + " " + path
 	}
-	mux.Handle(pattern, p.metered(page, securedFor(policy, p.log, compressed(p.recovered(h)))))
+	mux.Handle(pattern, p.metered(page, securedFor(policy, p.log, p.render.WithIcons, compressed(p.recovered(h)))))
 }
 
 // metered counts a request and its time, under the page that answers it. The status is what

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Olian04/webui/pkg/icon/fontawesome"
 	"github.com/Olian04/webui/pkg/webui"
 	"github.com/Olian04/webui/test/util/assert"
 	"github.com/Olian04/webui/test/util/page"
@@ -63,7 +64,11 @@ func groups(t *testing.T, p *page.Page) []string {
 			s := part.Text()
 			// An icon of its own is drawn before the name, and the chevron after it, which every category has.
 			if kids := part.Children(); len(kids) == 3 {
-				s = "[" + kids[0].Attr("class") + "] " + s
+				id := "" // the icon is a reference to its symbol in the app's file of icons: the name after the #
+				if use := kids[0].Children(); len(use) > 0 {
+					_, id, _ = strings.Cut(use[0].Attr("href"), "#")
+				}
+				s = "[" + id + "] " + s
 			}
 			if c.Has("open") {
 				s += " (open)"
@@ -91,8 +96,8 @@ func TestAGroupHasItsIconAndStandsWhereTheAppWroteIt(t *testing.T) {
 
 	h := groupsApp(func(a, _, c, d, _ webui.Page[webui.NoArgs]) []webui.NavItem {
 		return []webui.NavItem{
-			webui.NavGroup{Label: "Extras", Icon: "book", Items: []webui.NavItem{webui.NavPage{Page: d, Label: "Delta"}}},
-			webui.NavGroup{Label: "Access", Icon: "server", Items: []webui.NavItem{webui.NavPage{Page: c, Label: "Gamma"}}},
+			webui.NavGroup{Label: "Extras", Icon: fontawesome.Book, Items: []webui.NavItem{webui.NavPage{Page: d, Label: "Delta"}}},
+			webui.NavGroup{Label: "Access", Icon: fontawesome.Server, Items: []webui.NavItem{webui.NavPage{Page: c, Label: "Gamma"}}},
 			webui.NavGroup{Label: "Fleet", Items: []webui.NavItem{webui.NavPage{Page: a, Label: "Alpha"}}},
 		}
 	})
@@ -139,12 +144,12 @@ func TestAGroupIsCheckedWhenTheAppCompiles(t *testing.T) {
 	item := webui.NavPage{Page: a, Label: "A"}
 	refuses(t, errorsOf(webui.NavGroup{Items: []webui.NavItem{item}}), "App.Navigation[0]", "Label")
 	refuses(t, errorsOf(webui.NavGroup{Label: "Fleet"}), "App.Navigation[0]", "Items")
-	refuses(t, errorsOf(webui.NavGroup{Label: "Fleet", Icon: "rocket-ship", Items: []webui.NavItem{item}}), "App.Navigation[0]", `"rocket-ship"`, "Icon")
+	refuses(t, errorsOf(webui.NavGroup{Label: "Fleet", Icon: drawn{ID: "Rocket Ship", ViewBox: webui.ViewBox{Width: 1, Height: 1}, Path: "M0 0z"}, Items: []webui.NavItem{item}}), "App.Navigation[0]", `"Rocket Ship"`, "Icon")
 	refuses(t, errorsOf(webui.NavGroup{Label: "Outer", Items: []webui.NavItem{webui.NavGroup{Label: "Inner", Items: []webui.NavItem{item}}}}), "App.Navigation[0].Items[0]", "group")
 	refuses(t, errorsOf(item, webui.NavGroup{Label: "Fleet", Items: []webui.NavItem{item}}), "App.Navigation[1].Items[0]", `"/a"`) // a page is listed once
 	refuses(t, errorsOf(webui.NavURL{Label: "Out", URL: "javascript:alert(1)"}), "App.Navigation[0]", "URL")
 	refuses(t, errorsOf(webui.NavPage{Label: "Nowhere"}), "App.Navigation[0]", "Page")
-	_, err := webui.App{Navigation: []webui.NavItem{webui.NavGroup{Label: "Fleet", Icon: "display", Items: []webui.NavItem{item}}}, Pages: webui.Pages{a}}.Compile("/admin")
+	_, err := webui.App{Navigation: []webui.NavItem{webui.NavGroup{Label: "Fleet", Icon: fontawesome.Display, Items: []webui.NavItem{item}}}, Pages: webui.Pages{a}}.Compile("/admin")
 	assert.NoError(t, err)
 }
 

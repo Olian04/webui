@@ -1,6 +1,6 @@
-# The icons that every page may draw, whatever the app declared: the ones the design itself uses, and the ones a script puts in (the copy
-# button of a code block turns into a check). Every app's icon font has them, and has the icons that the app names, and no others. One name a
-# line; a name is Font Awesome's, without the "fa-".
+# The icons that the library draws itself, whatever the app names: the ones the design uses, and the ones a script or the Markdown renderer puts in (the copy button of a code
+# block turns into a check). They are in the app's file of icons beside the ones it names, with the ID "webui-" and the name. One name a line, Font Awesome's, without the "fa-".
+# tools/fontawesome writes their drawings to coreicons_gen.go (make icons).
 #
 # TestEveryIconThatTheLibraryDrawsIsInTheCoreList holds this list to the source: an icon the library names that is not here is a test failure,
 # and so is an icon here that the library does not draw.

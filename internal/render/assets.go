@@ -1,11 +1,11 @@
 package render
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
+	"html"
 	"maps"
 	"path"
 	"slices"
@@ -70,9 +70,7 @@ func (r *Renderer) buildAssets() error {
 		return b
 	}
 
-	if err := r.addIcons(add, read); err != nil {
-		return err
-	}
+	r.addSprite(add)
 
 	for logical, file := range map[string]string{"app.css": "min/css/app.css", "enhance.js": "min/js/enhance.js"} {
 		body, err := read(file)
@@ -131,47 +129,39 @@ func (r *Renderer) Asset(name string) (*assetserve.Blob, bool) {
 // faviconName is the asset a favicon of one size is served as.
 func faviconName(size int) string { return "favicon-" + strconv.Itoa(size) + ".png" }
 
-// addIcons makes the icon stylesheet of this app, and serves its font. An app can name an icon in two places only, an entry of its Navigation and one of its Menu (a group and what it holds), and both are
-// checked against the list of icons when it compiles, so the icons it can draw are known now: those, and the ones the library draws itself. The font is cut to
-// them, and the stylesheet has a rule for each of them and no other: the stylesheet of every icon was 83 KB of which a page used a few lines, and the font 120 KB of
-// which it drew a few glyphs.
-func (r *Renderer) addIcons(add func(logical string, body []byte, mime string, brotli ...[]byte), read func(string) ([]byte, error)) error {
-	names := map[string]bool{}
-	for _, name := range assets.CoreIcons() {
-		names[name] = true
+// addSprite makes the one file that has the drawing of each icon that is drawn on the app's pages, and serves it: the icons that the library draws itself, which every app has, and the
+// ones that the app names. An app can name an icon in two places only, an entry of its Navigation and one of its Menu (a group and what it holds), and Compile has checked each, and that no ID
+// is two drawings, so what the app draws is known now. An icon is drawn as a reference to its symbol in the file, by its ID, and the page carries that and not the outline: with the outline
+// in every page the pages were twice the size. The library's own icons are "webui-" and a name, which no icon of an app is (Compile refuses nothing for it, but it is not an ID that a set
+// gives), so the two cannot be mistaken for one another.
+func (r *Renderer) addSprite(add func(logical string, body []byte, mime string, brotli ...[]byte)) {
+	num := func(f float64) string { return strconv.FormatFloat(f, 'f', -1, 64) }
+	symbol := func(b *strings.Builder, id string, x, y, w, h float64, path string) {
+		fmt.Fprintf(b, `<symbol id="%s" viewBox="%s %s %s %s"><path d="%s"/></symbol>`, html.EscapeString(id), num(x), num(y), num(w), num(h), html.EscapeString(path))
 	}
+	var b strings.Builder
+	b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg">`)
+	for _, c := range assets.CoreIcons() {
+		symbol(&b, c.ID(), 0, 0, c.Width, 512, c.Path)
+	}
+	symbols := map[string]ir.Symbol{}
 	var collect func(items []ir.NavItem)
 	collect = func(items []ir.NavItem) {
 		for _, it := range items {
-			if it.Icon != "" {
-				names[it.Icon] = true
+			if it.Icon.ID != "" {
+				symbols[it.Icon.ID] = it.Icon
 			}
 			collect(it.Items)
 		}
 	}
 	collect(r.app.Navigation)
 	collect(r.app.Menu)
-	sorted := slices.Sorted(maps.Keys(names))
-
-	font, err := assets.IconFont(sorted)
-	if err != nil {
-		return err // Compile checks every name, so this is icons.txt being out of step with the font
+	for _, id := range slices.Sorted(maps.Keys(symbols)) {
+		s := symbols[id]
+		symbol(&b, id, s.X, s.Y, s.Width, s.Height, s.Path)
 	}
-	add("fa-solid.woff", font, "font/woff")
-
-	base, err := read("min/css/icons.css")
-	if err != nil {
-		return err
-	}
-	var css bytes.Buffer
-	css.Write(base)
-	fmt.Fprintf(&css, "@font-face{font-family:'Font Awesome Solid';font-style:normal;font-weight:900;font-display:block;src:url(%s) format('woff')}", r.served["fa-solid.woff"])
-	for _, name := range sorted {
-		code, _ := assets.IconCode(name)
-		fmt.Fprintf(&css, ".fa-%s:before{content:\"\\%x\"}", name, code)
-	}
-	add("fontawesome.css", css.Bytes(), "text/css; charset=utf-8")
-	return nil
+	b.WriteString("</svg>")
+	add("icons.svg", []byte(b.String()), "image/svg+xml")
 }
 
 // readPrefs reads the script that sets the stored theme and sidebar before first paint. It is in the head of every page and not a file the page links: it has to run before

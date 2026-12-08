@@ -19,11 +19,23 @@
   z-index: 60;
   padding: 4px 0;
 }
+/* An icon that the library draws is an svg that refers to its symbol in the app's file of icons, in the colour of the text, and a box of its own: 1em unless the place says otherwise. A place that
+   gave the icon font a box and a smaller font size gives the box and the difference as padding, so that the outline is as large as the glyph was. */
+.icon {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: 1em;
+  height: 1em;
+  fill: currentColor;
+  vertical-align: -0.125em;
+}
 .glyph {
   width: 13px;
   height: 13px;
   font-size: 11px;
   flex: 0 0 13px;
+  padding: 1px;
 }
 
 /* ------------------------------ shell ------------------------------------ */
@@ -186,6 +198,7 @@ a.side-brand:hover {
   font-size: 11px;
   flex: 0 0 14px;
   opacity: 0.8;
+  padding: 1.5px;
 }
 .nav-group[open] > .nav-section {
   color: var(--text-color);
@@ -490,10 +503,11 @@ html[data-theme='light'] .theme-toggle .ti-moon {
 .search input::placeholder {
   color: var(--text-muted-color);
 }
-.search .fa-solid {
+.search .icon {
   width: 14px;
   height: 14px;
   font-size: 12px;
+  padding: 1px;
 }
 /* Without script the box has a button at its right, joined to it as one control; with script the results are listed as it is typed
    in, and the button is not needed. */
@@ -540,10 +554,11 @@ html.js .search-submit {
   background: var(--hover-color);
   color: var(--text-color);
 }
-.iconbtn .fa-solid {
+.iconbtn .icon {
   width: 16px;
   height: 16px;
   font-size: 14px;
+  padding: 1px;
 }
 
 /* A signed change: its arrow and its text, in the colour of whether the way it moved is the good one. The sign and the arrow are what say the
@@ -770,6 +785,21 @@ button.item-button {
   width: 16px;
   font-size: 14px;
   opacity: 0.85;
+}
+/* An icon that the app named is an svg that refers to its symbol in the app's file of icons, and is drawn in the text's colour. Its box is what the icon font's was: 16px wide, and the
+   14px that its glyphs were high; the outline is scaled to fit it, and centred. */
+svg.ni,
+svg.menu-icon {
+  fill: currentColor;
+}
+.nav-section svg.ni,
+.nav-item svg.ni,
+svg.menu-icon {
+  height: 14px;
+}
+svg.menu-icon {
+  width: 16px;
+  flex: none;
 }
 
 /* command palette */
@@ -1154,10 +1184,11 @@ html:not(.js) .refresh-js {
     background-color var(--motion-duration),
     border-color var(--motion-duration);
 }
-.btn .fa-solid {
+.btn .icon {
   width: 14px;
   height: 14px;
   font-size: 12px;
+  padding: 1px;
 }
 .btn-primary {
   background: var(--accent-color);
@@ -1502,12 +1533,13 @@ html:not(.js) .actionbar .dim {
   padding: 44px 16px;
   text-align: center;
 }
-.empty .fa-solid {
+.empty .icon {
   width: 28px;
   height: 28px;
   font-size: 25px;
   color: var(--text-faint-color);
   margin-bottom: 9px;
+  padding: 1.5px;
 }
 .empty-title {
   font-weight: 500;
@@ -2150,11 +2182,12 @@ select.input[multiple] option:checked {
   color: var(--danger-color);
   margin-top: 5px;
 }
-.err .fa-solid {
+.err .icon {
   width: 13px;
   height: 13px;
   font-size: 11px;
   flex: 0 0 13px;
+  padding: 1px;
 }
 
 /* ------------------------------ toast ------------------------------------ */
@@ -2242,8 +2275,9 @@ html.js button.toast-close-js {
   outline: 2px solid var(--accent-color);
   outline-offset: 1px;
 }
-.toast-close .fa-solid {
-  font-size: 12px;
+.toast-close .icon {
+  width: 12px;
+  height: 12px;
 }
 .toast:has(.toast-close input:checked) {
   display: none;
@@ -2492,8 +2526,20 @@ html.js button.toast-close-js {
 .md-copy[data-copied] {
   color: var(--success-color);
 }
-.md-copy .fa-solid {
-  font-size: 12px;
+.md-copy-icon,
+.md-copied-icon {
+  display: inline-flex;
+}
+.md-copied-icon,
+.md-copy[data-copied] .md-copy-icon {
+  display: none;
+}
+.md-copy[data-copied] .md-copied-icon {
+  display: inline-flex;
+}
+.md-copy .icon {
+  width: 12px;
+  height: 12px;
 }
 /* A table is the app's table: a header on the hover surface, 13px cells, a rule between
    rows and none after the last, no lines between columns. It is framed, since in a text
@@ -2542,12 +2588,13 @@ html.js button.toast-close-js {
   margin: 72px auto;
   text-align: center;
 }
-.state-page .fa-solid {
+.state-page .icon {
   width: 34px;
   height: 34px;
   font-size: 30px;
   color: var(--text-faint-color);
   margin-bottom: 12px;
+  padding: 2px;
 }
 .state-title {
   font-size: 17px;
@@ -3308,10 +3355,11 @@ a.ext:hover {
 .filter-btn::-webkit-details-marker {
   display: none;
 }
-.filter-btn .fa-solid {
+.filter-btn .icon {
   width: 12px;
   height: 12px;
   font-size: 11px;
+  padding: 0.5px;
 }
 th:hover .filter-btn,
 th:focus-within .filter-btn,

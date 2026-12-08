@@ -2,6 +2,8 @@
 # GitHub collapses their diffs and leaves them out of the language statistics. The sources they come from are the diff to read. See "make generate".
 *_templ.go                         linguist-generated=true
 internal/render/assets/min/**      linguist-generated=true
+docs/icons.html                    linguist-generated=true
+pkg/icon/fontawesome/icons_gen.go  linguist-generated=true
 pkg/codeeditor/editor/**               linguist-generated=true
 pkg/codeeditor/css/worker/**           linguist-generated=true
 pkg/codeeditor/html/worker/**          linguist-generated=true
