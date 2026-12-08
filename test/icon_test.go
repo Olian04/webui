@@ -3,6 +3,7 @@ package webui_test
 import (
 	"math"
 	"net/http"
+	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -153,4 +154,28 @@ func TestEveryFontAwesomeIconIsWellFormed(t *testing.T) {
 	assert.Equal(t, fontawesome.House.Symbol().ID, "fa-house")
 	assert.Equal(t, fontawesome.ArrowUpRightFromSquare.Symbol().ID, "fa-arrow-up-right-from-square")
 	assert.Equal(t, fontawesome.N0.Symbol().ID, "fa-0")
+}
+
+// docs/icons.html is the page to pick an icon from, and it is written by the same build as the values, so it has a symbol and a button for each of them, by the same names: a page that
+// lacks an icon, or names one the package does not have, is one that was not rebuilt (make icons).
+func TestTheIconCatalogueHasEveryFontAwesomeIcon(t *testing.T) {
+	t.Parallel()
+
+	gen, err := os.ReadFile("../pkg/icon/fontawesome/icons_gen.go")
+	assert.Equal(t, err, nil)
+	cat, err := os.ReadFile("../docs/icons.html")
+	assert.Equal(t, err, nil)
+
+	// "var House = SVG{id: "fa-house"": the Go name and the icon's name, in the values; and in the page, in the button of each.
+	values := regexp.MustCompile(`(?m)^var (\w+) = SVG\{id: "fa-([^"]+)"`).FindAllStringSubmatch(string(gen), -1)
+	buttons := regexp.MustCompile(`<button type="button" class="cell" data-go="([^"]+)" data-fa="([^"]+)">`).FindAllStringSubmatch(string(cat), -1)
+	symbols := regexp.MustCompile(`<symbol id="fa-([^"]+)" viewBox`).FindAllStringSubmatch(string(cat), -1)
+	assert.True(t, len(values) > 1000)
+	assert.Equal(t, len(buttons), len(values))
+	assert.Equal(t, len(symbols), len(values))
+	for i, v := range values {
+		assert.Equal(t, buttons[i][1], v[1])
+		assert.Equal(t, buttons[i][2], v[2])
+		assert.Equal(t, symbols[i][1], v[2])
+	}
 }

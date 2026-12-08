@@ -57,7 +57,7 @@ monaco: ## Rebuild the embedded Monaco editor assets (needs node); the output is
 	cd tools/monaco && npm ci && node build.mjs
 	cd tools && go run ./precompress ../pkg/codeeditor/editor ../pkg/codeeditor/css/worker ../pkg/codeeditor/html/worker ../pkg/codeeditor/json/worker ../pkg/codeeditor/typescript/worker
 
-icons: ## Rebuild pkg/icon/fontawesome from Font Awesome Free (needs node); the output is committed
+icons: ## Rebuild pkg/icon/fontawesome and docs/icons.html from Font Awesome Free (needs node); the output is committed
 	cd tools/fontawesome && npm ci && node build.mjs
 
 build: generate ## Build the application

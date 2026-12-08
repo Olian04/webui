@@ -6,6 +6,8 @@
 // name in this package, so a program that asks for one does not compile. A program that names none of them does not carry any: only what it names is in the file of icons that its app
 // serves, and a value that a program never refers to is not linked into it.
 //
+// To pick one by looking, open docs/icons.html in the repository: every icon with its Go name, a search, and a click that copies the name.
+//
 // Font Awesome Free is by Fonticons, Inc. The icons are licensed CC BY 4.0, see LICENSE.txt, which is Font Awesome's own and has to go with them. The values are generated from the
 // package @fortawesome/fontawesome-free by tools/fontawesome: do not edit them.
 package fontawesome
