@@ -206,14 +206,14 @@ func TestALoadTableShowsTheFormatAndIsHandedTheValuesSort(t *testing.T) {
 		Loader: webui.PagedLoader[blob]{Load: func(_ context.Context, q webui.PagedQuery) (webui.PagedWindow[blob], webui.Loaded) {
 			asked = q
 			return webui.PagedWindow[blob]{Items: blobs(), Total: 3}, webui.Ready()
-		}},
+		}, SortBy: []webui.Accessor[blob]{blobSize}},
 		Key:     func(b blob) string { return b.Name },
 		Columns: []webui.Accessor[blob]{blobName, blobSize},
 	}}}}.MustCompile("/admin")
 
 	body := serve(h, http.MethodGet, "/admin/l?loaded.sort=size&loaded.desc=true").Body.String()
 	assert.Contains(t, body, ">1 MiB<")
-	assert.Equal(t, asked.Sort, "Size") // the column, and it is the source that orders it by the number
+	assert.True(t, asked.SortedBy(blobSize)) // the column, and it is the source that orders it by the number
 	assert.True(t, asked.Desc)
 }
 

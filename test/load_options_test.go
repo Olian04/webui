@@ -129,19 +129,20 @@ func TestATablesFilterOffersTheOptionsThatAreReadAndKeepsOnlyThose(t *testing.T)
 
 	s := &teams{}
 	s.set(webui.Option{Value: "red"}, webui.Option{Value: "blue"})
-	var asked []map[string][]string
+	var asked [][]string
 	var mu sync.Mutex
+	team := webui.Select[issue]{Label: "Team", Load: func(t issue) []string { return t.Team }, LoadOptions: s.load}
 	declared := webui.Page[webui.NoArgs]{Path: "/t", View: webui.Table[issue]{
 		Title: "Issues",
 		Loader: webui.PagedLoader[issue]{Load: func(_ context.Context, q webui.PagedQuery) (webui.PagedWindow[issue], webui.Loaded) {
 			mu.Lock()
-			asked = append(asked, q.Filters)
+			asked = append(asked, team.Filter(q))
 			mu.Unlock()
 			return webui.PagedWindow[issue]{Items: []issue{{Name: "a", Team: []string{"red"}}}, Total: 1}, webui.Ready()
-		}},
+		}, FilterBy: []webui.Accessor[issue]{team}},
 		Columns: []webui.Accessor[issue]{
 			webui.String[issue]{Label: "Name", Load: func(t issue) string { return t.Name }},
-			webui.Select[issue]{Label: "Team", Load: func(t issue) []string { return t.Team }, LoadOptions: s.load},
+			team,
 		},
 	}}
 	h := webui.App{Pages: webui.Pages{declared}}.MustCompile("/admin")
@@ -165,7 +166,7 @@ func TestATablesFilterOffersTheOptionsThatAreReadAndKeepsOnlyThose(t *testing.T)
 	mu.Lock()
 	defer mu.Unlock()
 	assert.Equal(t, len(asked), 1)
-	assert.DeepEqual(t, asked[0]["Team"], []string{"green"}) // purple is not an option, so it never reaches the source
+	assert.DeepEqual(t, asked[0], []string{"green"}) // purple is not an option, so it never reaches the source
 }
 
 // With Rows the filter is the values the rows hold, as it is for options that are listed; the options say how they read.

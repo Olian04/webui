@@ -107,7 +107,7 @@ type Table[M any] struct {
 	BulkActions []Action[[]M]
 
 	// Columns are the table's columns, in order. A column is known by its Label,
-	// which the address and a [PagedQuery] use to name it, so labels must differ.
+	// which the address uses to name it, so labels must differ; a [PagedLoader] is asked about a column by its accessor.
 	Columns []Accessor[M]
 }
 
@@ -120,6 +120,10 @@ func (t Table[M]) validateView(v *viewValidator) {
 		v.add("a Table has no Loader", "Set Loader to a RowsLoader, which lists every row and lets the library filter, sort and page; a PagedLoader, which does that itself; or a FeedLoader, for a source paged by a cursor.")
 	} else {
 		t.Loader.validateLoader(v, "Table.Loader")
+		if sortBy, filterBy, declared := t.Loader.handles(); declared {
+			validateHandled(v, "Table.Loader.SortBy", sortBy, t.Columns, func(m accessorMeta) bool { return m.NoSort }, "NoSort")
+			validateHandled(v, "Table.Loader.FilterBy", filterBy, t.Columns, func(m accessorMeta) bool { return m.NoFilter }, "NoFilter")
+		}
 	}
 	validateAccessors(v, t.Columns, accessorSite{where: "Table.Columns", rowClick: t.RowClick != nil})
 
@@ -168,6 +172,49 @@ func (t Table[M]) validateView(v *viewValidator) {
 	}
 }
 
+// validateHandled checks the columns that a loader says it sorts or filters by: each is a column of the table, once, and not one that the table leaves out of that already. Columns are
+// matched as the address names them, by their label.
+func validateHandled[M any](v *viewValidator, at string, listed, columns []Accessor[M], leftOut func(accessorMeta) bool, flag string) {
+	byKey := map[string]Accessor[M]{}
+	for _, c := range columns {
+		if c != nil {
+			if l := c.label(); l != "" {
+				byKey[args.Slug(l)] = c
+			}
+		}
+	}
+	seen := map[string]bool{}
+	for i, a := range listed {
+		here := fmt.Sprintf("%s[%d]", at, i)
+		if a == nil {
+			v.add(here+" is nil", "Remove it, or list a column of the table.")
+			continue
+		}
+		key := args.Slug(a.label())
+		col, ok := byKey[key]
+		switch {
+		case a.label() == "" || !ok:
+			v.add(fmt.Sprintf("%s, %q, is not a column of the table", here, a.label()), "List the accessors that the table's Columns are made of; a loader can only handle a column that is shown.")
+		case seen[key]:
+			v.add(fmt.Sprintf("%s, %q, is listed twice", here, a.label()), "Remove one: a column is handled once.")
+		case leftOut(col.meta()):
+			v.add(fmt.Sprintf("%s, %q, is a column that says %s", here, a.label(), flag), "Remove it from the list, or remove "+flag+" from the column: a column cannot be both left out and handled.")
+		}
+		seen[key] = true
+	}
+}
+
+// keysOf is the set of names that the address gives the columns that are listed.
+func keysOf[M any](listed []Accessor[M]) map[string]bool {
+	out := make(map[string]bool, len(listed))
+	for _, a := range listed {
+		if a != nil {
+			out[args.Slug(a.label())] = true
+		}
+	}
+	return out
+}
+
 // defaultPageSize is how many rows a page shows when the table does not say.
 const defaultPageSize = 25
 
@@ -181,11 +228,17 @@ func pageSizeOf(size int) int {
 
 func (t Table[M]) lowerView(at ir.Pos) ir.Node {
 	columns := lowerAccessors(t.Columns, "c")
-	labels := make(map[string]string, len(columns)) // the address's name for a column → its label
-	for _, c := range columns {
-		labels[c.Key] = c.Label
+	if sortBy, filterBy, declared := t.Loader.handles(); declared {
+		// A source that does the work itself offers a sort and a filter by the columns that it said, and by no other.
+		sorts, filters := keysOf(sortBy), keysOf(filterBy)
+		for i := range columns {
+			if columns[i].Key != "" {
+				columns[i].NoSort = columns[i].NoSort || !sorts[columns[i].Key]
+				columns[i].NoFilter = columns[i].NoFilter || !filters[columns[i].Key]
+			}
+		}
 	}
-	loading := t.Loader.lowerLoader(columns, labels)
+	loading := t.Loader.lowerLoader(columns)
 	if loading.inMemory {
 		// The library holds every row, so a select's choices are the values the rows
 		// have, whether or not its Kinds name them.

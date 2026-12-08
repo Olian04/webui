@@ -39,7 +39,7 @@ type accessorMeta struct {
 // String projects a string field of M.
 type String[M any] struct {
 	// Label is the column header and the input's label. In a table it also names the
-	// column in the address and in a [PagedQuery].
+	// column in the address.
 	Label string
 
 	// Load reads the value from the model.
@@ -135,7 +135,7 @@ type PatternRule struct {
 // Int projects an int field of M.
 type Int[M any] struct {
 	// Label is the column header and the input's label. In a table it also names the
-	// column in the address and in a [PagedQuery].
+	// column in the address.
 	Label string
 
 	// Load reads the value from the model.
@@ -199,7 +199,7 @@ type NumberRules[T int | float64] struct {
 // shown; zero shows the shortest exact representation.
 type Float[M any] struct {
 	// Label is the column header and the input's label. In a table it also names the
-	// column in the address and in a [PagedQuery].
+	// column in the address.
 	Label string
 
 	// Load reads the value from the model.
@@ -293,7 +293,7 @@ func (Group[M]) meta() accessorMeta { return accessorMeta{} }
 // that no request is made. Without script it is the browser's own select.
 type Select[M any] struct {
 	// Label is the column header and the field's label. In a table it also names
-	// the column in the address and in a [PagedQuery].
+	// the column in the address.
 	Label string
 
 	// Options are the values it can hold, in the order they are listed, with what each says
@@ -370,7 +370,7 @@ type Option struct {
 // with a RowClick cannot be a URL, since the row's own link is there.
 type URL[M any] struct {
 	// Label is the column header and the field's label. In a table it also names
-	// the column in the address and in a [PagedQuery].
+	// the column in the address.
 	Label string
 
 	// Load reads the address from the model. An empty string is no link.
@@ -408,7 +408,7 @@ func (a URL[M]) meta() accessorMeta {
 // value is shown with the decimals of the step.
 type Slider[M any] struct {
 	// Label is the column header and the input's label. In a table it also names the
-	// column in the address and in a [PagedQuery].
+	// column in the address.
 	Label string
 
 	// Load reads the value from the model.
@@ -456,7 +456,7 @@ func (a Slider[M]) meta() accessorMeta {
 // read from a model, as a [When] does, this is the accessor for it.
 type Bool[M any] struct {
 	// Label is the column header and the switch's label. In a table it also names the
-	// column in the address and in a [PagedQuery].
+	// column in the address.
 	Label string
 
 	// Load reads the value from the model.

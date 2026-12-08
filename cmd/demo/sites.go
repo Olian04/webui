@@ -117,7 +117,7 @@ var SiteDevices = webui.Table[Device]{
 	PageSize: 5,
 	Loader: webui.RowsLoader[Device]{Load: func(ctx context.Context) ([]Device, webui.Loaded) {
 		// The page says which site; the user's filters narrow within it.
-		devices, _ := service.Devices(map[string][]string{Site.Label: {webui.ArgsOf[SiteArgs](ctx).Name}}, nil, Order{})
+		devices, _ := service.Devices(DeviceFilter{Sites: []string{webui.ArgsOf[SiteArgs](ctx).Name}}, Order{})
 		return devices, webui.Ready()
 	}},
 	RowClick: webui.Link[Device, DeviceArgs]{

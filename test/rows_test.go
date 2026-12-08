@@ -204,7 +204,7 @@ func storageTable(rows bool) http.Handler {
 	} else {
 		tbl.Loader = webui.PagedLoader[Device]{Load: func(context.Context, webui.PagedQuery) (webui.PagedWindow[Device], webui.Loaded) {
 			return webui.PagedWindow[Device]{Items: items, Total: len(items)}, webui.Ready()
-		}}
+		}, FilterBy: tbl.Columns}
 	}
 	return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/o", View: tbl}}}.MustCompile("")
 }

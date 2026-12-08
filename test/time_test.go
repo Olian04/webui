@@ -43,7 +43,7 @@ func objectsApp(seen *webui.PagedQuery) http.Handler {
 	load := webui.Table[object]{Title: "Loaded", Columns: cols, Loader: webui.PagedLoader[object]{Load: func(_ context.Context, q webui.PagedQuery) (webui.PagedWindow[object], webui.Loaded) {
 		*seen = q
 		return webui.PagedWindow[object]{Items: items, Total: len(items)}, webui.Ready()
-	}}}
+	}, FilterBy: cols}}
 	detail := webui.Form[object]{
 		Title: "Object",
 		Load: func(context.Context) (object, webui.Loaded) {
@@ -106,16 +106,20 @@ func TestAMomentColumnIsFilteredByAStartAndAnEndInUTC(t *testing.T) {
 	assert.Contains(t, body, `type="datetime-local" name="objects.max.modified" value="2026-10-09T23:00"`)
 }
 
-func TestALoadTableIsHandedAMomentsBoundsAsUnixSeconds(t *testing.T) {
+func TestALoadTableIsHandedAMomentsBoundsAsMomentsInUTC(t *testing.T) {
 	t.Parallel()
 
 	var seen webui.PagedQuery
 	h := objectsApp(&seen)
 	serve(h, http.MethodGet, "/load?loaded.min.modified=2026-10-09T07:30&loaded.max.created=1791600000")
 
-	assert.Equal(t, *seen.Ranges["Modified"].Min, float64(time.Date(2026, 10, 9, 7, 30, 0, 0, time.UTC).Unix()))
-	assert.Equal(t, seen.Ranges["Modified"].Max == nil, true)
-	assert.Equal(t, *seen.Ranges["Created"].Max, float64(1791600000))
+	modified := objModified.Filter(seen)
+	assert.True(t, modified.Min.Equal(time.Date(2026, 10, 9, 7, 30, 0, 0, time.UTC)))
+	assert.Equal(t, modified.Min.Location(), time.UTC) // not the server's zone
+	assert.Equal(t, modified.Max == nil, true)
+	created := objCreated.Filter(seen)
+	assert.Equal(t, created.Max.Unix(), int64(1791600000))
+	assert.Equal(t, created.Min == nil, true)
 }
 
 func TestAMomentInAFormIsReadOnlyOutputAndAnEmptyOneIsADash(t *testing.T) {

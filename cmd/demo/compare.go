@@ -43,7 +43,7 @@ var CompareDevices = webui.Table[Device]{
 			}
 		}
 		if len(args.Site) > 0 {
-			bySite, _ := service.Devices(map[string][]string{Site.Label: args.Site}, nil, Order{})
+			bySite, _ := service.Devices(DeviceFilter{Sites: args.Site}, Order{})
 			for _, d := range bySite {
 				if !slices.ContainsFunc(out, func(o Device) bool { return o.ID == d.ID }) {
 					out = append(out, d)

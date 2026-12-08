@@ -159,6 +159,9 @@ func (s itemsSpec[M]) validate(v *viewValidator) {
 		v.add("a "+s.what+" has no Loader", "Set Loader to a RowsLoader, which lists every item, a PagedLoader, or a FeedLoader: the first items are asked of it.")
 	} else {
 		s.loader.validateLoader(v, s.what+".Loader")
+		if sortBy, filterBy, declared := s.loader.handles(); declared && len(sortBy)+len(filterBy) > 0 {
+			v.add(s.what+".Loader lists columns to sort or filter by", "A "+s.what+" has no columns to sort or filter: its PagedLoader is given a window and nothing else. Remove SortBy and FilterBy.")
+		}
 	}
 	if s.headline == nil {
 		v.add(s.what+".Headline is nil", "An item has a title: set Headline to an accessor for its text, such as a String.")
@@ -212,7 +215,7 @@ func (s itemsSpec[M]) lower(at ir.Pos) ir.Node {
 	if s.pageSize > 0 {
 		n.PageSize = s.pageSize
 	}
-	n.Load = s.loader.lowerLoader(nil, nil).load
+	n.Load = s.loader.lowerLoader(nil).load
 	if s.open != nil {
 		n.Click = s.open.lowerControl()
 		if s.key != nil {

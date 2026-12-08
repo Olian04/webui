@@ -464,7 +464,7 @@
 //     query. It is all most tables need. It is called on every request that needs
 //     the rows, and nothing is kept between them.
 //   - A [PagedLoader] returns one page of rows and does the filtering, sorting and paging
-//     itself. It is handed a [PagedQuery], with the window, sort and filters in force (a numeric column's filter is a [PagedRange], either end of it optional), and returns a [PagedWindow]. Use it when the source can do that work better than
+//     itself. It is handed a [PagedQuery], with the window, and is asked about the columns it lists in SortBy and FilterBy by the accessors that declared them (q.SortedBy(LastSeen), LastSeen.Filter(q), whose range is [Bounds], either end of it optional), and returns a [PagedWindow]; the table offers a sort and a filter by those columns and no others. Use it when the source can do that work better than
 //     the library, or is too large to list in full, such as a database table or a
 //     remote API.
 //   - A [FeedLoader] is for a source that pages by a cursor, such as an object store's listing.

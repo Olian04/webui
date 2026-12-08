@@ -155,12 +155,12 @@ func TestALoadTableIsAskedForEveryRowInBatchesFromTheStart(t *testing.T) {
 			items = append(items, stock{Name: fmt.Sprintf("part%04d", i)})
 		}
 		return webui.PagedWindow[stock]{Items: items, Total: 1200}, webui.Ready()
-	}}})
+	}, SortBy: stockCols}})
 	got := records(t, serve(h, http.MethodGet, "/admin/s?items.export=csv&items.offset=300&items.sort=name").Body.String())
 	assert.Equal(t, len(got), 1201)
-	assert.Equal(t, asked[0].Offset, 0)    // not where the page was
-	assert.Equal(t, asked[0].Sort, "Name") // the table's own sort, in the labels the source knows
-	assert.Equal(t, len(asked), 3)         // 500, 500 and 200
+	assert.Equal(t, asked[0].Offset, 0)          // not where the page was
+	assert.True(t, asked[0].SortedBy(stockName)) // the table's own sort, by the accessor the source knows it by
+	assert.Equal(t, len(asked), 3)               // 500, 500 and 200
 	assert.Equal(t, got[1200][0], "part1199")
 }
 
