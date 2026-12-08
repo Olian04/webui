@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/Olian04/webui/internal/args"
 	"github.com/Olian04/webui/internal/theme"
 )
 
@@ -87,6 +88,28 @@ type viewValidator struct {
 	// compilers is the options of each language's tsconfig.json on this page, which the page's
 	// one service for that language has only one set of.
 	compilers map[string]string
+
+	// viewIDs is the IDs that views on the page have been given in their declarations, which are in the address as they are written: no other view that is on screen
+	// with them may have the same.
+	viewIDs map[string]bool
+}
+
+// claimViewID checks an ID that a view was given, and takes it; empty is the title's.
+func (v *viewValidator) claimViewID(what, id string) {
+	if id == "" {
+		return
+	}
+	if why := args.ValidID(id); why != "" {
+		v.add(fmt.Sprintf("%s.ID %q %s", what, id, why), "An ID is lower-case letters, digits and single dashes, such as \"open-alerts\".")
+		return
+	}
+	if v.viewIDs[id] {
+		v.add(fmt.Sprintf("%s.ID %q is the ID of another view on the page", what, id), "Give each view on a page its own ID: they name its state in the address, and two would share one sort and one offset.")
+	}
+	if v.viewIDs == nil {
+		v.viewIDs = map[string]bool{}
+	}
+	v.viewIDs[id] = true
 }
 
 func (v *viewValidator) add(detail, fix string) {

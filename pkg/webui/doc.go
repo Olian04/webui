@@ -479,9 +479,10 @@
 // Every column header is a sort link with a filter beside it: a text box, a minimum
 // and maximum for a number, or a choice among the values of a [Select]. A column that
 // has no use for one says NoSort or NoFilter. A table keeps
-// its sort, filters and page in the address, named by its title, so a copied address
+// its sort, filters and page in the address, named by its ID or else its title, so a copied address
 // reproduces the view. A table pages, 25 rows at a time unless it says otherwise. A
-// column is named by its Label.
+// column is named by its ID or else its Label: an ID is what keeps a saved link where it
+// is when a label is reworded or translated.
 //
 // A table with Export set offers its rows as a download, CSV or JSON, from two links in its
 // footer. The file is every row the table's sort and filters keep, not the page on screen;

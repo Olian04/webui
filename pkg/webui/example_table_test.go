@@ -78,3 +78,23 @@ func ExampleTable() {
 	// Output:
 	// Devices dev_2 /admin/device/dev_2
 }
+
+// A column has an ID, which outlives its label: a saved link to the table sorted by this column keeps working when the label is reworded or translated.
+// Without an ID the column is named by its label in lower case with dashes.
+func ExampleTable_id() {
+	type device struct{ ID, Seen string }
+
+	seen := webui.String[device]{Label: "Senast sedd", ID: "seen", Load: func(d device) string { return d.Seen }}
+	table := webui.Table[device]{
+		Title:   "Devices",
+		Loader:  webui.RowsLoader[device]{Load: func(context.Context) ([]device, webui.Loaded) { return []device{{"dev_1", "today"}}, webui.Ready() }},
+		Columns: []webui.Accessor[device]{seen},
+	}
+	handler := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/device", View: table}}}.MustCompile("/admin")
+
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/device", nil))
+	fmt.Println(regexp.MustCompile(`devices\.sort=[a-z-]+`).FindString(rec.Body.String()))
+	// Output:
+	// devices.sort=seen
+}

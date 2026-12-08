@@ -18,6 +18,12 @@ type Time[M any] struct {
 	// the column in the address.
 	Label string
 
+	// ID is the column's identity, which outlives its label: wherever the column has to be named apart from its text (a saved link to the table sorted
+	// or filtered by it, and what a source is asked about it) the ID names it, and the label in lower case with dashes does when there is none. Reword
+	// or translate the label and the column is still the same column to every link that was saved if it has an ID. It is lower-case letters, digits and
+	// single dashes, and no other column of the table has it. It does nothing outside a table.
+	ID string
+
 	// Load reads the moment from the model. The zero time is not set.
 	Load func(M) time.Time
 
@@ -56,7 +62,7 @@ type Time[M any] struct {
 func (a Time[M]) label() string { return a.Label }
 
 func (a Time[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help}
+	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
 // OptionalTime projects a *time.Time field of M: a moment that may be absent, as [OptionalInt] is a whole number that may be. It reads, sorts, filters and
@@ -66,6 +72,12 @@ type OptionalTime[M any] struct {
 	// Label is the column header and the field's label. In a table it also names
 	// the column in the address.
 	Label string
+
+	// ID is the column's identity, which outlives its label: wherever the column has to be named apart from its text (a saved link to the table sorted
+	// or filtered by it, and what a source is asked about it) the ID names it, and the label in lower case with dashes does when there is none. Reword
+	// or translate the label and the column is still the same column to every link that was saved if it has an ID. It is lower-case letters, digits and
+	// single dashes, and no other column of the table has it. It does nothing outside a table.
+	ID string
 
 	// Load reads the moment from the model: nil when there is none.
 	Load func(M) *time.Time
@@ -98,7 +110,7 @@ type OptionalTime[M any] struct {
 func (a OptionalTime[M]) label() string { return a.Label }
 
 func (a OptionalTime[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help}
+	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
 // ASSERT: Time and OptionalTime implement Accessor

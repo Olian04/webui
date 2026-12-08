@@ -45,7 +45,7 @@ func TestAURLIsRefusedAsTheFirstColumnOfATableWhoseRowsAreLinksAndNowhereElse(t 
 	assert.NoError(t, compiles(webui.Table[Device]{Loader: rows, Columns: []webui.Accessor[Device]{link, formID}}))                  // and with no click, the first is free too
 }
 
-// A column is named in the address by its label, and the source is asked about it by that label, so two columns of a table cannot share one: not as written, and not as the address spells it (lower case,
+// A column is named in the address by its ID, or by its label when it has none, so two columns of a table cannot share a name: not as written, and not as the address spells it (lower case,
 // without punctuation), and a label that has nothing to spell is refused too.
 func TestTwoColumnsOfATableCannotHaveTheSameLabelAsTheAddressSpellsIt(t *testing.T) {
 	t.Parallel()
@@ -62,9 +62,9 @@ func TestTwoColumnsOfATableCannotHaveTheSameLabelAsTheAddressSpellsIt(t *testing
 		return webui.Table[Device]{Loader: rows, Columns: cols}
 	}
 
-	refuses(t, editorErrors(t, table("Name", "Name")), "Table.Columns", `"Name" and "Name"`, "same column in the address")
+	refuses(t, editorErrors(t, table("Name", "Name")), "Table.Columns", `"Name" and "Name"`, "same name", `"name"`)
 	refuses(t, editorErrors(t, table("Last seen", "last seen")), "Table.Columns", `"Last seen" and "last seen"`)
-	refuses(t, editorErrors(t, table("Name", "!!!")), "Table.Columns", `"!!!"`, "no letters or digits")
+	refuses(t, editorErrors(t, table("Name", "!!!")), "Table.Columns", `"!!!"`, "no letters or digits", "Set ID")
 
 	// Labels that differ stay apart, and the same label in two tables is no clash: the address names the table too.
 	_, err := webui.App{Pages: webui.Pages{

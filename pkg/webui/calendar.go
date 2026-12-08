@@ -37,6 +37,11 @@ type Calendar[M any] struct {
 	// Title is the panel's heading, and names the panel's view state in the address: "releases" for a calendar titled "Releases", and "calendar" when it has none.
 	Title string
 
+	// ID names the panel's view state in the address ("deadlines.sort"): the title in lower case with dashes when it is empty, so rewording the title moves every
+	// address that has its state; set an ID to keep them where they are. It is lower-case letters, digits and single dashes, and no other panel of the page
+	// has it (two panels of one Tabs may, as only one is on screen).
+	ID string
+
 	// Desc is a description, shown in a popover from an information icon beside the title.
 	Desc string
 
@@ -75,6 +80,7 @@ var _ View = Calendar[struct{}]{}
 
 func (c Calendar[M]) validateView(v *viewValidator) {
 	validateHeadActions(v, "Calendar", c.HeadActions)
+	v.claimViewID("Calendar", c.ID)
 	if c.Load == nil {
 		v.add("a Calendar has no Load", "Set Load to func(ctx, span Span) ([]M, Loaded), returning the items that are in the span.")
 	}
@@ -91,7 +97,7 @@ func (c Calendar[M]) validateView(v *viewValidator) {
 
 func (c Calendar[M]) lowerView(at ir.Pos) ir.Node {
 	n := &ir.Calendar{
-		At: at, Title: c.Title, Desc: c.Desc, SundayFirst: c.SundayFirst, WeekNumbers: c.WeekNumbers, Today: c.Today,
+		At: at, ID: c.ID, Title: c.Title, Desc: c.Desc, SundayFirst: c.SundayFirst, WeekNumbers: c.WeekNumbers, Today: c.Today,
 		Date: func(m any) time.Time { return c.Date(m.(M)) },
 		Load: func(ctx context.Context, from, to time.Time) ([]any, error) {
 			rows, loaded := c.Load(ctx, Span{From: from, To: to})

@@ -135,8 +135,14 @@ type Upload struct {
 // It is an input of a [Form] and a column of a [Table], and nothing else: not of a [Toolbar]'s [Form], which shows values and
 // has only a name to show of a file, and an [Editor]'s content is a [String] by its type.
 type File[M any] struct {
-	// Label is the column header and the input's label. In a table it also names the column in the address.
+	// Label is the column header and the input's label. In a table it also names the column in the address, unless an ID does.
 	Label string
+
+	// ID is the column's identity, which outlives its label: wherever the column has to be named apart from its text (a saved link to the table sorted
+	// or filtered by it, and what a source is asked about it) the ID names it, and the label in lower case with dashes does when there is none. Reword
+	// or translate the label and the column is still the same column to every link that was saved if it has an ID. It is lower-case letters, digits and
+	// single dashes, and no other column of the table has it. It does nothing outside a table.
+	ID string
 
 	// Load reads the file that the model holds, or nil for none.
 	Load func(M) *FileInfo
@@ -175,7 +181,7 @@ type File[M any] struct {
 func (a File[M]) label() string { return a.Label }
 
 func (a File[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help}
+	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
 // validateFile checks what a File says of itself, and where it is.

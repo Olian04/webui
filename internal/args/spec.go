@@ -41,6 +41,19 @@ func RangeKeys(id, column string) (lower, upper string) {
 // is an address, which may itself carry one: a chain of pages unwinds in order.
 const FromKey = "webui" + ViewSep + "from"
 
+// ValidID says what is wrong with an ID that an author gave a column, a tab or a view, or is empty when nothing is. It is
+// valid when [Slug] would leave it as it is: lower-case letters and digits, with single dashes between, so it cannot hold the separator
+// that marks view state, and it is spelled as the address spells any name.
+func ValidID(key string) string {
+	switch {
+	case key == "":
+		return "is empty"
+	case Slug(key) != key:
+		return "is not spelled as the address spells a name: lower-case letters and digits, with single dashes between"
+	}
+	return ""
+}
+
 // Slug is the name a label has in an address: lower-case letters and digits,
 // each run of anything else a single dash, none at the ends. "Mean rate / s" is
 // "mean-rate-s". It is empty when the label has no letter or digit to name it by.
