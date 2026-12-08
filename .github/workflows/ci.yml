@@ -44,6 +44,27 @@ jobs:
       - name: Test
         run: make test
 
+      # The demo is the one application that uses the whole library, so it is built as a binary and started, and a page of it is fetched:
+      # a demo that compiles and fails to start (a table the library refuses at Compile, a template that panics) is seen here, by name,
+      # and not as a timeout of the browser suite's web server.
+      - name: Demo builds and starts
+        run: |
+          go build -o "$RUNNER_TEMP/demo" ./cmd/demo
+          "$RUNNER_TEMP/demo" -addr :7791 > "$RUNNER_TEMP/demo.log" 2>&1 &
+          pid=$!
+          trap 'kill $pid 2>/dev/null || true' EXIT
+          for _ in $(seq 1 50); do
+            if curl -fsS -o /dev/null http://localhost:7791/login; then
+              echo "The demo is up."
+              exit 0
+            fi
+            if ! kill -0 $pid 2>/dev/null; then break; fi
+            sleep 0.2
+          done
+          echo "::error::The demo did not start or did not answer /login. Its log:" >&2
+          cat "$RUNNER_TEMP/demo.log" >&2
+          exit 1
+
   # What the scripts and the stylesheet do, in a browser, against the demo: go test has none to run them in.
   browser:
     runs-on: ubuntu-latest
