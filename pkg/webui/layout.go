@@ -105,11 +105,11 @@ func (s Split) validateView(v *viewValidator) { validateChildren(v, "Split", s) 
 
 func (c Columns) validateView(v *viewValidator) {
 	if len(c) == 0 {
-		v.add("Columns has no Column", "Declare at least one Column, with the View it shows and, if it is not as wide as the others, a Weight.")
+		v.add(ErrMissing, "Columns has no Column", "Declare at least one Column, with the View it shows and, if it is not as wide as the others, a Weight.")
 	}
 	for i, col := range c {
 		if col.View == nil {
-			v.add(fmt.Sprintf("Columns[%d].View is nil", i), "Set View to "+viewKinds+".")
+			v.add(ErrNil, fmt.Sprintf("Columns[%d].View is nil", i), "Set View to "+viewKinds+".")
 			continue
 		}
 		col.View.validateView(v)
@@ -118,13 +118,13 @@ func (c Columns) validateView(v *viewValidator) {
 
 func (w When[M]) validateView(v *viewValidator) {
 	if w.Load == nil {
-		v.add("a When has no Load", "Set Load to func(ctx) (M, Loaded), reading what the condition is decided from.")
+		v.add(ErrMissing, "a When has no Load", "Set Load to func(ctx) (M, Loaded), reading what the condition is decided from.")
 	}
 	if w.Show == nil || !w.Show.hasLoad() {
-		v.add("When.Show has no Load", "Set Show to a Bool, or an OptionalBool, with a Load that says whether the View is shown of the model.")
+		v.add(ErrMissing, "When.Show has no Load", "Set Show to a Bool, or an OptionalBool, with a Load that says whether the View is shown of the model.")
 	}
 	if w.View == nil {
-		v.add("When.View is nil", "Set View to "+viewKinds+".")
+		v.add(ErrNil, "When.View is nil", "Set View to "+viewKinds+".")
 		return
 	}
 	w.View.validateView(v)
@@ -133,7 +133,7 @@ func (w When[M]) validateView(v *viewValidator) {
 func validateChildren(v *viewValidator, what string, children []View) {
 	for i, c := range children {
 		if c == nil {
-			v.add(fmt.Sprintf("%s[%d] is nil", what, i), "Remove it or declare a view.")
+			v.add(ErrNil, fmt.Sprintf("%s[%d] is nil", what, i), "Remove it or declare a view.")
 			continue
 		}
 		c.validateView(v)
@@ -142,7 +142,7 @@ func validateChildren(v *viewValidator, what string, children []View) {
 
 func (t Tabs) validateView(v *viewValidator) {
 	if len(t) == 0 {
-		v.add("Tabs has no Tab", "Declare at least one Tab.")
+		v.add(ErrMissing, "Tabs has no Tab", "Declare at least one Tab.")
 	}
 	seen := map[string]bool{}
 	// The panels of one Tabs are never on screen together, so each starts from the view IDs that were taken before the Tabs, and may repeat another panel's.
@@ -150,23 +150,23 @@ func (t Tabs) validateView(v *viewValidator) {
 	for i, p := range t {
 		if p.ID != "" {
 			if err := args.ValidID(p.ID); err != nil {
-				v.add(fmt.Sprintf("Tabs[%d]: the ID %q of the tab %q is not valid: %v", i, p.ID, p.Label, err),
+				v.addCause(ErrInvalid, err, fmt.Sprintf("Tabs[%d]: the ID %q of the tab %q is not valid: %v", i, p.ID, p.Label, err),
 					"An ID is lower-case letters, digits and single dashes, such as \"raw-events\".")
 			}
 		}
 		switch {
 		case p.Label == "":
-			v.add(fmt.Sprintf("Tabs[%d] has no Label", i), "Set Label; it is the tab text.")
+			v.add(ErrMissing, fmt.Sprintf("Tabs[%d] has no Label", i), "Set Label; it is the tab text.")
 		case p.key() == "":
-			v.add(fmt.Sprintf("Tabs[%d]: the label %q has no letters or digits to name the tab by", i, p.Label),
+			v.add(ErrInvalid, fmt.Sprintf("Tabs[%d]: the label %q has no letters or digits to name the tab by", i, p.Label),
 				"Set ID on the tab, such as ID: \"logs\", or use a label with a letter or digit in it.")
 		case seen[p.key()]:
-			v.add(fmt.Sprintf("Tabs[%d]: the tab %q has the same name, %q, as another", i, p.Label, p.key()),
+			v.add(ErrDuplicate, fmt.Sprintf("Tabs[%d]: the tab %q has the same name, %q, as another", i, p.Label, p.key()),
 				"Set ID on one of them (or reword a label): a tab is named by its ID, or by its label in lower case.")
 		}
 		seen[p.key()] = true
 		if p.View == nil {
-			v.add(fmt.Sprintf("Tabs[%d] has no View", i), "Set View to "+viewKinds+".")
+			v.add(ErrMissing, fmt.Sprintf("Tabs[%d] has no View", i), "Set View to "+viewKinds+".")
 			continue
 		}
 		v.viewIDs = maps.Clone(before)

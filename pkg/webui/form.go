@@ -61,7 +61,7 @@ func (f Form[M]) validateView(v *viewValidator) {
 	if f.Submit.Run != nil {
 		validateAction(v, "Form.Submit", f.Submit, false)
 	} else if f.Submit.Guard != nil || f.Submit.Label != "" {
-		v.add("Form.Submit has a Guard or Label but no Run", "Set Run, or remove the Submit.")
+		v.add(ErrConflict, "Form.Submit has a Guard or Label but no Run", "Set Run, or remove the Submit.")
 	}
 }
 

@@ -1,7 +1,6 @@
 package webui
 
 import (
-	"errors"
 	"math"
 	"strings"
 	"time"
@@ -63,7 +62,7 @@ func pickedMoment(raw string) (t time.Time, blank bool, err error) {
 	}
 	t, _, ok := readDatetime(raw)
 	if !ok {
-		return time.Time{}, false, errors.New("not a date and time")
+		return time.Time{}, false, errNotDateTime
 	}
 	return t, false, nil
 }

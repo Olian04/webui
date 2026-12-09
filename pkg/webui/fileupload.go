@@ -145,18 +145,18 @@ func (f FileUpload[M]) validateView(v *viewValidator) {
 	validateAccessors(v, f.Fields, accessorSite{where: "FileUpload.Fields", allowGroup: true, uniqueLbl: true})
 	for i, acc := range f.Fields {
 		if _, isFile := acc.(File[M]); isFile {
-			v.add(fmt.Sprintf("FileUpload.Fields[%d] is a File", i), "The file is the panel's own: the fields are what is chosen beside it. A form that takes a file with other fields is a Form.")
+			v.add(ErrMisplaced, fmt.Sprintf("FileUpload.Fields[%d] is a File", i), "The file is the panel's own: the fields are what is chosen beside it. A form that takes a file with other fields is a Form.")
 		}
 	}
 	if f.MaxSize <= 0 {
-		v.add(fmt.Sprintf("FileUpload has MaxSize %d", f.MaxSize), "Set MaxSize to how many bytes the file may have: there is no default for a panel that is made for a large file.")
+		v.add(ErrOutOfRange, fmt.Sprintf("FileUpload has MaxSize %d", f.MaxSize), "Set MaxSize to how many bytes the file may have: there is no default for a panel that is made for a large file.")
 	}
 	for i, k := range f.Accept {
 		switch {
 		case int(k) > int(FileAny):
-			v.add(fmt.Sprintf("FileUpload.Accept[%d] is not a FileKind", i), "Use one of the File… constants.")
+			v.add(ErrInvalid, fmt.Sprintf("FileUpload.Accept[%d] is not a FileKind", i), "Use one of the File… constants.")
 		case !headKind(k):
-			v.add(fmt.Sprintf("FileUpload.Accept[%d] is a kind that is told by all of the file", i),
+			v.add(ErrMisplaced, fmt.Sprintf("FileUpload.Accept[%d] is a kind that is told by all of the file", i),
 				"A FileUpload reads the file once, and only the images, FilePDF and FileAny are told by its first bytes: a JSON, CSV or text file is a File in a Form.")
 		}
 	}

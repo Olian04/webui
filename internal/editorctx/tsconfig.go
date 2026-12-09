@@ -3,6 +3,7 @@ package editorctx
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"sort"
@@ -209,6 +210,9 @@ func keys(m map[string]int) string {
 	return strings.Join(names, ", ")
 }
 
+// errTrailingJSON is a JSON text with more in it after its value.
+var errTrailingJSON = errors.New("there is more after the first value")
+
 // decodeJSON reads one JSON value and nothing after it.
 func decodeJSON(src []byte, v any) error {
 	dec := json.NewDecoder(bytes.NewReader(src))
@@ -216,7 +220,7 @@ func decodeJSON(src []byte, v any) error {
 		return err
 	}
 	if dec.More() {
-		return fmt.Errorf("there is more after the first value")
+		return errTrailingJSON
 	}
 	return nil
 }

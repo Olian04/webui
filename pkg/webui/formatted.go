@@ -222,14 +222,14 @@ func validateTextRules(v *viewValidator, at string, r StringRules) {
 			if pe, ok := errors.AsType[*rules.PatternError](err); ok {
 				fix = pe.Fix
 			}
-			v.add(fmt.Sprintf("%s: %v", at, err), fix)
+			v.addCause(ErrInvalid, err, fmt.Sprintf("%s: %v", at, err), fix)
 		}
 	}
 	if r.MinLen < 0 || r.MaxLen < 0 || (r.MaxLen > 0 && r.MinLen > r.MaxLen) {
-		v.add(at+" has inconsistent length rules", "MinLen and MaxLen must be non-negative with MinLen <= MaxLen.")
+		v.add(ErrConflict, at+" has inconsistent length rules", "MinLen and MaxLen must be non-negative with MinLen <= MaxLen.")
 	}
 	for _, p := range rules.Unsatisfiable(lowerStringRules(r, false)) {
-		v.add(at+": "+p[0], p[1])
+		v.add(ErrInvalid, at+": "+p[0], p[1])
 	}
 }
 
@@ -263,7 +263,7 @@ func (a Phone[M]) validateAccessor(v *viewValidator, at string, site accessorSit
 	validateValue(v, at, site, seen, a.Label, a.Load == nil, "func(M) string")
 	validateTextRules(v, at, a.Rules)
 	if a.DefaultCountry != "" && !phone.Known(a.DefaultCountry) {
-		v.add(fmt.Sprintf("%s has the unknown DefaultCountry %q", at, a.DefaultCountry), "Use the ISO 3166 alpha-2 code of a country, such as \"SE\" or \"US\", or leave it empty.")
+		v.add(ErrInvalid, fmt.Sprintf("%s has the unknown DefaultCountry %q", at, a.DefaultCountry), "Use the ISO 3166 alpha-2 code of a country, such as \"SE\" or \"US\", or leave it empty.")
 	}
 }
 

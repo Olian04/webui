@@ -82,16 +82,16 @@ func (c Calendar[M]) validateView(v *viewValidator) {
 	validateHeadActions(v, "Calendar", c.HeadActions)
 	v.claimViewID("Calendar", c.ID)
 	if c.Load == nil {
-		v.add("a Calendar has no Load", "Set Load to func(ctx, span Span) ([]M, Loaded), returning the items that are in the span.")
+		v.add(ErrMissing, "a Calendar has no Load", "Set Load to func(ctx, span Span) ([]M, Loaded), returning the items that are in the span.")
 	}
 	if c.Date == nil {
-		v.add("a Calendar has no Date", "Set Date to func(M) time.Time, returning when an item is: its day, in UTC, is where it is marked.")
+		v.add(ErrMissing, "a Calendar has no Date", "Set Date to func(M) time.Time, returning when an item is: its day, in UTC, is where it is marked.")
 	}
 	if c.Open != nil {
 		c.Open.validateControl(v, "Calendar.Open", slotClick)
 	}
 	if c.SundayFirst && c.WeekNumbers {
-		v.add("a Calendar has SundayFirst and WeekNumbers", "ISO 8601 week numbers are of weeks that begin on Monday: drop one of the two.")
+		v.add(ErrConflict, "a Calendar has SundayFirst and WeekNumbers", "ISO 8601 week numbers are of weeks that begin on Monday: drop one of the two.")
 	}
 }
 

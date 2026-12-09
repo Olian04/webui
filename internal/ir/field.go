@@ -2,6 +2,7 @@ package ir
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"iter"
 	"regexp"
@@ -332,6 +333,13 @@ func ResolveChoices(ctx context.Context, fields []Field) ([]Field, error) {
 	return out, nil
 }
 
+// The ways the options that a field loads are refused.
+var (
+	errOptionNoValue   = errors.New("it has no Value")
+	errOptionControl   = errors.New("its Value has a control character in it")
+	errOptionDuplicate = errors.New("it is listed twice")
+)
+
 // resolved is the field with its choices read, or nil when it has nothing to read.
 func (f Field) resolved(ctx context.Context) (*Field, error) {
 	if len(f.Group) > 0 {
@@ -354,11 +362,11 @@ func (f Field) resolved(ctx context.Context) (*Field, error) {
 	for i, c := range choices {
 		switch {
 		case c.Value == "":
-			return nil, fmt.Errorf("the options of %q: option %d has no Value", f.Label, i)
+			return nil, fmt.Errorf("the options of %q: option %d: %w", f.Label, i, errOptionNoValue)
 		case strings.Contains(c.Value, ListSep):
-			return nil, fmt.Errorf("the options of %q: option %d, %q, has a control character in its Value", f.Label, i, c.Value)
+			return nil, fmt.Errorf("the options of %q: option %d, %q: %w", f.Label, i, c.Value, errOptionControl)
 		case seen[c.Value]:
-			return nil, fmt.Errorf("the options of %q: %q is listed twice", f.Label, c.Value)
+			return nil, fmt.Errorf("the options of %q: %q: %w", f.Label, c.Value, errOptionDuplicate)
 		}
 		seen[c.Value] = true
 		f.Options = append(f.Options, c.Value)

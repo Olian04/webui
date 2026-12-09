@@ -2,7 +2,6 @@ package runtime
 
 import (
 	"errors"
-	"fmt"
 	"net/url"
 	"slices"
 	"strings"
@@ -35,7 +34,7 @@ func (p *Program) open(pathTemplate string, argv any, from string) (string, erro
 	}
 	path, query, err := page.Encode(argv)
 	if err != nil {
-		return "", fmt.Errorf("%w", err)
+		return "", err
 	}
 	if from = bounded(from); from != "" && hasForm(page.Root) {
 		query[args.FromKey] = from

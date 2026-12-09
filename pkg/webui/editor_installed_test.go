@@ -3,6 +3,7 @@ package webui
 import (
 	"bytes"
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -28,6 +29,8 @@ func TestAnEditorOrADiffWithoutTheCodeEditorIsACompileError(t *testing.T) {
 	} {
 		_, err := App{Pages: Pages{Page[NoArgs]{Path: "/e", View: body}}}.Compile("/admin")
 		assert.Error(t, err)
+		assert.True(t, errors.Is(err, ErrUnavailable))
+		assert.True(t, errors.Is(err, ErrEditorNotInstalled))
 		assert.Contains(t, err.Error(), name+" is drawn with the code editor, which this program does not carry")
 		assert.True(t, strings.Contains(err.Error(), `import _ "github.com/Olian04/webui/pkg/codeeditor"`))
 	}

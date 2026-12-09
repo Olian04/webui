@@ -54,6 +54,9 @@ func EditorInstalled() bool {
 	return editor != nil
 }
 
+// ErrEditorNotInstalled is the editor asked for by a program that did not import it.
+var ErrEditorNotInstalled = errors.New("the editor is not installed: import _ \"github.com/Olian04/webui/pkg/codeeditor\"")
+
 // MonacoFiles reads the manifest of the editor the build produced, or fails when the program did not import the editor.
 func MonacoFiles() (Monaco, error) {
 	var m Monaco
@@ -61,7 +64,7 @@ func MonacoFiles() (Monaco, error) {
 	files := editor
 	editorMu.RUnlock()
 	if files == nil {
-		return m, errors.New("the editor is not installed: import _ \"github.com/Olian04/webui/pkg/codeeditor\"")
+		return m, ErrEditorNotInstalled
 	}
 	b, err := fs.ReadFile(files, "manifest.json")
 	if err != nil {

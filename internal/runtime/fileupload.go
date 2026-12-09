@@ -48,9 +48,9 @@ func (p *Program) fileUpload(ctx context.Context, req *Request, page *ir.Page, n
 	return p.render.FileUpload(view)
 }
 
-// errFileTooLarge is what a Read of a file that is larger than the panel takes fails with. The library answers "Must be at most …" in its place,
+// ErrFileTooLarge is what a Read of a file that is larger than the panel takes fails with. The library answers "Must be at most …" in its place,
 // whatever the action made of it.
-var errFileTooLarge = errors.New("webui: the file is larger than the panel takes")
+var ErrFileTooLarge = errors.New("webui: the file is larger than the panel takes")
 
 // capped is the file as the action reads it: all of it from its first byte, and no more than max, past which a Read fails.
 type capped struct {
@@ -61,7 +61,7 @@ type capped struct {
 
 func (c *capped) Read(b []byte) (int, error) {
 	if c.exceeded {
-		return 0, errFileTooLarge
+		return 0, ErrFileTooLarge
 	}
 	if int64(len(b)) > c.left+1 {
 		b = b[:c.left+1] // one more than it may have, to know that there is more
@@ -69,7 +69,7 @@ func (c *capped) Read(b []byte) (int, error) {
 	n, err := c.r.Read(b)
 	if int64(n) > c.left {
 		n, c.left, c.exceeded = int(c.left), 0, true
-		return n, errFileTooLarge
+		return n, ErrFileTooLarge
 	}
 	c.left -= int64(n)
 	return n, err //nolint:wrapcheck // the body's own error, which the action sees as it is

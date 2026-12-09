@@ -63,7 +63,7 @@ func lowerBrand(b Brand) (ir.Brand, error) {
 	if b.Logo != nil {
 		var buf bytes.Buffer
 		if err := png.Encode(&buf, b.Logo); err != nil {
-			return out, fmt.Errorf("webui: Brand.Logo does not encode as PNG: %w", err)
+			return out, fmt.Errorf("webui: Brand.Logo: %w: %w", ErrLogoEncode, err)
 		}
 		out.Logo, out.Mime = buf.Bytes(), "image/png"
 	}
@@ -75,7 +75,7 @@ func lowerBrand(b Brand) (ir.Brand, error) {
 		for _, size := range []int{32, 180} { // the tab icon, and the one a phone puts on its home screen
 			data, err := favicon.PNG(b.Logo, size)
 			if err != nil {
-				return out, fmt.Errorf("webui: Brand.Logo does not scale to a %d px favicon: %w", size, err)
+				return out, fmt.Errorf("webui: Brand.Logo: %w to %d px: %w", ErrLogoScale, size, err)
 			}
 			out.Favicons = append(out.Favicons, ir.Favicon{Size: size, PNG: data})
 		}

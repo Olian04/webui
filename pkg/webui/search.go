@@ -3,7 +3,6 @@ package webui
 import (
 	"cmp"
 	"context"
-	"errors"
 	"slices"
 
 	"github.com/Olian04/webui/internal/convert"
@@ -44,7 +43,7 @@ func SearchRows[M, A any](rows func(ctx context.Context) ([]M, Loaded), hit func
 	cols := lowerAccessors(fields, "s")
 	return func(ctx context.Context, query string, limit int) ([]Hit[A], error) {
 		if rows == nil || hit == nil || len(fields) == 0 {
-			return nil, errors.New("webui: SearchRows needs rows, a hit and at least one field")
+			return nil, ErrSearchIncomplete
 		}
 		all, loaded := rows(ctx)
 		if loaded.err != nil {

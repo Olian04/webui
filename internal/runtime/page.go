@@ -298,7 +298,7 @@ func (p *Program) body(ctx context.Context, req *Request, page *ir.Page, n ir.No
 		}
 		return p.headed(ctx, req, page, n, refreshing(ctx, func(ctx context.Context) templ.Component { return p.form(ctx, req, page, n, sub) })), nil
 	default:
-		return nil, errors.New("runtime: node kind not served")
+		return nil, errNodeNotServed
 	}
 }
 
@@ -452,3 +452,6 @@ func (p *Program) crumbLabels(ctx context.Context, page *ir.Page, req *Request, 
 		return label
 	}
 }
+
+// errNodeNotServed is a node of a kind that a page has no way to serve on its own.
+var errNodeNotServed = errors.New("runtime: node kind not served")

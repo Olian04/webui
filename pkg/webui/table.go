@@ -124,7 +124,7 @@ func (t Table[M]) validateView(v *viewValidator) {
 	validateHeadActions(v, "Table", t.HeadActions)
 	v.claimViewID("Table", t.ID)
 	if t.Loader == nil {
-		v.add("a Table has no Loader", "Set Loader to a RowsLoader, which lists every row and lets the library filter, sort and page; a PagedLoader, which does that itself; or a FeedLoader, for a source paged by a cursor.")
+		v.add(ErrMissing, "a Table has no Loader", "Set Loader to a RowsLoader, which lists every row and lets the library filter, sort and page; a PagedLoader, which does that itself; or a FeedLoader, for a source paged by a cursor.")
 	} else {
 		t.Loader.validateLoader(v, "Table.Loader")
 		if sortBy, filterBy, declared := t.Loader.handles(); declared {
@@ -144,7 +144,7 @@ func (t Table[M]) validateView(v *viewValidator) {
 		}
 		if k := c.meta().ID; k != "" {
 			if err := args.ValidID(k); err != nil {
-				v.add(fmt.Sprintf("Table.Columns: the ID %q of the column %q is not valid: %v", k, label, err),
+				v.addCause(ErrInvalid, err, fmt.Sprintf("Table.Columns: the ID %q of the column %q is not valid: %v", k, label, err),
 					"An ID is lower-case letters, digits and single dashes, such as \"last-seen\".")
 				continue
 			}
@@ -152,31 +152,31 @@ func (t Table[M]) validateView(v *viewValidator) {
 		name := keyOf(c)
 		switch other, taken := names[name]; {
 		case name == "":
-			v.add(fmt.Sprintf("Table.Columns: the label %q has no letters or digits to name the column by", label),
+			v.add(ErrInvalid, fmt.Sprintf("Table.Columns: the label %q has no letters or digits to name the column by", label),
 				"Set ID on the column, such as ID: \"size\", or use a label with a letter or digit in it.")
 		case taken:
-			v.add(fmt.Sprintf("Table.Columns: the columns %q and %q have the same name, %q", other, label, name),
+			v.add(ErrDuplicate, fmt.Sprintf("Table.Columns: the columns %q and %q have the same name, %q", other, label, name),
 				"Set ID on one of them (or reword a label): a column is named by its ID, or by its label in lower case.")
 		default:
 			names[name] = label
 		}
 	}
 	if t.PageSize < 0 {
-		v.add("Table.PageSize is negative", "Use a number of rows, or leave it zero for the default of 25.")
+		v.add(ErrOutOfRange, "Table.PageSize is negative", "Use a number of rows, or leave it zero for the default of 25.")
 	}
 
 	posts := len(t.BulkActions) > 0 || (t.RowClick != nil && t.RowClick.posts())
 	for i, a := range t.Actions {
 		at := fmt.Sprintf("Table.Actions[%d]", i)
 		if a == nil {
-			v.add(at+" is nil", "Remove it or declare a control.")
+			v.add(ErrNil, at+" is nil", "Remove it or declare a control.")
 			continue
 		}
 		posts = posts || a.posts()
 		a.validateControl(v, at, slotButton)
 	}
 	if posts && t.Key == nil {
-		v.add("a Table declares actions but no Key", "Set Key to return a stable identity for a row, such as its ID.")
+		v.add(ErrConflict, "a Table declares actions but no Key", "Set Key to return a stable identity for a row, such as its ID.")
 	}
 	for i, a := range t.BulkActions {
 		validateAction(v, fmt.Sprintf("Table.BulkActions[%d]", i), a, true)
@@ -201,18 +201,18 @@ func validateHandled[M any](v *viewValidator, at string, listed, columns []Acces
 	for i, a := range listed {
 		here := fmt.Sprintf("%s[%d]", at, i)
 		if a == nil {
-			v.add(here+" is nil", "Remove it, or list a column of the table.")
+			v.add(ErrNil, here+" is nil", "Remove it, or list a column of the table.")
 			continue
 		}
 		key := keyOf(a)
 		col, ok := byKey[key]
 		switch {
 		case a.label() == "" || !ok:
-			v.add(fmt.Sprintf("%s, %q, is not a column of the table", here, a.label()), "List the accessors that the table's Columns are made of; a loader can only handle a column that is shown.")
+			v.add(ErrUnknown, fmt.Sprintf("%s, %q, is not a column of the table", here, a.label()), "List the accessors that the table's Columns are made of; a loader can only handle a column that is shown.")
 		case seen[key]:
-			v.add(fmt.Sprintf("%s, %q, is listed twice", here, a.label()), "Remove one: a column is handled once.")
+			v.add(ErrDuplicate, fmt.Sprintf("%s, %q, is listed twice", here, a.label()), "Remove one: a column is handled once.")
 		case leftOut(col.meta()):
-			v.add(fmt.Sprintf("%s, %q, is a column that says %s", here, a.label(), flag), "Remove it from the list, or remove "+flag+" from the column: a column cannot be both left out and handled.")
+			v.add(ErrConflict, fmt.Sprintf("%s, %q, is a column that says %s", here, a.label(), flag), "Remove it from the list, or remove "+flag+" from the column: a column cannot be both left out and handled.")
 		}
 		seen[key] = true
 	}

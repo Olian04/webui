@@ -1,7 +1,6 @@
 package args
 
 import (
-	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -24,7 +23,7 @@ func (a *ArgParser) Parse(r *http.Request) (map[string]string, error) {
 	for _, key := range a.PathKeys {
 		value := r.PathValue(key)
 		if value == "" {
-			return nil, fmt.Errorf("path value is required: %q", key)
+			return nil, failure(ErrPathRequired, "path value is required: %q", key)
 		}
 		args[key] = value
 	}

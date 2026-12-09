@@ -73,10 +73,10 @@ func Disabled(message string) error { return &ir.Disabled{Message: message} }
 // Form's Submit and a row's click, which have a default or no button.
 func validateAction[S any](v *viewValidator, at string, a Action[S], needLabel bool) {
 	if a.Run == nil {
-		v.add(at+" has no Run", "Set Run, or remove the action.")
+		v.add(ErrMissing, at+" has no Run", "Set Run, or remove the action.")
 	}
 	if needLabel && a.Label == "" {
-		v.add(at+" has no Label", "Set Label; it is the button text.")
+		v.add(ErrMissing, at+" has no Label", "Set Label; it is the button text.")
 	}
 }
 
@@ -128,7 +128,7 @@ func (a Action[M]) validateControl(v *viewValidator, at string, slot controlSlot
 	case slotClick:
 		validateAction(v, at, a, false)
 		if a.Confirm != "" {
-			v.add(at+" has a Confirm, but a click on a row, an item or a day has no button to ask from",
+			v.add(ErrConflict, at+" has a Confirm, but a click on a row, an item or a day has no button to ask from",
 				"Remove Confirm, or make the action one of Table.Actions, which has a button for each row.")
 		}
 	case slotButton:

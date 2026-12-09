@@ -318,6 +318,10 @@ A change made for speed quotes `cmd/demo/bench_test.go` before and after (`go te
 
 Concurrency channels coordinate mutex serializes · not parallelism · small interface sharp · zero value useful · `any` untyped tame it · gofmt settles bikeshed · tiny copy beats dep hairball syscall/cgo build tags isolate · cgo not Go · `unsafe` no contract · clarity beats wit · reflection stay cold path · errors values inspect wrap once · architecture name docs users · panic stays in `main` / hard startup.
 
+## Errors
+
+An error in the library is a **named package-level value or type, or wraps one with `%w`**: `var ErrX = errors.New(...)`, never an `errors.New` or a `fmt.Errorf` with no `%w` in a function body. A `panic` carries an error value, not a string. No decision is made on what an error says (`strings.Contains(err.Error(), ...)`, `err.Error() ==`): name it and use `errors.Is`. `ErrX` where a program can receive it (exported from `pkg/webui`, an internal one re-exported as the same value), `errX` where nothing outside can. A problem that `Compile` reports has a kind (`pkg/webui/errors.go`), which `viewValidator.add` requires, and a cause where another error explains it (`addCause`). Visitor-facing words are interface text, not errors. `test/errors_test.go` reads the source and fails on a break of this.
+
 ## Uber style distill ([guide](https://github.com/uber-go/guide/blob/master/style.md), caveman compress)
 
 Rare `*Iface` · `var _ I = (*T)(nil)` at export boundary · defer unlock pairs · chan buffer zero or one usually · slice/map copy exported API boundaries · typed errors `%w` chain handle once · assert comma-ok · goroutine bounded ctx/waitgroup · no zombie `init()` · globals inject not mutate · exits from `main` only · strconv hot paths · structs field-named literals · table tests sub `t.Run`.

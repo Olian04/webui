@@ -70,11 +70,11 @@ func (m Markdown[M]) validateView(v *viewValidator) {
 	needLoad(v, "a Markdown", m.Load != nil)
 	validateAccessors(v, []Accessor[M]{m.Content}, accessorSite{where: "Markdown.Content", uniqueLbl: true})
 	if m.Content.Store != nil {
-		v.add("a Markdown has a Store", "A Markdown only reads: remove Store, or use an Editor to change the text.")
+		v.add(ErrConflict, "a Markdown has a Store", "A Markdown only reads: remove Store, or use an Editor to change the text.")
 	}
 	for i, o := range m.TrustedOrigins {
 		if _, err := markdown.Origin(o); err != nil {
-			v.add(fmt.Sprintf("Markdown.TrustedOrigins[%d], %q, is not an origin: %v", i, o, err),
+			v.addCause(ErrInvalid, err, fmt.Sprintf("Markdown.TrustedOrigins[%d], %q, is not an origin: %v", i, o, err),
 				`Write it as "https://example.com", or "https://cdn.example.com:8443" for a port that is not 443.`)
 		}
 	}
