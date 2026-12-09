@@ -149,8 +149,8 @@ func (t Tabs) validateView(v *viewValidator) {
 	before, all := maps.Clone(v.viewIDs), map[string]bool{}
 	for i, p := range t {
 		if p.ID != "" {
-			if why := args.ValidID(p.ID); why != "" {
-				v.add(fmt.Sprintf("Tabs[%d]: the ID %q of the tab %q %s", i, p.ID, p.Label, why),
+			if err := args.ValidID(p.ID); err != nil {
+				v.add(fmt.Sprintf("Tabs[%d]: the ID %q of the tab %q is not valid: %v", i, p.ID, p.Label, err),
 					"An ID is lower-case letters, digits and single dashes, such as \"raw-events\".")
 			}
 		}

@@ -1,6 +1,7 @@
 package args
 
 import (
+	"errors"
 	"reflect"
 	"testing"
 
@@ -226,15 +227,19 @@ func TestAnIDIsWhatASlugLeavesAsItIs(t *testing.T) {
 	t.Parallel()
 
 	for _, ok := range []string{"a", "last-seen", "a1", "2026", "x-1-y", "größe"} {
-		assert.Equal(t, ValidID(ok), "")
+		assert.True(t, ValidID(ok) == nil)
 	}
-	for _, bad := range []string{"", "-", "-a", "a-", "a--b", "A", "a b", "a.b", "a_b", "---", "Größe"} {
-		assert.True(t, ValidID(bad) != "")
+	// Each way an ID can be unfit is its own error, so that what is said of it is what is wrong.
+	for id, want := range map[string]error{
+		"": ErrIDEmpty, "a.b": ErrIDViewSep, ".": ErrIDViewSep, "A": ErrIDUpperCase, "Größe": ErrIDUpperCase, "a b": ErrIDBadCharacter, "a_b": ErrIDBadCharacter,
+		"-": ErrIDDashAtEdge, "-a": ErrIDDashAtEdge, "a-": ErrIDDashAtEdge, "---": ErrIDDashAtEdge, "a--b": ErrIDDoubleDash,
+	} {
+		assert.True(t, errors.Is(ValidID(id), want))
 	}
 	// Whatever a label is made into by Slug is an ID, so an ID can always be the name that a label would have been.
 	for _, label := range []string{"Last seen", "Mean rate / s", "  A  b  ", "Ünïcode 9"} {
 		if s := Slug(label); s != "" {
-			assert.Equal(t, ValidID(s), "")
+			assert.True(t, ValidID(s) == nil)
 		}
 	}
 }

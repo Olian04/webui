@@ -106,8 +106,10 @@ func TestWhatAnIDMustBeAndWhatItMustNotShare(t *testing.T) {
 	}
 
 	// An ID is the alphabet that the address spells in.
-	for _, bad := range []string{"Last Seen", "last_seen", "a.b", "-a", "a-", "a--b", "---", "Größe"} {
-		refuses(t, editorErrors(t, table(col("Seen", bad))), "Table.Columns", "ID", `"`+bad+`"`)
+	for bad, said := range map[string]string{
+		"Last Seen": "upper-case", "last_seen": "not a letter", "a.b": `"."`, "-a": "dash", "a-": "dash", "a--b": "two dashes", "---": "dash", "Größe": "upper-case",
+	} {
+		refuses(t, editorErrors(t, table(col("Seen", bad))), "Table.Columns", "ID", `"`+bad+`"`, "is not valid", said)
 	}
 	assert.NoError(t, compileOf(table(col("Seen", "last-seen-2"), col("Other", "x1"))))
 

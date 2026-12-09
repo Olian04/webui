@@ -143,8 +143,8 @@ func (t Table[M]) validateView(v *viewValidator) {
 			continue // Compile said so already, or it is a Group
 		}
 		if k := c.meta().ID; k != "" {
-			if why := args.ValidID(k); why != "" {
-				v.add(fmt.Sprintf("Table.Columns: the ID %q of the column %q %s", k, label, why),
+			if err := args.ValidID(k); err != nil {
+				v.add(fmt.Sprintf("Table.Columns: the ID %q of the column %q is not valid: %v", k, label, err),
 					"An ID is lower-case letters, digits and single dashes, such as \"last-seen\".")
 				continue
 			}

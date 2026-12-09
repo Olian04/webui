@@ -99,8 +99,8 @@ func (v *viewValidator) claimViewID(what, id string) {
 	if id == "" {
 		return
 	}
-	if why := args.ValidID(id); why != "" {
-		v.add(fmt.Sprintf("%s.ID %q %s", what, id, why), "An ID is lower-case letters, digits and single dashes, such as \"open-alerts\".")
+	if err := args.ValidID(id); err != nil {
+		v.add(fmt.Sprintf("%s.ID %q is not valid: %v", what, id, err), "An ID is lower-case letters, digits and single dashes, such as \"open-alerts\".")
 		return
 	}
 	if v.viewIDs[id] {
