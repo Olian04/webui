@@ -26,7 +26,7 @@ func Open[A any](ctx context.Context, page PageRef[A], args A) Target {
 	path := page.pagePath()
 	req := runtime.From(ctx)
 	if req == nil {
-		return Target{err: fmt.Errorf("webui: Open %q: no compiled app in this context", path)}
+		return Target{err: fmt.Errorf("webui: Open %q: %w", path, ErrNoApp)}
 	}
 	url, err := req.Open(path, args)
 	if err != nil {
@@ -44,11 +44,11 @@ func Open[A any](ctx context.Context, page PageRef[A], args A) Target {
 func ArgsOf[A any](ctx context.Context) A {
 	req := runtime.From(ctx)
 	if req == nil {
-		panic("webui: ArgsOf: no compiled app in this context")
+		panic(fmt.Errorf("webui: ArgsOf: %w", ErrNoApp))
 	}
 	a, ok := req.Args.(A)
 	if !ok {
-		panic(fmt.Sprintf("webui: ArgsOf: the current page's arguments are %T, not %T", req.Args, a))
+		panic(fmt.Errorf("webui: ArgsOf: the current page's arguments are %T, not %T: %w", req.Args, a, ErrArgsType))
 	}
 	return a
 }

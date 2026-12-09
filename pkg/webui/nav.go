@@ -97,13 +97,13 @@ type navCheck struct {
 	icons   map[string]iconSeen // the icons of both lists by ID: the app serves one file of them, so an ID is one drawing
 }
 
-func (c *navCheck) bad(at, detail, fix string) {
-	c.errs = append(c.errs, CompileError{Detail: at + " " + detail, Fix: fix})
+func (c *navCheck) bad(kind error, at, detail, fix string) {
+	c.errs = append(c.errs, CompileError{Detail: at + " " + detail, Fix: fix, Kind: kind})
 }
 
 func (c *navCheck) label(at, label string) {
 	if label == "" {
-		c.bad(at, "has no Label", "Set Label; it is the entry's text.")
+		c.bad(ErrMissing, at, "has no Label", "Set Label; it is the entry's text.")
 	}
 }
 
@@ -114,15 +114,15 @@ func (c *navCheck) icon(at string, i Icon) {
 	}
 	sym, ok := symbolOf(i)
 	if !ok {
-		c.bad(at, "has an Icon whose Symbol panicked", "An Icon's Symbol gives its drawing, and nothing else: it must not fail.")
+		c.bad(ErrInvalid, at, "has an Icon whose Symbol panicked", "An Icon's Symbol gives its drawing, and nothing else: it must not fail.")
 		return
 	}
 	if detail := checkSymbol(sym); detail != "" {
-		c.bad(at, "Icon "+detail, "Give the Symbol an ID such as \"fa-house\", a ViewBox of a size above zero, and a Path of SVG path data; or use an icon of a set, such as fontawesome.House.")
+		c.bad(ErrInvalid, at, "Icon "+detail, "Give the Symbol an ID such as \"fa-house\", a ViewBox of a size above zero, and a Path of SVG path data; or use an icon of a set, such as fontawesome.House.")
 		return
 	}
 	if first, dup := c.icons[sym.ID]; dup && first.sym != sym {
-		c.bad(at, fmt.Sprintf("has an Icon with the ID %q, which %s has for a different drawing", sym.ID, first.at), "Give each drawing an ID of its own: two icons share one only if they are the same.")
+		c.bad(ErrDuplicate, at, fmt.Sprintf("has an Icon with the ID %q, which %s has for a different drawing", sym.ID, first.at), "Give each drawing an ID of its own: two icons share one only if they are the same.")
 		return
 	}
 	c.icons[sym.ID] = iconSeen{sym: sym, at: at}
@@ -147,12 +147,12 @@ type iconSeen struct {
 func (c *navCheck) page(at, path string, nilRef bool) {
 	switch {
 	case nilRef:
-		c.bad(at, "has no Page", "Set Page to the page it opens, or to its PageID.")
+		c.bad(ErrMissing, at, "has no Page", "Set Page to the page it opens, or to its PageID.")
 	case !c.mounted[path]:
-		c.bad(at, fmt.Sprintf("opens the page %q, which is not in App.Pages", path), "Add the page to App.Pages, or open a page that is there.")
+		c.bad(ErrUnknown, at, fmt.Sprintf("opens the page %q, which is not in App.Pages", path), "Add the page to App.Pages, or open a page that is there.")
 	default:
 		if first, ok := c.seen[path]; ok {
-			c.bad(at, fmt.Sprintf("opens the page %q, which %s already opens", path, first), "List a page once: its highlight and its Guard are the page's, and are one.")
+			c.bad(ErrDuplicate, at, fmt.Sprintf("opens the page %q, which %s already opens", path, first), "List a page once: its highlight and its Guard are the page's, and are one.")
 		} else {
 			c.seen[path] = at
 		}
@@ -168,7 +168,7 @@ func (n NavPage) validateNav(c *navCheck, at string) {
 	}
 	c.page(at, path, n.Page == nil)
 	if path != "" && len(args.Placeholders(path)) > 0 {
-		c.bad(at, fmt.Sprintf("opens the page %q, whose path has arguments and so has no single address", path),
+		c.bad(ErrConflict, at, fmt.Sprintf("opens the page %q, whose path has arguments and so has no single address", path),
 			"Use a NavPages to list an entry for each address of the page, or open a page whose path has none.")
 	}
 }
@@ -176,13 +176,13 @@ func (n NavPage) validateNav(c *navCheck, at string) {
 func (n NavPages[A]) validateNav(c *navCheck, at string) {
 	c.icon(at, n.Icon)
 	if c.menu {
-		c.bad(at, "is a NavPages, which lists an entry for each of several addresses and so belongs in App.Navigation", "Move it to App.Navigation, or list one address with a NavPage or a NavURL.")
+		c.bad(ErrMisplaced, at, "is a NavPages, which lists an entry for each of several addresses and so belongs in App.Navigation", "Move it to App.Navigation, or list one address with a NavPage or a NavURL.")
 	}
 	if n.Load == nil {
-		c.bad(at, "has no Load", "Set Load to func(ctx) ([]A, webui.Loaded): the arguments of the page that it lists.")
+		c.bad(ErrMissing, at, "has no Load", "Set Load to func(ctx) ([]A, webui.Loaded): the arguments of the page that it lists.")
 	}
 	if n.Label == nil {
-		c.bad(at, "has no Label", "Set Label to func(A) string: what the entry for each address says.")
+		c.bad(ErrMissing, at, "has no Label", "Set Label to func(A) string: what the entry for each address says.")
 	}
 	path := ""
 	if n.Page != nil {
@@ -195,7 +195,7 @@ func (n NavURL) validateNav(c *navCheck, at string) {
 	c.label(at, n.Label)
 	c.icon(at, n.Icon)
 	if !validURL(n.URL) {
-		c.bad(at, fmt.Sprintf("has the URL %q, which is not a path on this site, or an http, https or mailto address", n.URL),
+		c.bad(ErrInvalid, at, fmt.Sprintf("has the URL %q, which is not a path on this site, or an http, https or mailto address", n.URL),
 			"Use a path such as \"/logout\", or an address such as \"https://example.com/help\".")
 	}
 }
@@ -204,17 +204,17 @@ func (n NavGroup) validateNav(c *navCheck, at string) {
 	c.label(at, n.Label)
 	c.icon(at, n.Icon)
 	if c.inGroup {
-		c.bad(at, "is a group inside a group", "A group holds entries, not other groups: list them side by side.")
+		c.bad(ErrMisplaced, at, "is a group inside a group", "A group holds entries, not other groups: list them side by side.")
 		return
 	}
 	if len(n.Items) == 0 {
-		c.bad(at, "has no Items", "Put the entries under the group in Items, or remove it.")
+		c.bad(ErrMissing, at, "has no Items", "Put the entries under the group in Items, or remove it.")
 	}
 	c.inGroup = true
 	for i, it := range n.Items {
 		itemAt := fmt.Sprintf("%s.Items[%d]", at, i)
 		if it == nil {
-			c.bad(itemAt, "is nil", "Remove it, or give the entry.")
+			c.bad(ErrNil, itemAt, "is nil", "Remove it, or give the entry.")
 			continue
 		}
 		it.validateNav(c, itemAt)
@@ -239,7 +239,7 @@ func (a App) validateNavigation() []CompileError {
 		for i, it := range list.items {
 			at := fmt.Sprintf("%s[%d]", list.name, i)
 			if it == nil {
-				c.bad(at, "is nil", "Remove it, or give the entry.")
+				c.bad(ErrNil, at, "is nil", "Remove it, or give the entry.")
 				continue
 			}
 			it.validateNav(c, at)

@@ -55,11 +55,11 @@ func validateSecret[M any](v *viewValidator, at string, a Secret[M], where strin
 	validateTextRules(v, at, a.Rules)
 	switch {
 	case a.Store == nil:
-		v.add(at+" has no Store", "A secret is a value to be typed and stored, never read back: set Store to func(*M, string).")
+		v.add(ErrMissing, at+" has no Store", "A secret is a value to be typed and stored, never read back: set Store to func(*M, string).")
 	case where == "Table.Columns":
-		v.add(at+" is a Secret in a table", "A secret is never shown, and a column would be empty: put it in a form.")
+		v.add(ErrMisplaced, at+" is a Secret in a table", "A secret is never shown, and a column would be empty: put it in a form.")
 	case where == "Toolbar":
-		v.add(at+" is a Secret in a toolbar", "A toolbar shows values and takes no input, and a secret is never shown: put it in a Form.")
+		v.add(ErrMisplaced, at+" is a Secret in a toolbar", "A toolbar shows values and takes no input, and a secret is never shown: put it in a Form.")
 	}
 }
 

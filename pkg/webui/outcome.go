@@ -181,7 +181,7 @@ func lowerOutcome[M any](o Outcome) (ir.Outcome, error) {
 		says = append(says, "Stay")
 	}
 	if len(says) > 1 {
-		return ir.Outcome{}, fmt.Errorf("webui: an Outcome cannot say both %s and %s about where to go: use one", says[0], says[1])
+		return ir.Outcome{}, fmt.Errorf("webui: an Outcome cannot say both %s and %s about where to go: use one: %w", says[0], says[1], ErrOutcomeWhere)
 	}
 	if o.redirect.err != nil {
 		return ir.Outcome{}, fmt.Errorf("webui: Outcome.Then: %w", o.redirect.err)
@@ -200,7 +200,7 @@ func lowerOutcome[M any](o Outcome) (ir.Outcome, error) {
 			out.Fields = append(out.Fields, ir.FieldError{Label: labelOf[M](fe.Field), Message: fe.Message})
 		}
 	default:
-		return ir.Outcome{}, fmt.Errorf("webui: Reject is about %T, not the action's model", o.fields)
+		return ir.Outcome{}, fmt.Errorf("webui: Reject is about %T, not the action's model: %w", o.fields, ErrRejectModel)
 	}
 	return out, nil
 }

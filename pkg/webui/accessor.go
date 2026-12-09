@@ -601,7 +601,7 @@ func validateAccessors[M any](v *viewValidator, accs []Accessor[M], site accesso
 // checkAccessor is validateAccessor of an accessor that may be nil, which is the one thing that the accessor itself cannot say.
 func checkAccessor[M any](v *viewValidator, acc Accessor[M], at string, site accessorSite, seen map[string]bool) {
 	if acc == nil {
-		v.add(at+" is nil", "Remove it or declare an accessor.")
+		v.add(ErrNil, at+" is nil", "Remove it or declare an accessor.")
 		return
 	}
 	acc.validateAccessor(v, at, site, seen)
@@ -611,34 +611,34 @@ func checkAccessor[M any](v *viewValidator, acc Accessor[M], at string, site acc
 func validateValue(v *viewValidator, at string, site accessorSite, seen map[string]bool, label string, noLoad bool, sig string) {
 	switch {
 	case label == "":
-		v.add(at+" has no Label", "Give the accessor a Label; it is the column header and the input label.")
+		v.add(ErrMissing, at+" has no Label", "Give the accessor a Label; it is the column header and the input label.")
 	case site.uniqueLbl && seen[label]:
-		v.add(fmt.Sprintf("%s: label %q is used twice", site.where, label),
+		v.add(ErrDuplicate, fmt.Sprintf("%s: label %q is used twice", site.where, label),
 			"Rename one; a FieldError resolves its accessor by Label, so duplicates are ambiguous.")
 	default:
 		seen[label] = true
 	}
 	if noLoad {
-		v.add(at+" has no Load", "Set Load to "+sig+".")
+		v.add(ErrMissing, at+" has no Load", "Set Load to "+sig+".")
 	}
 }
 
 // validateSlider checks a slider's range and step.
 func validateSlider(v *viewValidator, at string, lo, hi, step float64) {
 	if !(hi > lo) {
-		v.add(at+" has no range", "Set Max greater than Min; the slider is drawn between them.")
+		v.add(ErrMissing, at+" has no range", "Set Max greater than Min; the slider is drawn between them.")
 	}
 	switch {
 	case step < 0 || math.IsNaN(step) || math.IsInf(step, 0):
-		v.add(at+" has a StepSize that is not a positive number", "Use 0 for a step that is chosen from the range, or the distance between the values: 1 for whole numbers, 0.1 for tenths.")
+		v.add(ErrOutOfRange, at+" has a StepSize that is not a positive number", "Use 0 for a step that is chosen from the range, or the distance between the values: 1 for whole numbers, 0.1 for tenths.")
 	case hi > lo && step > hi-lo:
-		v.add(at+" has a StepSize larger than its range", "The slider could hold only Min. Use a step that fits the range, or 0.")
+		v.add(ErrOutOfRange, at+" has a StepSize larger than its range", "The slider could hold only Min. Use a step that fits the range, or 0.")
 	}
 }
 
 func validatePrecision(v *viewValidator, at string, precision int) {
 	if precision < 0 {
-		v.add(at+" has a negative Precision", "Use 0 for the shortest exact form, or a number of decimals.")
+		v.add(ErrOutOfRange, at+" has a negative Precision", "Use 0 for the shortest exact form, or a number of decimals.")
 	}
 }
 
@@ -649,28 +649,28 @@ func validateSelect[M any](v *viewValidator, at string, a Select[M]) {
 	for i, o := range a.Options {
 		switch {
 		case o.Value == "":
-			v.add(fmt.Sprintf("%s.Options[%d] has no Value", at, i), "Set Value to what is stored for this option.")
+			v.add(ErrMissing, fmt.Sprintf("%s.Options[%d] has no Value", at, i), "Set Value to what is stored for this option.")
 		case strings.Contains(o.Value, ir.ListSep):
-			v.add(fmt.Sprintf("%s.Options[%d] has a control character in its Value", at, i), "A value is a word: remove the character.")
+			v.add(ErrInvalid, fmt.Sprintf("%s.Options[%d] has a control character in its Value", at, i), "A value is a word: remove the character.")
 		case seen[o.Value]:
-			v.add(fmt.Sprintf("%s.Options[%d], %q, is listed twice", at, i, o.Value), "Remove one: a value is one option.")
+			v.add(ErrDuplicate, fmt.Sprintf("%s.Options[%d], %q, is listed twice", at, i, o.Value), "Remove one: a value is one option.")
 		}
 		seen[o.Value] = true
 	}
 	if a.Options != nil && a.LoadOptions != nil {
-		v.add(at+" has both Options and LoadOptions", "Set one: Options lists the values here, and LoadOptions reads them when a request is answered.")
+		v.add(ErrConflict, at+" has both Options and LoadOptions", "Set one: Options lists the values here, and LoadOptions reads them when a request is answered.")
 	}
 	if a.Store != nil && len(a.Options) == 0 && a.LoadOptions == nil {
-		v.add(at+" has a Store but no Options", "A select that is edited chooses from Options, or from LoadOptions: list them, or remove Store to make it read-only.")
+		v.add(ErrConflict, at+" has a Store but no Options", "A select that is edited chooses from Options, or from LoadOptions: list them, or remove Store to make it read-only.")
 	}
 	if a.Required && a.Store == nil {
-		v.add(at+" is Required but has no Store", "Required is about a submission, and a read-only select has none: remove it, or add a Store.")
+		v.add(ErrConflict, at+" is Required but has no Store", "Required is about a submission, and a read-only select has none: remove it, or add a Store.")
 	}
 }
 
 func validateBounds[T int | float64](v *viewValidator, at string, lo, hi *T) {
 	if lo != nil && hi != nil && *lo > *hi {
-		v.add(at+" has Min greater than Max", "Swap them, or drop one.")
+		v.add(ErrOutOfRange, at+" has Min greater than Max", "Swap them, or drop one.")
 	}
 }
 
@@ -682,11 +682,11 @@ func (a String[M]) validateAccessor(v *viewValidator, at string, site accessorSi
 	if a.Multiline {
 		switch {
 		case a.Rules.Pattern != nil:
-			v.add(at+" is Multiline and has a Pattern", "A text area has no pattern attribute, and a pattern matches one line: remove it, or check the text in Run.")
+			v.add(ErrConflict, at+" is Multiline and has a Pattern", "A text area has no pattern attribute, and a pattern matches one line: remove it, or check the text in Run.")
 		case a.Rules.StartsWith != "" || a.Rules.EndsWith != "" || a.Rules.Contains != "" || a.Rules.NotStartsWith != "" || a.Rules.NotEndsWith != "" || a.Rules.NotContains != "":
-			v.add(at+" is Multiline and has a text rule", "The text rules are checked by the browser as a pattern, which a text area has not: remove them, or check the text in Run.")
+			v.add(ErrConflict, at+" is Multiline and has a text rule", "The text rules are checked by the browser as a pattern, which a text area has not: remove them, or check the text in Run.")
 		case site.where == "Toolbar":
-			v.add(at+" is Multiline in a toolbar", "A toolbar shows one line for each value: put the text in a Form.")
+			v.add(ErrMisplaced, at+" is Multiline in a toolbar", "A toolbar shows one line for each value: put the text in a Form.")
 		}
 	}
 }
@@ -737,13 +737,13 @@ func (a Float[M]) lowerAccessor(name string) ir.Field {
 func (g Group[M]) validateAccessor(v *viewValidator, at string, site accessorSite, seen map[string]bool) {
 	switch {
 	case site.nested:
-		v.add(at+" nests a Group in a Group", "Flatten it; groups are one level deep.")
+		v.add(ErrMisplaced, at+" nests a Group in a Group", "Flatten it; groups are one level deep.")
 		return
 	case site.headline:
-		v.add(at+" is a Group", "A group composes form fields; an item has one headline.")
+		v.add(ErrMisplaced, at+" is a Group", "A group composes form fields; an item has one headline.")
 		return
 	case !site.allowGroup:
-		v.add(at+" is a Group in "+site.where,
+		v.add(ErrMisplaced, at+" is a Group in "+site.where,
 			"Groups compose form fields; a nested group has no meaning in a table cell. List the accessors directly.")
 	}
 	inner := site
@@ -790,12 +790,12 @@ func (a Select[M]) lowerAccessor(name string) ir.Field {
 // rows are links or buttons.
 func (a URL[M]) validateAccessor(v *viewValidator, at string, site accessorSite, seen map[string]bool) {
 	if site.headline {
-		v.add(at+" is a URL", "A URL says the same on every row. Make the headline a String, and put where the item is in Open: a Link for a page of this app, or an Href for an address.")
+		v.add(ErrMisplaced, at+" is a URL", "A URL says the same on every row. Make the headline a String, and put where the item is in Open: a Link for a page of this app, or an Href for an address.")
 		return
 	}
 	validateValue(v, at, site, seen, a.Label, a.Load == nil, "func(M) string, returning the address")
 	if site.rowClick && site.first {
-		v.add("a Table's first column is a URL, but its RowClick is there",
+		v.add(ErrMisplaced, "a Table's first column is a URL, but its RowClick is there",
 			"The row's own link or button covers the first column, and a link cannot hold a link: put the URL in another column.")
 	}
 }

@@ -33,7 +33,7 @@ func NewCodec(t reflect.Type, specs []ir.ArgSpec) *Codec {
 	for _, s := range specs {
 		f, ok := t.FieldByName(s.Field)
 		if !ok {
-			panic(fmt.Sprintf("args: spec for %q names no field %s on %s", s.Name, s.Field, t))
+			panic(failure(ErrNoField, "args: spec for %q names no field %s on %s", s.Name, s.Field, t))
 		}
 		c.fields = append(c.fields, codecField{spec: s, index: f.Index[0]})
 	}
@@ -73,7 +73,7 @@ func (c *Codec) Decode(raw map[string]string) (any, error) {
 func (c *Codec) Encode(args any) (path, query map[string]string, err error) {
 	v := reflect.ValueOf(args)
 	if v.Type() != c.typ {
-		return nil, nil, fmt.Errorf("args: got %s, want %s", v.Type(), c.typ)
+		return nil, nil, failure(ErrWrongType, "args: got %s, want %s", v.Type(), c.typ)
 	}
 	path, query = map[string]string{}, map[string]string{}
 	for _, f := range c.fields {
@@ -82,7 +82,7 @@ func (c *Codec) Encode(args any) (path, query map[string]string, err error) {
 		isList := f.spec.Kind == ir.KindStrings || f.spec.List
 		if fv.IsZero() || (isList && fv.Len() == 0) {
 			if f.spec.InPath {
-				return nil, nil, fmt.Errorf("path argument %q is empty", f.spec.Name)
+				return nil, nil, failure(ErrPathEmpty, "path argument %q is empty", f.spec.Name)
 			}
 			continue
 		}
@@ -118,9 +118,9 @@ func checkSegments(name string, fv reflect.Value) error {
 		part := fv.Index(i).String()
 		switch {
 		case part == "":
-			return fmt.Errorf("path argument %q: segment %d is empty", name, i+1)
+			return failure(ErrSegmentEmpty, "path argument %q: segment %d is empty", name, i+1)
 		case strings.Contains(part, "/"):
-			return fmt.Errorf("path argument %q: segment %d, %q, contains a slash, which would make it two", name, i+1, part)
+			return failure(ErrSegmentSlash, "path argument %q: segment %d, %q, contains a slash, which would make it two", name, i+1, part)
 		}
 	}
 	return nil
@@ -159,7 +159,7 @@ func formatList(name string, fv reflect.Value, kind ir.ValueKind) (string, error
 	for i := range fv.Len() {
 		part := formatValue(fv.Index(i), kind)
 		if strings.Contains(part, ir.ListSep) {
-			return "", fmt.Errorf("argument %q: element %d holds the list separator %q, which would make it two", name, i+1, ir.ListSep)
+			return "", failure(ErrListSeparator, "argument %q: element %d holds the list separator %q, which would make it two", name, i+1, ir.ListSep)
 		}
 		if part != "" {
 			parts = append(parts, part)
@@ -173,7 +173,7 @@ func setValue(fv reflect.Value, kind ir.ValueKind, s string) error {
 	case ir.KindStrings:
 		parts := strings.Split(s, "/")
 		if slices.Contains(parts, "") {
-			return errors.New("it has an empty segment")
+			return ErrSegmentsEmpty
 		}
 		// Element by element: a slice of a defined string type is not convertible from []string.
 		list := reflect.MakeSlice(fv.Type(), len(parts), len(parts))
@@ -195,7 +195,7 @@ func setValue(fv reflect.Value, kind ir.ValueKind, s string) error {
 			return err
 		}
 		if fv.OverflowInt(n) {
-			return fmt.Errorf("%d overflows %s", n, fv.Type())
+			return failure(ErrOverflow, "%d overflows %s", n, fv.Type())
 		}
 		fv.SetInt(n)
 	case ir.KindFloat:

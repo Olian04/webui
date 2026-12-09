@@ -916,7 +916,10 @@
 //
 // [App.Compile] collects every problem in the declaration and reports them together in
 // one error that wraps a [CompileError] for each, naming the page, the argument type,
-// what is wrong and how to fix it. The handler it returns is never nil: after a failed
+// what is wrong and how to fix it, and its Kind: [ErrMissing], [ErrNil], [ErrDuplicate],
+// [ErrOutOfRange], [ErrInvalid], [ErrConflict], [ErrMisplaced], [ErrUnknown] or
+// [ErrUnavailable], which [errors.Is] finds in the error that Compile returns, so that a
+// program can tell what sort of problem it has without reading its words. The handler it returns is never nil: after a failed
 // compile it serves the problems, as a page, at every path under the prefix, so a
 // broken app is easy to diagnose in the browser. [App.MustCompile] panics instead, for
 // a process that should refuse to start.

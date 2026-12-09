@@ -360,7 +360,7 @@ func lowerBool[M any](a Bool[M], name string) ir.Field {
 		case "", boolNo:
 			return false, nil // an off switch is not sent
 		}
-		return false, fmt.Errorf("not a choice: %q", raw)
+		return false, fmt.Errorf("%w: %q", errNotAChoice, raw)
 	})
 	return f
 }
@@ -391,7 +391,7 @@ func lowerOptionalBool[M any](a OptionalBool[M], name string) ir.Field {
 			no := false
 			return &no, nil
 		}
-		return nil, fmt.Errorf("not a choice: %q", raw)
+		return nil, fmt.Errorf("%w: %q", errNotAChoice, raw)
 	})
 	f.Unset = unsetter(a.Store)
 	return f

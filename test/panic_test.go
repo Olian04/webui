@@ -25,7 +25,10 @@ func TestArgsOfPanicsOutsideAPage(t *testing.T) {
 	t.Parallel()
 
 	got := recovered(t, func() { webui.ArgsOf[pageArgs](context.Background()) })
-	assert.Equal(t, got, any("webui: ArgsOf: no compiled app in this context"))
+	err, ok := got.(error)
+	assert.True(t, ok) // a panic carries an error value, which names its kind
+	assert.True(t, errors.Is(err, webui.ErrNoApp))
+	assert.Equal(t, err.Error(), "webui: ArgsOf: no compiled app in this context")
 }
 
 func panicApp(load func(ctx context.Context) (Device, webui.Loaded)) http.Handler {

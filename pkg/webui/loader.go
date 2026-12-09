@@ -108,19 +108,19 @@ func (FeedLoader[M]) handles() (sortBy, filterBy []Accessor[M], declared bool) {
 
 func (l RowsLoader[M]) validateLoader(v *viewValidator, at string) {
 	if l.Load == nil {
-		v.add(at+" is a RowsLoader with no Load", "Set Load to func(ctx) ([]M, Loaded), returning every row.")
+		v.add(ErrMissing, at+" is a RowsLoader with no Load", "Set Load to func(ctx) ([]M, Loaded), returning every row.")
 	}
 }
 
 func (l PagedLoader[M]) validateLoader(v *viewValidator, at string) {
 	if l.Load == nil {
-		v.add(at+" is a PagedLoader with no Load", "Set Load to func(ctx, PagedQuery) (PagedWindow[M], Loaded), returning the rows of the window asked for.")
+		v.add(ErrMissing, at+" is a PagedLoader with no Load", "Set Load to func(ctx, PagedQuery) (PagedWindow[M], Loaded), returning the rows of the window asked for.")
 	}
 }
 
 func (l FeedLoader[M]) validateLoader(v *viewValidator, at string) {
 	if l.Load == nil {
-		v.add(at+" is a FeedLoader with no Load", "Set Load to func(ctx, after string, limit int) (rows []M, next string, loaded Loaded), returning the page that starts at the cursor.")
+		v.add(ErrMissing, at+" is a FeedLoader with no Load", "Set Load to func(ctx, after string, limit int) (rows []M, next string, loaded Loaded), returning the page that starts at the cursor.")
 	}
 }
 

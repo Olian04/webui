@@ -75,7 +75,7 @@ var _ View = Toolbar{}
 
 func (t Toolbar) validateView(v *viewValidator) {
 	if len(t.Left)+len(t.Right) == 0 {
-		v.add("a Toolbar has no controls", "Put the controls it is for in Left or in Right: an Action, a Link, or a Form to show.")
+		v.add(ErrMissing, "a Toolbar has no controls", "Put the controls it is for in Left or in Right: an Action, a Link, or a Form to show.")
 	}
 	seen := map[string]bool{}
 	for i, item := range t.items() {
@@ -84,7 +84,7 @@ func (t Toolbar) validateView(v *viewValidator) {
 			at = fmt.Sprintf("Toolbar.Right[%d]", i-len(t.Left))
 		}
 		if item == nil {
-			v.add(at+" is nil", "Remove it or declare a control.")
+			v.add(ErrNil, at+" is nil", "Remove it or declare a control.")
 			continue
 		}
 		item.validateToolbarItem(v, at, seen)
@@ -103,17 +103,17 @@ func (f Form[M]) toolbarItem(NoArgs) {}
 
 func (f Form[M]) validateToolbarItem(v *viewValidator, at string, seen map[string]bool) {
 	if f.Title == "" {
-		v.add(at+" is a Form with no Title", "Set Title: in a toolbar it names the group of values, and is what is said when they cannot be loaded.")
+		v.add(ErrMissing, at+" is a Form with no Title", "Set Title: in a toolbar it names the group of values, and is what is said when they cannot be loaded.")
 	}
 	needLoad(v, at+" is a Form that", f.Load != nil)
 	if f.Submit.Run != nil || f.Submit.Guard != nil || f.Submit.Label != "" {
-		v.add(at+" is a Form with a Submit", "A toolbar has no inputs: remove Submit, or put the Form on the page as a panel.")
+		v.add(ErrConflict, at+" is a Form with a Submit", "A toolbar has no inputs: remove Submit, or put the Form on the page as a panel.")
 	}
 	for i, field := range f.Fields {
 		checkAccessor[M](v, field, fmt.Sprintf("%s.Fields[%d]", at, i), accessorSite{where: "Toolbar", allowGroup: true, uniqueLbl: true}, seen)
 	}
 	if len(f.Fields) == 0 {
-		v.add(at+" is a Form with no Fields", "Set Fields to the values to show.")
+		v.add(ErrMissing, at+" is a Form with no Fields", "Set Fields to the values to show.")
 	}
 }
 

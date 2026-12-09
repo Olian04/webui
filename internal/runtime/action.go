@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"slices"
@@ -165,7 +166,7 @@ func (p *Program) postHandler(page *ir.Page, panels map[string]ir.Node, conditio
 // unreadable is what to say of a body that could not be read: that it was too large, or that it was not understood.
 func unreadable(err error) string {
 	var tooLarge *http.MaxBytesError
-	if errors.As(err, &tooLarge) || strings.Contains(err.Error(), "too large") {
+	if errors.As(err, &tooLarge) || errors.Is(err, multipart.ErrMessageTooLarge) {
 		return "That submission was too large."
 	}
 	return "That submission could not be read."

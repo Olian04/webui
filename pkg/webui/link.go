@@ -78,21 +78,21 @@ var (
 
 func (l Link[M, A]) validateLink(v *viewValidator) {
 	if l.Args == nil {
-		v.add("a Link has no Args", "Set Args to build the destination's argument struct from the row.")
+		v.add(ErrMissing, "a Link has no Args", "Set Args to build the destination's argument struct from the row.")
 	}
 	if l.Page == nil {
-		v.add("a Link has no Page", "Set Page to the destination page, or its PageID.")
+		v.add(ErrMissing, "a Link has no Page", "Set Page to the destination page, or its PageID.")
 		return
 	}
 	path := l.Page.pagePath()
 	want, mounted := v.facts.argTypes[path]
 	if !mounted {
-		v.add(fmt.Sprintf("a link targets %q, which is not mounted in this app", path),
+		v.add(ErrUnknown, fmt.Sprintf("a link targets %q, which is not mounted in this app", path),
 			"Add that page to App.Pages, or point the link at a page that is already there.")
 		return
 	}
 	if got := reflect.TypeFor[A](); got != want {
-		v.add(fmt.Sprintf("a link targets %q with %s arguments, but that page takes %s",
+		v.add(ErrConflict, fmt.Sprintf("a link targets %q with %s arguments, but that page takes %s",
 			path, typeName(got), typeName(want)),
 			"Point the link at the page the mount list contains, not a copy with other arguments.")
 	}
@@ -103,7 +103,7 @@ func (Href[M]) posts() bool    { return false }
 
 func (l Link[M, A]) validateControl(v *viewValidator, at string, slot controlSlot) {
 	if slot == slotButton && l.Label == "" {
-		v.add(at+" has no Label", "Set Label; it is the button text.")
+		v.add(ErrMissing, at+" has no Label", "Set Label; it is the button text.")
 	}
 	l.validateLink(v)
 }
@@ -114,10 +114,10 @@ func (l Link[M, A]) lowerControl() *ir.Control {
 
 func (h Href[M]) validateControl(v *viewValidator, at string, slot controlSlot) {
 	if slot == slotButton && h.Label == "" {
-		v.add(at+" has no Label", "Set Label; it is the button text.")
+		v.add(ErrMissing, at+" has no Label", "Set Label; it is the button text.")
 	}
 	if h.URL == nil {
-		v.add(at+" is an Href with no URL", "Set URL to func(M) string, returning the address.")
+		v.add(ErrMissing, at+" is an Href with no URL", "Set URL to func(M) string, returning the address.")
 	}
 }
 
@@ -134,7 +134,7 @@ func (Link[M, A]) toolbarItem(M) {}
 
 func (l Link[M, A]) validateToolbarItem(v *viewValidator, at string, _ map[string]bool) {
 	if l.Label == "" {
-		v.add(at+" has no Label", "Set Label; it is the button text.")
+		v.add(ErrMissing, at+" has no Label", "Set Label; it is the button text.")
 	}
 	l.validateLink(v)
 }

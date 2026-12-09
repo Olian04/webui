@@ -164,49 +164,49 @@ func (s itemsSpec[M]) validate(v *viewValidator) {
 	validateHeadActions(v, s.what, s.head)
 	v.claimViewID(s.what, s.id)
 	if s.loader == nil {
-		v.add("a "+s.what+" has no Loader", "Set Loader to a RowsLoader, which lists every item, a PagedLoader, or a FeedLoader: the first items are asked of it.")
+		v.add(ErrMissing, "a "+s.what+" has no Loader", "Set Loader to a RowsLoader, which lists every item, a PagedLoader, or a FeedLoader: the first items are asked of it.")
 	} else {
 		s.loader.validateLoader(v, s.what+".Loader")
 		if sortBy, filterBy, declared := s.loader.handles(); declared && len(sortBy)+len(filterBy) > 0 {
-			v.add(s.what+".Loader lists columns to sort or filter by", "A "+s.what+" has no columns to sort or filter: its PagedLoader is given a window and nothing else. Remove SortBy and FilterBy.")
+			v.add(ErrConflict, s.what+".Loader lists columns to sort or filter by", "A "+s.what+" has no columns to sort or filter: its PagedLoader is given a window and nothing else. Remove SortBy and FilterBy.")
 		}
 	}
 	if s.headline == nil {
-		v.add(s.what+".Headline is nil", "An item has a title: set Headline to an accessor for its text, such as a String.")
+		v.add(ErrNil, s.what+".Headline is nil", "An item has a title: set Headline to an accessor for its text, such as a String.")
 	} else {
 		checkAccessor[M](v, s.headline, s.what+".Headline", accessorSite{where: s.what + ".Headline", headline: true}, map[string]bool{})
 	}
 	validateAccessors(v, s.meta, accessorSite{where: s.what + ".Meta"})
 	if s.pageSize < 0 {
-		v.add(s.what+".PageSize is negative", "Use a number of items, or leave it zero for the default of five.")
+		v.add(ErrOutOfRange, s.what+".PageSize is negative", "Use a number of items, or leave it zero for the default of five.")
 	}
 	if s.badge.Load != nil {
 		checkAccessor[M](v, s.badge, s.what+".Badge", accessorSite{where: s.what + ".Badge"}, map[string]bool{})
 		if s.badge.Store != nil {
-			v.add(s.what+".Badge has a Store", "An item only reads: remove Store.")
+			v.add(ErrConflict, s.what+".Badge has a Store", "An item only reads: remove Store.")
 		}
 	} else if s.badge.Label != "" || len(s.badge.Options) > 0 || s.badge.Multi {
-		v.add(s.what+".Badge has no Load", "Set Load to func(M) []string, or remove the Badge: one with no Load has none.")
+		v.add(ErrMissing, s.what+".Badge has no Load", "Set Load to func(M) []string, or remove the Badge: one with no Load has none.")
 	}
 	if s.open != nil {
 		s.open.validateControl(v, s.what+".Open", slotClick)
 		if s.open.posts() && s.key == nil {
-			v.add(s.what+".Open is an Action but there is no Key", "Set Key to return a stable identity for an item, such as its ID.")
+			v.add(ErrConflict, s.what+".Open is an Action but there is no Key", "Set Key to return a stable identity for an item, such as its ID.")
 		}
 	}
 	for i, o := range s.origins {
 		if _, err := markdown.Origin(o); err != nil {
-			v.add(fmt.Sprintf("%s.TrustedOrigins[%d], %q, is not an origin: %v", s.what, i, o, err),
+			v.addCause(ErrInvalid, err, fmt.Sprintf("%s.TrustedOrigins[%d], %q, is not an origin: %v", s.what, i, o, err),
 				`Write it as "https://example.com", or "https://cdn.example.com:8443" for a port that is not 443.`)
 		}
 	}
 	if len(s.origins) > 0 && s.image == nil {
-		v.add(s.what+" has TrustedOrigins and no Image", "Origins are trusted to serve pictures: set Image, or remove them.")
+		v.add(ErrConflict, s.what+" has TrustedOrigins and no Image", "Origins are trusted to serve pictures: set Image, or remove them.")
 	}
 	switch s.layout {
 	case CardsGrid, CardsScroll:
 	default:
-		v.add(fmt.Sprintf("Cards.Layout is the unknown %q", string(s.layout)), "Use CardsGrid, which wraps, or CardsScroll, a row that scrolls.")
+		v.add(ErrInvalid, fmt.Sprintf("Cards.Layout is the unknown %q", string(s.layout)), "Use CardsGrid, which wraps, or CardsScroll, a row that scrolls.")
 	}
 }
 

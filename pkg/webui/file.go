@@ -188,16 +188,16 @@ func (a File[M]) meta() accessorMeta {
 func validateFile[M any](v *viewValidator, at string, a File[M]) {
 	switch {
 	case a.Removable && a.Store == nil:
-		v.add(at+" is Removable but has no Store", "A file is removed by calling Store with nil: set Store, or remove Removable.")
+		v.add(ErrConflict, at+" is Removable but has no Store", "A file is removed by calling Store with nil: set Store, or remove Removable.")
 	case a.Required && a.Store == nil:
-		v.add(at+" is Required but has no Store", "A file that is required is one that can be sent: set Store, or remove Required.")
+		v.add(ErrConflict, at+" is Required but has no Store", "A file that is required is one that can be sent: set Store, or remove Required.")
 	}
 	if a.MaxSize < 0 {
-		v.add(fmt.Sprintf("%s has MaxSize %d", at, a.MaxSize), "Use a size in bytes, or leave it 0 for 5 MiB.")
+		v.add(ErrOutOfRange, fmt.Sprintf("%s has MaxSize %d", at, a.MaxSize), "Use a size in bytes, or leave it 0 for 5 MiB.")
 	}
 	for i, k := range a.Accept {
 		if int(k) > int(FileAny) {
-			v.add(fmt.Sprintf("%s: Accept[%d] is not a FileKind", at, i), "Use one of the File… constants.")
+			v.add(ErrInvalid, fmt.Sprintf("%s: Accept[%d] is not a FileKind", at, i), "Use one of the File… constants.")
 		}
 	}
 }
@@ -263,7 +263,7 @@ func (a File[M]) validateAccessor(v *viewValidator, at string, site accessorSite
 	validateValue(v, at, site, seen, a.Label, a.Load == nil, "func(M) *FileInfo")
 	validateFile(v, at, a)
 	if site.where == "Toolbar" {
-		v.add(at+" is a File in a toolbar", "A toolbar shows values and takes no input, and a file is a form's input: put it in a Form panel.")
+		v.add(ErrMisplaced, at+" is a File in a toolbar", "A toolbar shows values and takes no input, and a file is a form's input: put it in a Form panel.")
 	}
 }
 

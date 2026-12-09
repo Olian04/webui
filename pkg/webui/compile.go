@@ -33,14 +33,15 @@ func (a App) Compile(prefix string) (http.Handler, error) {
 
 	app, err := a.lower()
 	if err != nil {
-		errs = []CompileError{{Detail: err.Error()}}
+		errs = []CompileError{{Kind: ErrInvalid, Detail: err.Error(), cause: err}}
 		return failure(errs), joined(errs)
 	}
 
 	program, err := runtime.NewProgram(app, prefix)
 	if err != nil {
-		errs = []CompileError{{Detail: err.Error()}}
+		errs = []CompileError{{Kind: ErrInvalid, Detail: err.Error(), cause: err}}
 		if errors.As(err, new(runtime.RouteConflict)) {
+			errs[0].Kind = ErrConflict
 			errs[0].Fix = "Change one path so that the other is strictly more specific: wherever one has a placeholder the other must have a placeholder or fixed text, and never the reverse. \"/y/{b}\" and \"/{a}/x\" cross; \"/y/{b}\" with \"/{a}/{b}\", or \"/y/x\" with \"/{a}/x\", do not."
 		}
 		return failure(errs), joined(errs)
@@ -65,6 +66,7 @@ func validatePrefix(prefix string) []CompileError {
 		return nil
 	}
 	return []CompileError{{
+		Kind:   ErrInvalid,
 		Detail: fmt.Sprintf("the mount prefix %q is not \"\" or a path such as \"/admin\"", prefix),
 		Fix:    "Start the prefix with a slash and drop the trailing one; pass \"\" to mount at the root.",
 	}}

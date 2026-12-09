@@ -30,6 +30,7 @@ func (a App) validate() []CompileError {
 	errs = append(errs, a.validateNavigation()...)
 	if n := len(a.Secret); n > 0 && n < 16 {
 		errs = append(errs, CompileError{
+			Kind:   ErrOutOfRange,
 			Detail: fmt.Sprintf("App.Secret is %d bytes, which is too short to keep an address private", n),
 			Fix:    "Use at least 16 random bytes, or leave Secret empty and the app makes one when it starts.",
 		})
@@ -38,6 +39,7 @@ func (a App) validate() []CompileError {
 	for i, p := range a.Pages {
 		if p == nil {
 			errs = append(errs, CompileError{
+				Kind:   ErrNil,
 				Detail: fmt.Sprintf("Pages[%d] is nil", i),
 				Fix:    "Remove it, or declare a Page.",
 			})
@@ -100,11 +102,11 @@ func (v *viewValidator) claimViewID(what, id string) {
 		return
 	}
 	if err := args.ValidID(id); err != nil {
-		v.add(fmt.Sprintf("%s.ID %q is not valid: %v", what, id, err), "An ID is lower-case letters, digits and single dashes, such as \"open-alerts\".")
+		v.addCause(ErrInvalid, err, fmt.Sprintf("%s.ID %q is not valid: %v", what, id, err), "An ID is lower-case letters, digits and single dashes, such as \"open-alerts\".")
 		return
 	}
 	if v.viewIDs[id] {
-		v.add(fmt.Sprintf("%s.ID %q is the ID of another view on the page", what, id), "Give each view on a page its own ID: they name its state in the address, and two would share one sort and one offset.")
+		v.add(ErrDuplicate, fmt.Sprintf("%s.ID %q is the ID of another view on the page", what, id), "Give each view on a page its own ID: they name its state in the address, and two would share one sort and one offset.")
 	}
 	if v.viewIDs == nil {
 		v.viewIDs = map[string]bool{}
@@ -112,8 +114,14 @@ func (v *viewValidator) claimViewID(what, id string) {
 	v.viewIDs[id] = true
 }
 
-func (v *viewValidator) add(detail, fix string) {
-	v.errs = append(v.errs, CompileError{Page: v.page, Args: v.args, Detail: detail, Fix: fix})
+// add records a problem of a kind: what sort it is, what is wrong, and what to do.
+func (v *viewValidator) add(kind error, detail, fix string) {
+	v.addCause(kind, nil, detail, fix)
+}
+
+// addCause is add for a problem that another error explains, which stays in the chain.
+func (v *viewValidator) addCause(kind, cause error, detail, fix string) {
+	v.errs = append(v.errs, CompileError{Page: v.page, Args: v.args, Detail: detail, Fix: fix, Kind: kind, cause: cause})
 }
 
 var hexColor = regexp.MustCompile(`^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$`)
@@ -125,6 +133,7 @@ func validateTheme(t Theme) []CompileError {
 		if value != "" && !hexColor.MatchString(string(value)) {
 			bad = true
 			errs = append(errs, CompileError{
+				Kind:   ErrInvalid,
 				Detail: fmt.Sprintf("Theme.%s is %q, which is not a hex colour", name, string(value)),
 				Fix:    "Write it as #rgb, #rrggbb or #rrggbbaa, such as \"#3d71d9\".",
 			})
@@ -148,7 +157,7 @@ func validateTheme(t Theme) []CompileError {
 		return errs // what is not a colour has no contrast to check
 	}
 	for _, p := range theme.Check(specOf(t)) {
-		errs = append(errs, CompileError{Detail: p.Detail, Fix: p.Fix})
+		errs = append(errs, CompileError{Kind: ErrInvalid, Detail: p.Detail, Fix: p.Fix})
 	}
 	return errs
 }
@@ -187,14 +196,14 @@ func validURL(s string) bool {
 // needLoad reports a body that has no Load. what is the body as the message names it, such as "a Form".
 func needLoad(v *viewValidator, what string, loads bool) {
 	if !loads {
-		v.add(what+" has no Load", "Set Load to func(ctx) (M, webui.Loaded).")
+		v.add(ErrMissing, what+" has no Load", "Set Load to func(ctx) (M, webui.Loaded).")
 	}
 }
 
 // validateLanguage reports a Language that is not one the editor highlights. where is the body, such as "Editor".
 func validateLanguage(v *viewValidator, where string, l Language) {
 	if !l.known() {
-		v.add(fmt.Sprintf("%s.Language %q is not a language the editor highlights", where, string(l)),
+		v.add(ErrInvalid, fmt.Sprintf("%s.Language %q is not a language the editor highlights", where, string(l)),
 			"Use one of the constants of pkg/codeeditor/lang, such as lang.JSON or lang.Go; there is one for each language the editor knows.")
 	}
 }

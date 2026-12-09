@@ -554,7 +554,8 @@ There is no default toast: an action that says nothing shows nothing.
 Served at every address under the mount until the application compiles. Because
 the errors are structured rather than scraped from a compiler, every problem is
 shown at once, each with its location, its message, and a plain-language
-**Fix:** line. Nothing about the design encourages reporting them one at a
+**Fix:** line, and has a kind (`ErrMissing`, `ErrDuplicate`, ...) that `errors.Is`
+finds in the error `Compile` returns. Nothing about the design encourages reporting them one at a
 time.
 
 ---

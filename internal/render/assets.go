@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"html"
 	"maps"
@@ -166,13 +167,16 @@ func (r *Renderer) addSprite(add func(logical string, body []byte, mime string, 
 
 // readPrefs reads the script that sets the stored theme and sidebar before first paint. It is in the head of every page and not a file the page links: it has to run before
 // anything is drawn, so a file is a request that the first paint waits for, and it is 0.7 KB. The page's policy allows it by its hash (ScriptHash), and no other inline script.
+// errPrefsScriptTag is a prefs.js that would end the inline script that carries it.
+var errPrefsScriptTag = errors.New("prefs.js has a closing script tag in it, which ends an inline script")
+
 func (r *Renderer) readPrefs(read func(string) ([]byte, error)) error {
 	body, err := read("min/js/prefs.js")
 	if err != nil {
 		return err
 	}
 	if strings.Contains(strings.ToLower(string(body)), "</script") {
-		return fmt.Errorf("prefs.js has a closing script tag in it, which ends an inline script")
+		return errPrefsScriptTag
 	}
 	sum := sha256.Sum256(body)
 	r.prefs, r.prefsHash = string(body), "'sha256-"+base64.StdEncoding.EncodeToString(sum[:])+"'"

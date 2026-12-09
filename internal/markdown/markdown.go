@@ -294,6 +294,18 @@ func hasUnsafe(s string) bool {
 	return false
 }
 
+// The reasons an [Origin] is refused, each said as the end of "the origin is not valid:".
+var (
+	ErrOriginUnsafe     = errors.New("it contains a space, a quote, a backslash, a percent sign, a wildcard or another character that does not belong in an origin")
+	ErrOriginNotAddress = errors.New("it is not an address")
+	ErrOriginScheme     = errors.New("it must start with https://")
+	ErrOriginUser       = errors.New("it must not have a user")
+	ErrOriginExtra      = errors.New("it must be only a scheme, a host and perhaps a port, with no path, query or fragment")
+	ErrOriginNoHost     = errors.New("it has no host")
+	ErrOriginHost       = errors.New("its host must be a name of letters, digits and hyphens in ASCII; write a name that is not as its punycode")
+	ErrOriginPort       = errors.New("its port is not a number from 1 to 65535")
+)
+
 // Origin is an origin as a policy and a comparison both want it: "https://host", with the
 // port after it unless it is the default, and the host in lower case, without a trailing
 // dot. It is written as https://example.com or https://cdn.example.com:8443 and nothing
@@ -301,25 +313,25 @@ func hasUnsafe(s string) bool {
 // ASCII is written as the punycode the browser would use. An error says what is wrong.
 func Origin(s string) (string, error) {
 	if hasUnsafe(s) || strings.ContainsAny(s, ";,\"'%*") {
-		return "", errors.New("it contains a space, a quote, a backslash, a percent sign, a wildcard or another character that does not belong in an origin")
+		return "", ErrOriginUnsafe
 	}
 	u, err := url.Parse(s)
 	if err != nil {
-		return "", errors.New("it is not an address")
+		return "", ErrOriginNotAddress
 	}
 	switch {
 	case u.Scheme != "https":
-		return "", errors.New("it must start with https://")
+		return "", ErrOriginScheme
 	case u.User != nil:
-		return "", errors.New("it must not have a user")
+		return "", ErrOriginUser
 	case u.Path != "" || u.RawQuery != "" || u.Fragment != "" || u.Opaque != "" || u.ForceQuery:
-		return "", errors.New("it must be only a scheme, a host and perhaps a port, with no path, query or fragment")
+		return "", ErrOriginExtra
 	case u.Hostname() == "":
-		return "", errors.New("it has no host")
+		return "", ErrOriginNoHost
 	}
 	host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
 	if !validHost.MatchString(host) {
-		return "", errors.New("its host must be a name of letters, digits and hyphens in ASCII; write a name that is not as its punycode")
+		return "", ErrOriginHost
 	}
 	port := u.Port()
 	if port == "443" {
@@ -328,7 +340,7 @@ func Origin(s string) (string, error) {
 	if port != "" {
 		n, err := strconv.Atoi(port)
 		if err != nil || n < 1 || n > 65535 {
-			return "", errors.New("its port is not a number from 1 to 65535")
+			return "", ErrOriginPort
 		}
 		host += ":" + strconv.Itoa(n)
 	}

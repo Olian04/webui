@@ -134,17 +134,17 @@ func (p Page[A]) validatePage(f *facts) []CompileError {
 	v := &viewValidator{page: path, args: typeName(typ), argType: typ, facts: f}
 
 	if detail, fix := validatePath(path); detail != "" {
-		v.add(detail, fix)
+		v.add(ErrInvalid, detail, fix)
 		return v.errs
 	}
 	if f.paths[path] > 1 {
-		v.add("two pages declare this path",
+		v.add(ErrDuplicate, "two pages declare this path",
 			"Give each page a distinct Path; the router would pick one and the other would be dead.")
 	}
 
 	_, problems := args.Spec(typ, path)
 	for _, pr := range problems {
-		v.add(pr.Detail, pr.Fix)
+		v.add(ErrInvalid, pr.Detail, pr.Fix)
 	}
 	if typ.Kind() != reflect.Struct {
 		return v.errs // every later check reads A's fields
@@ -153,12 +153,12 @@ func (p Page[A]) validatePage(f *facts) []CompileError {
 	if p.Crumb != nil {
 		segs := strings.Split(strings.Trim(path, "/"), "/")
 		if _, rest, ok := args.Placeholder(segs[len(segs)-1]); ok && rest {
-			v.add("the page has a Crumb and its path ends in a {name...}",
+			v.add(ErrConflict, "the page has a Crumb and its path ends in a {name...}",
 				"The crumbs of a path that takes the rest are its segments, one for each. Remove Crumb, or end the path in a placeholder that takes one segment.")
 		}
 	}
 	if p.View == nil {
-		v.add("View is nil", "Set View to "+viewKinds+".")
+		v.add(ErrNil, "View is nil", "Set View to "+viewKinds+".")
 		return v.errs
 	}
 	p.View.validateView(v)

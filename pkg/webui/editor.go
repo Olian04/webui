@@ -104,9 +104,9 @@ func (e Editor[M]) validateView(v *viewValidator) {
 	e.validateContext(v)
 	switch {
 	case e.editable() && e.Submit.Run == nil:
-		v.add("an Editor with a Store has no Submit.Run", "Set Submit.Run to say what saving does, or remove Content.Store to make it a viewer.")
+		v.add(ErrMissing, "an Editor with a Store has no Submit.Run", "Set Submit.Run to say what saving does, or remove Content.Store to make it a viewer.")
 	case !e.editable() && (e.Submit.Run != nil || e.Submit.Guard != nil || e.Submit.Label != ""):
-		v.add("Editor.Submit is set but Content has no Store", "A viewer saves nothing: set Content.Store to make it an editor, or remove Submit.")
+		v.add(ErrConflict, "Editor.Submit is set but Content has no Store", "A viewer saves nothing: set Content.Store to make it an editor, or remove Submit.")
 	case e.editable():
 		validateAction(v, "Editor.Submit", e.Submit, false)
 	}
@@ -126,17 +126,17 @@ func (e Editor[M]) validateContext(v *viewValidator) {
 	dir := editorctx.Dir(e.Language.id())
 	switch {
 	case !e.editable():
-		v.add("Editor.Context is set but Content has no Store",
+		v.add(ErrConflict, "Editor.Context is set but Content has no Store",
 			"A viewer loads no language service, so nothing would read the context: set Content.Store to make it an editor, or remove Context.")
 		return
 	case dir == "":
-		v.add(fmt.Sprintf("Editor.Context is set but the language %q takes none", e.Language.id()),
+		v.add(ErrConflict, fmt.Sprintf("Editor.Context is set but the language %q takes none", e.Language.id()),
 			"Context is for TypeScript, JavaScript and JSON editors; remove it, or change Language.")
 		return
 	}
 	ctx, problems := editorctx.Read(e.Context, dir)
 	for _, p := range problems {
-		v.add("Editor.Context: "+p.Detail, p.Fix)
+		v.add(ErrInvalid, "Editor.Context: "+p.Detail, p.Fix)
 	}
 	if ctx == nil {
 		return
@@ -153,7 +153,7 @@ func (e Editor[M]) validateContext(v *viewValidator) {
 		}
 		opts := fmt.Sprint(ctx.Compiler)
 		if had, ok := v.compilers[dir]; ok && had != opts {
-			v.add(fmt.Sprintf("two editors on this page give the %s service different compiler options in their Context", dir),
+			v.add(ErrConflict, fmt.Sprintf("two editors on this page give the %s service different compiler options in their Context", dir),
 				"A page has one service for a language, so its editors share one set of options: use the same tsconfig.json in both, or put the editors on different pages.")
 		}
 		v.compilers[dir] = opts
@@ -161,7 +161,7 @@ func (e Editor[M]) validateContext(v *viewValidator) {
 	for _, f := range ctx.Files {
 		key := dir + f.Path
 		if had, ok := v.contexts[key]; ok && had != f.Name {
-			v.add(fmt.Sprintf("two editors on this page give %s/%s a different text in their Context", dir, f.Path[1:]),
+			v.add(ErrConflict, fmt.Sprintf("two editors on this page give %s/%s a different text in their Context", dir, f.Path[1:]),
 				"A page has one TypeScript service, so its editors share their context: use the same file in both, or put the editors on different pages.")
 		}
 		v.contexts[key] = f.Name
@@ -180,7 +180,7 @@ func lowerContext(fsys fs.FS, language Language) *editorctx.Context {
 // that one with no editor or diff does not link a few megabytes that it never serves.
 func needEditor(v *viewValidator, what string) {
 	if !assets.EditorInstalled() {
-		v.add(what+" is drawn with the code editor, which this program does not carry",
+		v.addCause(ErrUnavailable, assets.ErrEditorNotInstalled, what+" is drawn with the code editor, which this program does not carry",
 			`Import it for its effect, in the program: import _ "github.com/Olian04/webui/pkg/codeeditor". The language services (pkg/codeeditor/json, css, html and typescript) import it themselves.`)
 	}
 }

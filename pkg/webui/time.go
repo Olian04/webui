@@ -122,7 +122,7 @@ var (
 // validateTime checks what a Time needs besides what every accessor does: Required needs a Store, since an input that cannot be filled in cannot be required.
 func validateTime[M any](v *viewValidator, at string, a Time[M]) {
 	if a.Required && a.Store == nil {
-		v.add(at+" is Required but has no Store", "Required is about a submission, and a read-only field has none: remove it, or add a Store.")
+		v.add(ErrConflict, at+" is Required but has no Store", "Required is about a submission, and a read-only field has none: remove it, or add a Store.")
 	}
 }
 

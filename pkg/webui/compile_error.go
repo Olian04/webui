@@ -25,6 +25,27 @@ type CompileError struct {
 
 	// Fix says what to do about it.
 	Fix string
+
+	// Kind is what sort of problem it is: one of [ErrMissing], [ErrNil], [ErrDuplicate],
+	// [ErrOutOfRange], [ErrInvalid], [ErrConflict], [ErrMisplaced], [ErrUnknown] or
+	// [ErrUnavailable]. Match it with [errors.Is] on the error from [App.Compile].
+	Kind error
+
+	// cause is the error that made the problem, where there is one: an ID that is
+	// not valid, an origin that is not an origin.
+	cause error
+}
+
+// Unwrap is the kind and the cause, so [errors.Is] finds either.
+func (e CompileError) Unwrap() []error {
+	var errs []error
+	if e.Kind != nil {
+		errs = append(errs, e.Kind)
+	}
+	if e.cause != nil {
+		errs = append(errs, e.cause)
+	}
+	return errs
 }
 
 // where is the coordinates of the problem: the page's path and argument type.

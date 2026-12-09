@@ -47,7 +47,7 @@ func (d Diff[M]) validateView(v *viewValidator) {
 	needLoad(v, "a Diff", d.Load != nil)
 	validateAccessors(v, []Accessor[M]{d.Original, d.Modified}, accessorSite{where: "Diff", uniqueLbl: true})
 	if d.Original.Store != nil || d.Modified.Store != nil {
-		v.add("a Diff has a Store", "A Diff only reads: remove Store, or use an Editor to change a text.")
+		v.add(ErrConflict, "a Diff has a Store", "A Diff only reads: remove Store, or use an Editor to change a text.")
 	}
 	validateLanguage(v, "Diff", d.Language)
 }
