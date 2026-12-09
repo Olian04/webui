@@ -15,6 +15,12 @@ type Secret[M any] struct {
 	// Label is the input's label.
 	Label string
 
+	// ID is the column's identity, which outlives its label: wherever the column has to be named apart from its text (a saved link to the table sorted
+	// or filtered by it, and what a source is asked about it) the ID names it, and the label in lower case with dashes does when there is none. Reword
+	// or translate the label and the column is still the same column to every link that was saved if it has an ID. It is lower-case letters, digits and
+	// single dashes, and no other column of the table has it. It does nothing outside a table.
+	ID string
+
 	// Load says whether the model has a value: true shows the bullets. The value itself is not asked for.
 	Load func(M) bool
 
@@ -38,7 +44,7 @@ type Secret[M any] struct {
 func (a Secret[M]) label() string { return a.Label }
 
 func (a Secret[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: true, NoFilter: true, Help: a.Help}
+	return accessorMeta{NoSort: true, NoFilter: true, Help: a.Help, ID: a.ID}
 }
 
 // ASSERT: Secret implements Accessor

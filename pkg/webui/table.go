@@ -20,16 +20,22 @@ import (
 //
 // A table keeps its sort, filters and page in the address, so a copied link shows
 // the same view. Each of those parameters starts with the table's name, which is
-// its Title in lower case with dashes: a table titled "Devices" uses
+// its ID, or its Title in lower case with dashes when it has no ID: a table titled "Devices" uses
 // "devices.sort", "devices.desc", "devices.offset" and so on, and a table with no
 // Title is called "table". When two tables on one page would have the same name, the
-// later one gets a number, as in "devices-2". The panels of a [Tabs] are never shown
+// later one gets a number, as in "devices-2"; a table with an ID keeps it, and the
+// others give way. The panels of a [Tabs] are never shown
 // together, so tables in different panels may share a name, and then share their
 // state. The library owns these parameters; the page's argument struct never sees
 // them.
 type Table[M any] struct {
 	// Title is the panel's heading.
 	Title string
+
+	// ID names the panel's view state in the address ("devices.sort"): the title in lower case with dashes when it is empty, so rewording the title moves every
+	// address that has its state; set an ID to keep them where they are. It is lower-case letters, digits and single dashes, and no other panel of the page
+	// has it (two panels of one Tabs may, as only one is on screen).
+	ID string
 
 	// Desc is a description, shown in a popover from an information icon beside
 	// the title.
@@ -116,6 +122,7 @@ var _ View = Table[struct{}]{}
 
 func (t Table[M]) validateView(v *viewValidator) {
 	validateHeadActions(v, "Table", t.HeadActions)
+	v.claimViewID("Table", t.ID)
 	if t.Loader == nil {
 		v.add("a Table has no Loader", "Set Loader to a RowsLoader, which lists every row and lets the library filter, sort and page; a PagedLoader, which does that itself; or a FeedLoader, for a source paged by a cursor.")
 	} else {
@@ -127,22 +134,29 @@ func (t Table[M]) validateView(v *viewValidator) {
 	}
 	validateAccessors(v, t.Columns, accessorSite{where: "Table.Columns", rowClick: t.RowClick != nil})
 
-	// Every column is sortable and filterable, and is named for that in the
-	// address by its label, so the labels must tell the columns apart.
+	// Every column is sortable and filterable, and is named for that in the address by its ID, or by its label when it has none, so the names must
+	// tell the columns apart.
 	names := map[string]string{}
 	for _, c := range t.Columns {
 		label := labelOf[M](c)
 		if label == "" {
 			continue // Compile said so already, or it is a Group
 		}
-		name := args.Slug(label)
+		if k := c.meta().ID; k != "" {
+			if err := args.ValidID(k); err != nil {
+				v.add(fmt.Sprintf("Table.Columns: the ID %q of the column %q is not valid: %v", k, label, err),
+					"An ID is lower-case letters, digits and single dashes, such as \"last-seen\".")
+				continue
+			}
+		}
+		name := keyOf(c)
 		switch other, taken := names[name]; {
 		case name == "":
-			v.add(fmt.Sprintf("Table.Columns: the label %q has no letters or digits", label),
-				"A column is named in the address by its label; use one with a letter or digit in it.")
+			v.add(fmt.Sprintf("Table.Columns: the label %q has no letters or digits to name the column by", label),
+				"Set ID on the column, such as ID: \"size\", or use a label with a letter or digit in it.")
 		case taken:
-			v.add(fmt.Sprintf("Table.Columns: the labels %q and %q name the same column in the address", other, label),
-				"Reword one of them; a column is named in the address by its label, in lower case.")
+			v.add(fmt.Sprintf("Table.Columns: the columns %q and %q have the same name, %q", other, label, name),
+				"Set ID on one of them (or reword a label): a column is named by its ID, or by its label in lower case.")
 		default:
 			names[name] = label
 		}
@@ -173,13 +187,13 @@ func (t Table[M]) validateView(v *viewValidator) {
 }
 
 // validateHandled checks the columns that a loader says it sorts or filters by: each is a column of the table, once, and not one that the table leaves out of that already. Columns are
-// matched as the address names them, by their label.
+// matched as the address names them, by their ID or their label.
 func validateHandled[M any](v *viewValidator, at string, listed, columns []Accessor[M], leftOut func(accessorMeta) bool, flag string) {
 	byKey := map[string]Accessor[M]{}
 	for _, c := range columns {
 		if c != nil {
 			if l := c.label(); l != "" {
-				byKey[args.Slug(l)] = c
+				byKey[keyOf(c)] = c
 			}
 		}
 	}
@@ -190,7 +204,7 @@ func validateHandled[M any](v *viewValidator, at string, listed, columns []Acces
 			v.add(here+" is nil", "Remove it, or list a column of the table.")
 			continue
 		}
-		key := args.Slug(a.label())
+		key := keyOf(a)
 		col, ok := byKey[key]
 		switch {
 		case a.label() == "" || !ok:
@@ -209,7 +223,7 @@ func keysOf[M any](listed []Accessor[M]) map[string]bool {
 	out := make(map[string]bool, len(listed))
 	for _, a := range listed {
 		if a != nil {
-			out[args.Slug(a.label())] = true
+			out[keyOf(a)] = true
 		}
 	}
 	return out
@@ -247,7 +261,7 @@ func (t Table[M]) lowerView(at ir.Pos) ir.Node {
 		}
 	}
 	out := &ir.Table{
-		At: at, Title: t.Title, Desc: t.Desc, PageSize: pageSizeOf(t.PageSize), Feed: loading.feed,
+		At: at, ID: t.ID, Title: t.Title, Desc: t.Desc, PageSize: pageSizeOf(t.PageSize), Feed: loading.feed,
 		Export: t.Export, InMemory: loading.inMemory,
 		Columns: columns,
 		Load:    loading.load,

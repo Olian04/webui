@@ -20,8 +20,13 @@ import (
 // Its source is a [Loader], as a table's is, and it asks for the first items only: a [RowsLoader] suits a list of what is at hand, and a [PagedLoader] or a [FeedLoader] one that is
 // asked for a few.
 type List[M any] struct {
-	// Title is the panel's heading, and names the panel's view state in the address: "latest" for a List titled "Latest", and "list" when it has none.
+	// Title is the panel's heading, and, when it has no ID, names the panel's view state in the address: "latest" for a List titled "Latest", and "list" when it has none.
 	Title string
+
+	// ID names the panel's view state in the address ("latest.sort"): the title in lower case with dashes when it is empty, so rewording the title moves every
+	// address that has its state; set an ID to keep them where they are. It is lower-case letters, digits and single dashes, and no other panel of the page
+	// has it (two panels of one Tabs may, as only one is on screen).
+	ID string
 
 	// Desc is a description, shown in a popover from an information icon beside the title.
 	Desc string
@@ -83,8 +88,9 @@ const (
 // Cards is a [List] whose items are cards: a picture over a headline, a badge and the line of small facts, in a grid that wraps or a row that scrolls. It has the same
 // source, the same Show more, and the same fields, and is for items that are looked at as much as read, such as videos or products.
 type Cards[M any] struct {
-	// Title, Desc, HeadActions, Loader, PageSize, Headline, Open, Key, Meta, Image, Badge and TrustedOrigins are those of a [List].
+	// Title, ID, Desc, HeadActions, Loader, PageSize, Headline, Open, Key, Meta, Image, Badge and TrustedOrigins are those of a [List].
 	Title string
+	ID    string
 	Desc  string
 
 	// HeadActions are buttons and links in the panel's head, at the right of its title, for the panel as a whole: an [Action] or a [Link] of [NoArgs], as in a
@@ -118,6 +124,7 @@ type itemsSpec[M any] struct {
 	cards    bool
 	scroll   bool
 	title    string
+	id       string
 	desc     string
 	head     []ToolbarItem
 	loader   Loader[M]
@@ -135,14 +142,14 @@ type itemsSpec[M any] struct {
 
 func (f List[M]) spec() itemsSpec[M] {
 	return itemsSpec[M]{
-		what: "List", title: f.Title, desc: f.Desc, head: f.HeadActions, loader: f.Loader, pageSize: f.PageSize,
+		what: "List", title: f.Title, id: f.ID, desc: f.Desc, head: f.HeadActions, loader: f.Loader, pageSize: f.PageSize,
 		headline: f.Headline, open: f.Open, key: f.Key, meta: f.Meta, image: f.Image, badge: f.Badge, origins: f.TrustedOrigins,
 	}
 }
 
 func (c Cards[M]) spec() itemsSpec[M] {
 	return itemsSpec[M]{
-		what: "Cards", cards: true, scroll: c.Layout == CardsScroll, layout: c.Layout, title: c.Title, desc: c.Desc, head: c.HeadActions, loader: c.Loader, pageSize: c.PageSize,
+		what: "Cards", cards: true, scroll: c.Layout == CardsScroll, layout: c.Layout, title: c.Title, id: c.ID, desc: c.Desc, head: c.HeadActions, loader: c.Loader, pageSize: c.PageSize,
 		headline: c.Headline, open: c.Open, key: c.Key, meta: c.Meta, image: c.Image, badge: c.Badge, origins: c.TrustedOrigins,
 	}
 }
@@ -155,6 +162,7 @@ func (c Cards[M]) lowerView(at ir.Pos) ir.Node { return c.spec().lower(at) }
 
 func (s itemsSpec[M]) validate(v *viewValidator) {
 	validateHeadActions(v, s.what, s.head)
+	v.claimViewID(s.what, s.id)
 	if s.loader == nil {
 		v.add("a "+s.what+" has no Loader", "Set Loader to a RowsLoader, which lists every item, a PagedLoader, or a FeedLoader: the first items are asked of it.")
 	} else {
@@ -207,7 +215,7 @@ const defaultItems = 5
 
 func (s itemsSpec[M]) lower(at ir.Pos) ir.Node {
 	n := &ir.Items{
-		At: at, Cards: s.cards, Scroll: s.scroll, Title: s.title, Desc: s.desc, PageSize: defaultItems,
+		At: at, Cards: s.cards, Scroll: s.scroll, ID: s.id, Title: s.title, Desc: s.desc, PageSize: defaultItems,
 		Headline: fieldOf[M](s.headline, "h"),
 		Meta:     lowerAccessors(s.meta, "m"),
 	}

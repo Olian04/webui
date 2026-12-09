@@ -14,8 +14,14 @@ import (
 // by range. Otherwise it is an [Int], and has what an Int has.
 type OptionalInt[M any] struct {
 	// Label is the column header and the input's label. In a table it also names the
-	// column in the address.
+	// column in the address, unless an ID does.
 	Label string
+
+	// ID is the column's identity, which outlives its label: wherever the column has to be named apart from its text (a saved link to the table sorted
+	// or filtered by it, and what a source is asked about it) the ID names it, and the label in lower case with dashes does when there is none. Reword
+	// or translate the label and the column is still the same column to every link that was saved if it has an ID. It is lower-case letters, digits and
+	// single dashes, and no other column of the table has it. It does nothing outside a table.
+	ID string
 
 	// Load reads the value from the model: nil when there is none.
 	Load func(M) *int
@@ -51,14 +57,20 @@ type OptionalInt[M any] struct {
 func (a OptionalInt[M]) label() string { return a.Label }
 
 func (a OptionalInt[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help}
+	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
 // OptionalFloat projects a *float64 field of M: a number that may be absent, as [OptionalInt] is a whole number that may.
 type OptionalFloat[M any] struct {
 	// Label is the column header and the input's label. In a table it also names the
-	// column in the address.
+	// column in the address, unless an ID does.
 	Label string
+
+	// ID is the column's identity, which outlives its label: wherever the column has to be named apart from its text (a saved link to the table sorted
+	// or filtered by it, and what a source is asked about it) the ID names it, and the label in lower case with dashes does when there is none. Reword
+	// or translate the label and the column is still the same column to every link that was saved if it has an ID. It is lower-case letters, digits and
+	// single dashes, and no other column of the table has it. It does nothing outside a table.
+	ID string
 
 	// Load reads the value from the model: nil when there is none.
 	Load func(M) *float64
@@ -97,15 +109,21 @@ type OptionalFloat[M any] struct {
 func (a OptionalFloat[M]) label() string { return a.Label }
 
 func (a OptionalFloat[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help}
+	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
 // OptionalSlider projects a *float64 field of M on a range, as a [Slider] does, for a value that may be absent: a bar that is not
 // drawn, a dash in its place, and a number input that is empty and stores nil when it is left so.
 type OptionalSlider[M any] struct {
 	// Label is the column header and the input's label. In a table it also names the
-	// column in the address.
+	// column in the address, unless an ID does.
 	Label string
+
+	// ID is the column's identity, which outlives its label: wherever the column has to be named apart from its text (a saved link to the table sorted
+	// or filtered by it, and what a source is asked about it) the ID names it, and the label in lower case with dashes does when there is none. Reword
+	// or translate the label and the column is still the same column to every link that was saved if it has an ID. It is lower-case letters, digits and
+	// single dashes, and no other column of the table has it. It does nothing outside a table.
+	ID string
 
 	// Load reads the value from the model: nil when there is none.
 	Load func(M) *float64
@@ -141,7 +159,7 @@ type OptionalSlider[M any] struct {
 func (a OptionalSlider[M]) label() string { return a.Label }
 
 func (a OptionalSlider[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help}
+	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
 // OptionalBool projects a *bool field of M: yes, no, or not set, as [OptionalInt] is a whole number that may be absent. A checkbox cannot say "not set", and its unchecked
@@ -149,8 +167,14 @@ func (a OptionalSlider[M]) meta() accessorMeta {
 // Select, its filter in a table is a choice among the values. A value that is always one or the other is a [Bool].
 type OptionalBool[M any] struct {
 	// Label is the column header and the input's label. In a table it also names the
-	// column in the address.
+	// column in the address, unless an ID does.
 	Label string
+
+	// ID is the column's identity, which outlives its label: wherever the column has to be named apart from its text (a saved link to the table sorted
+	// or filtered by it, and what a source is asked about it) the ID names it, and the label in lower case with dashes does when there is none. Reword
+	// or translate the label and the column is still the same column to every link that was saved if it has an ID. It is lower-case letters, digits and
+	// single dashes, and no other column of the table has it. It does nothing outside a table.
+	ID string
 
 	// Load reads the value from the model: nil when it is not set.
 	Load func(M) *bool
@@ -176,7 +200,7 @@ type OptionalBool[M any] struct {
 func (a OptionalBool[M]) label() string { return a.Label }
 
 func (a OptionalBool[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help}
+	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
 // lowerOptionalInt is an OptionalInt as the IR holds it.

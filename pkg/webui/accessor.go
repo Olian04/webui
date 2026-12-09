@@ -34,13 +34,22 @@ type Accessor[M any] interface {
 type accessorMeta struct {
 	NoSort, NoFilter bool
 	Help             string
+
+	// ID is the identity the author gave the column; empty leaves it the label's.
+	ID string
 }
 
 // String projects a string field of M.
 type String[M any] struct {
 	// Label is the column header and the input's label. In a table it also names the
-	// column in the address.
+	// column in the address, unless an ID does.
 	Label string
+
+	// ID is the column's identity, which outlives its label: wherever the column has to be named apart from its text (a saved link to the table sorted
+	// or filtered by it, and what a source is asked about it) the ID names it, and the label in lower case with dashes does when there is none. Reword
+	// or translate the label and the column is still the same column to every link that was saved if it has an ID. It is lower-case letters, digits and
+	// single dashes, and no other column of the table has it. It does nothing outside a table.
+	ID string
 
 	// Load reads the value from the model.
 	Load func(M) string
@@ -82,7 +91,7 @@ type String[M any] struct {
 func (a String[M]) label() string { return a.Label }
 
 func (a String[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help}
+	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
 // StringRules is declarative validation for a string value.
@@ -135,8 +144,14 @@ type PatternRule struct {
 // Int projects an int field of M.
 type Int[M any] struct {
 	// Label is the column header and the input's label. In a table it also names the
-	// column in the address.
+	// column in the address, unless an ID does.
 	Label string
+
+	// ID is the column's identity, which outlives its label: wherever the column has to be named apart from its text (a saved link to the table sorted
+	// or filtered by it, and what a source is asked about it) the ID names it, and the label in lower case with dashes does when there is none. Reword
+	// or translate the label and the column is still the same column to every link that was saved if it has an ID. It is lower-case letters, digits and
+	// single dashes, and no other column of the table has it. It does nothing outside a table.
+	ID string
 
 	// Load reads the value from the model.
 	Load func(M) int
@@ -182,7 +197,7 @@ type Int[M any] struct {
 func (a Int[M]) label() string { return a.Label }
 
 func (a Int[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help}
+	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
 // NumberRules is declarative validation for a numeric value.
@@ -199,8 +214,14 @@ type NumberRules[T int | float64] struct {
 // shown; zero shows the shortest exact representation.
 type Float[M any] struct {
 	// Label is the column header and the input's label. In a table it also names the
-	// column in the address.
+	// column in the address, unless an ID does.
 	Label string
+
+	// ID is the column's identity, which outlives its label: wherever the column has to be named apart from its text (a saved link to the table sorted
+	// or filtered by it, and what a source is asked about it) the ID names it, and the label in lower case with dashes does when there is none. Reword
+	// or translate the label and the column is still the same column to every link that was saved if it has an ID. It is lower-case letters, digits and
+	// single dashes, and no other column of the table has it. It does nothing outside a table.
+	ID string
 
 	// Load reads the value from the model.
 	Load func(M) float64
@@ -249,7 +270,7 @@ type Float[M any] struct {
 func (a Float[M]) label() string { return a.Label }
 
 func (a Float[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help}
+	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
 // Group composes accessors inside a form. It is not a table column;
@@ -295,6 +316,12 @@ type Select[M any] struct {
 	// Label is the column header and the field's label. In a table it also names
 	// the column in the address.
 	Label string
+
+	// ID is the column's identity, which outlives its label: wherever the column has to be named apart from its text (a saved link to the table sorted
+	// or filtered by it, and what a source is asked about it) the ID names it, and the label in lower case with dashes does when there is none. Reword
+	// or translate the label and the column is still the same column to every link that was saved if it has an ID. It is lower-case letters, digits and
+	// single dashes, and no other column of the table has it. It does nothing outside a table.
+	ID string
 
 	// Options are the values it can hold, in the order they are listed, with what each says
 	// and the tone it is drawn in. They are required with a Store, since they are what the
@@ -343,7 +370,7 @@ type Select[M any] struct {
 func (a Select[M]) label() string { return a.Label }
 
 func (a Select[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help}
+	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
 // Option is one value a [Select] can hold.
@@ -373,6 +400,12 @@ type URL[M any] struct {
 	// the column in the address.
 	Label string
 
+	// ID is the column's identity, which outlives its label: wherever the column has to be named apart from its text (a saved link to the table sorted
+	// or filtered by it, and what a source is asked about it) the ID names it, and the label in lower case with dashes does when there is none. Reword
+	// or translate the label and the column is still the same column to every link that was saved if it has an ID. It is lower-case letters, digits and
+	// single dashes, and no other column of the table has it. It does nothing outside a table.
+	ID string
+
 	// Load reads the address from the model. An empty string is no link.
 	Load func(M) string
 
@@ -397,7 +430,7 @@ type URL[M any] struct {
 func (a URL[M]) label() string { return a.Label }
 
 func (a URL[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help}
+	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
 // Slider projects a float64 field of M on a range from Min to Max (Max must be
@@ -408,8 +441,14 @@ func (a URL[M]) meta() accessorMeta {
 // value is shown with the decimals of the step.
 type Slider[M any] struct {
 	// Label is the column header and the input's label. In a table it also names the
-	// column in the address.
+	// column in the address, unless an ID does.
 	Label string
+
+	// ID is the column's identity, which outlives its label: wherever the column has to be named apart from its text (a saved link to the table sorted
+	// or filtered by it, and what a source is asked about it) the ID names it, and the label in lower case with dashes does when there is none. Reword
+	// or translate the label and the column is still the same column to every link that was saved if it has an ID. It is lower-case letters, digits and
+	// single dashes, and no other column of the table has it. It does nothing outside a table.
+	ID string
 
 	// Load reads the value from the model.
 	Load func(M) float64
@@ -448,7 +487,7 @@ type Slider[M any] struct {
 func (a Slider[M]) label() string { return a.Label }
 
 func (a Slider[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help}
+	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
 // Bool projects a bool field of M: yes or no. Edited it is a toggle switch, which is off for no, and a browser does not send an unchecked checkbox, which a switch is underneath, so an absent field is no;
@@ -456,8 +495,14 @@ func (a Slider[M]) meta() accessorMeta {
 // read from a model, as a [When] does, this is the accessor for it.
 type Bool[M any] struct {
 	// Label is the column header and the switch's label. In a table it also names the
-	// column in the address.
+	// column in the address, unless an ID does.
 	Label string
+
+	// ID is the column's identity, which outlives its label: wherever the column has to be named apart from its text (a saved link to the table sorted
+	// or filtered by it, and what a source is asked about it) the ID names it, and the label in lower case with dashes does when there is none. Reword
+	// or translate the label and the column is still the same column to every link that was saved if it has an ID. It is lower-case letters, digits and
+	// single dashes, and no other column of the table has it. It does nothing outside a table.
+	ID string
 
 	// Load reads the value from the model.
 	Load func(M) bool
@@ -481,7 +526,7 @@ type Bool[M any] struct {
 func (a Bool[M]) label() string { return a.Label }
 
 func (a Bool[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help}
+	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
 // Tone is the semantic meaning of a badge.
@@ -822,6 +867,9 @@ func fieldOf[M any](acc Accessor[M], name string) ir.Field {
 	f := acc.lowerAccessor(name)
 	m := acc.meta()
 	f.NoSort, f.NoFilter, f.Help = m.NoSort, m.NoFilter, m.Help
+	if m.ID != "" {
+		f.Key = m.ID
+	}
 	return f
 }
 

@@ -19,7 +19,7 @@ This file says what the words are. [`design-decisions.md`](design-decisions.md) 
 | **layout** | A View that arranges other Views and shows no data of its own: `Stack`, `Split`, `Columns`, `Tabs`, and `When`, which loads for its condition alone. | the five types; "a layout" | `Cards.Layout` is how cards are laid out, and says so |
 | **panel** | A View that loads its own data and refreshes on its own: `Table`, `Form`, `Editor`, `Diff`, `Markdown`, `List`, `Cards`, `Calendar`, `Toolbar`, `FileUpload`. Drawn in a frame, but for a `Toolbar`, which has none. | the eleven types; "a panel's `Load`", "the panel says Could not load" | leaf |
 | **view id** | A View's position in the page: `p` for the page's View, `p.0` for the first in a `Stack`, `p.1.0` for the first in the second. Stable. | the form field `_view`, the header `X-Webui-View`, `data-view`, element ids that start with it | `_leaf`, `X-Webui-Leaf`, `data-leaf`, "leaf address" |
-| **view state** | What a View keeps in the address: a table's sort, filters and offset, a list's limit, a calendar's month, the selected tab. Named by the View's title as a slug, then `.sort`, `.limit`, `.month`, `.tab`. | `devices.sort=name`, `tabs.tab=raw-events` | |
+| **view state** | What a View keeps in the address: a table's sort, filters and offset, a list's limit, a calendar's month, the selected tab. Named by the View's `ID`, or by its title as a slug when it has none, then `.sort`, `.limit`, `.month`, `.tab`. | `devices.sort=name`, `tabs.tab=raw-events` | |
 
 A page's View is a panel or a layout. There is no other kind, so a new kind of View is one or the other.
 

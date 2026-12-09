@@ -120,6 +120,7 @@ var (
 	// A Time reads as a moment does, in a table sorted and filtered by it.
 	LastSeen = webui.Time[Device]{
 		Label: "Last seen",
+		ID:    "last-seen", // the column is named by this in a saved link, so rewording or translating the label does not move one
 		Load:  func(d Device) time.Time { return d.LastSeen },
 	}
 	Rate = webui.Slider[Device]{

@@ -15,8 +15,14 @@ import (
 // address. Otherwise it is a [String], with the rules and the Placeholder of one, but not a Secret or a text area, which are inputs of their own.
 type Email[M any] struct {
 	// Label is the column header and the input's label. In a table it also names the
-	// column in the address.
+	// column in the address, unless an ID does.
 	Label string
+
+	// ID is the column's identity, which outlives its label: wherever the column has to be named apart from its text (a saved link to the table sorted
+	// or filtered by it, and what a source is asked about it) the ID names it, and the label in lower case with dashes does when there is none. Reword
+	// or translate the label and the column is still the same column to every link that was saved if it has an ID. It is lower-case letters, digits and
+	// single dashes, and no other column of the table has it. It does nothing outside a table.
+	ID string
 
 	// Load reads the address from the model. An empty one is no value.
 	Load func(M) string
@@ -51,7 +57,7 @@ type Email[M any] struct {
 func (a Email[M]) label() string { return a.Label }
 
 func (a Email[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help}
+	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
 // Phone projects a string field of M that holds a phone number. The browser draws a telephone input, which has a keypad on a phone and
@@ -63,8 +69,14 @@ func (a Email[M]) meta() accessorMeta {
 // typed (see DefaultCountry); the server makes the one number of them. Otherwise it is a [String].
 type Phone[M any] struct {
 	// Label is the column header and the input's label. In a table it also names the
-	// column in the address.
+	// column in the address, unless an ID does.
 	Label string
+
+	// ID is the column's identity, which outlives its label: wherever the column has to be named apart from its text (a saved link to the table sorted
+	// or filtered by it, and what a source is asked about it) the ID names it, and the label in lower case with dashes does when there is none. Reword
+	// or translate the label and the column is still the same column to every link that was saved if it has an ID. It is lower-case letters, digits and
+	// single dashes, and no other column of the table has it. It does nothing outside a table.
+	ID string
 
 	// Load reads the number from the model. An empty one is no value.
 	Load func(M) string
@@ -106,7 +118,7 @@ type Phone[M any] struct {
 func (a Phone[M]) label() string { return a.Label }
 
 func (a Phone[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help}
+	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
 // Website projects a string field of M that holds a web address, to be typed: the browser draws a web address input and refuses a value
@@ -115,8 +127,14 @@ func (a Phone[M]) meta() accessorMeta {
 // is likely to be linked, and the rules popover says so. Otherwise it is a [String].
 type Website[M any] struct {
 	// Label is the column header and the input's label. In a table it also names the
-	// column in the address.
+	// column in the address, unless an ID does.
 	Label string
+
+	// ID is the column's identity, which outlives its label: wherever the column has to be named apart from its text (a saved link to the table sorted
+	// or filtered by it, and what a source is asked about it) the ID names it, and the label in lower case with dashes does when there is none. Reword
+	// or translate the label and the column is still the same column to every link that was saved if it has an ID. It is lower-case letters, digits and
+	// single dashes, and no other column of the table has it. It does nothing outside a table.
+	ID string
 
 	// Load reads the address from the model. An empty one is no value.
 	Load func(M) string
@@ -151,7 +169,7 @@ type Website[M any] struct {
 func (a Website[M]) label() string { return a.Label }
 
 func (a Website[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help}
+	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
 // ColorPicker projects a string field of M that holds a colour, "#rrggbb", chosen with the browser's picker. A picker cannot be empty: a field
@@ -159,8 +177,14 @@ func (a Website[M]) meta() accessorMeta {
 // or the text of a string. The server checks that what is submitted is "#" and six hex digits.
 type ColorPicker[M any] struct {
 	// Label is the column header and the input's label. In a table it also names the
-	// column in the address.
+	// column in the address, unless an ID does.
 	Label string
+
+	// ID is the column's identity, which outlives its label: wherever the column has to be named apart from its text (a saved link to the table sorted
+	// or filtered by it, and what a source is asked about it) the ID names it, and the label in lower case with dashes does when there is none. Reword
+	// or translate the label and the column is still the same column to every link that was saved if it has an ID. It is lower-case letters, digits and
+	// single dashes, and no other column of the table has it. It does nothing outside a table.
+	ID string
 
 	// Load reads the color from the model, as "#rrggbb".
 	Load func(M) string
@@ -186,7 +210,7 @@ type ColorPicker[M any] struct {
 func (a ColorPicker[M]) label() string { return a.Label }
 
 func (a ColorPicker[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help}
+	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
 // validateTextRules checks what the rules of a text say of themselves: that the pattern can be read by both engines, that the lengths

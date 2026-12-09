@@ -1,6 +1,7 @@
 package args
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 	"strings"
@@ -40,6 +41,43 @@ func RangeKeys(id, column string) (lower, upper string) {
 // is carried through the page's own links like any other view state. Its value
 // is an address, which may itself carry one: a chain of pages unwinds in order.
 const FromKey = "webui" + ViewSep + "from"
+
+// The ways an ID can be unfit to name a column, a tab or a view. Each is the one thing that is wrong with it, said so that it reads after "the ID is not valid:", and
+// each is returned as it is, so a caller can tell them apart with [errors.Is].
+var (
+	ErrIDEmpty        = errors.New("it is empty")
+	ErrIDViewSep      = errors.New(`it has a "." in it, which is what marks the state of a view in the address`)
+	ErrIDUpperCase    = errors.New("it has an upper-case letter in it: use lower case")
+	ErrIDBadCharacter = errors.New("it has a character in it that is not a letter, a digit or a dash, such as a space or an underscore")
+	ErrIDDashAtEdge   = errors.New("it starts or ends with a dash")
+	ErrIDDoubleDash   = errors.New("it has two dashes in a row")
+)
+
+// ValidID is nil when id can name a column, a tab or a view, and otherwise the first thing that is wrong with it, as one of the Err values above. It is valid when [Slug]
+// would leave it as it is: lower-case letters and digits, with single dashes between, so it cannot hold the separator that marks view state, and it is spelled as the address
+// spells any name.
+func ValidID(id string) error {
+	if id == "" {
+		return ErrIDEmpty
+	}
+	for _, r := range id {
+		switch {
+		case r == '.':
+			return ErrIDViewSep
+		case unicode.IsUpper(r):
+			return ErrIDUpperCase
+		case r != '-' && !unicode.IsLetter(r) && !unicode.IsDigit(r):
+			return ErrIDBadCharacter
+		}
+	}
+	switch {
+	case strings.HasPrefix(id, "-") || strings.HasSuffix(id, "-"):
+		return ErrIDDashAtEdge
+	case strings.Contains(id, "--"):
+		return ErrIDDoubleDash
+	}
+	return nil
+}
 
 // Slug is the name a label has in an address: lower-case letters and digits,
 // each run of anything else a single dash, none at the ends. "Mean rate / s" is

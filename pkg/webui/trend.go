@@ -27,6 +27,12 @@ type Trend[M any] struct {
 	// the chart's text alternative.
 	Label string
 
+	// ID is the column's identity, which outlives its label: wherever the column has to be named apart from its text (a saved link to the table sorted
+	// or filtered by it, and what a source is asked about it) the ID names it, and the label in lower case with dashes does when there is none. Reword
+	// or translate the label and the column is still the same column to every link that was saved if it has an ID. It is lower-case letters, digits and
+	// single dashes, and no other column of the table has it. It does nothing outside a table.
+	ID string
+
 	// Load reads the points of the line, in order, and the change as a percent: 4.4 for a rise of 4.4%, and nil for no change. A point that is not
 	// a number (NaN, or infinite) is left out of the line, and a change that is not one is shown as a dash. No points draw no chart.
 	Load func(M) ([]float64, *float64)
@@ -48,7 +54,7 @@ type Trend[M any] struct {
 func (a Trend[M]) label() string { return a.Label }
 
 func (a Trend[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help}
+	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
 // ASSERT: Trend implements Accessor

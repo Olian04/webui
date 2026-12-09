@@ -37,7 +37,7 @@ type Field struct {
 
 	Rules Rules
 
-	Key         string // the label as the address names it, lower-cased with dashes: what Query.Sort carries
+	Key         string // the name the address gives the column: its accessor's ID, or its label lower-cased with dashes; what Query.Sort carries
 	Placeholder string // from the accessor
 
 	// Options is the fixed set of values a column can hold, when it has one: a

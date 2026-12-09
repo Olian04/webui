@@ -62,17 +62,26 @@ type When[M any] struct {
 	View View
 }
 
-// Tab is one panel in Tabs. It is selected in the address by its label, in lower
+// Tab is one panel in Tabs. It is selected in the address by its ID, or by its label in lower
 // case with dashes for anything else: the "Raw events" tab is "?tabs.tab=raw-events".
 type Tab struct {
-	// Label is the text of the tab, and what names it in the address.
+	// Label is the text of the tab, and what names it in the address unless an ID does.
 	Label string
+
+	// ID is the tab's identity, which outlives its label: a saved link that selects the tab ("?tabs.tab=raw-events") names it by its ID, or by its label in lower case with
+	// dashes when there is none. Reword or translate the label and the link still selects the tab if it has an ID. It is lower-case letters, digits and single dashes.
+	ID string
 
 	// View is what the tab shows, loaded only while the tab is selected.
 	View View
 }
 
-func (t Tab) key() string { return args.Slug(t.Label) }
+func (t Tab) key() string {
+	if t.ID != "" {
+		return t.ID
+	}
+	return args.Slug(t.Label)
+}
 
 // Tabs is a set of labelled Views, of which one is shown at a time. The selected
 // tab is kept in the address as "tabs.tab" ("tabs-2.tab" for a second Tabs on the
@@ -136,23 +145,37 @@ func (t Tabs) validateView(v *viewValidator) {
 		v.add("Tabs has no Tab", "Declare at least one Tab.")
 	}
 	seen := map[string]bool{}
+	// The panels of one Tabs are never on screen together, so each starts from the view IDs that were taken before the Tabs, and may repeat another panel's.
+	before, all := maps.Clone(v.viewIDs), map[string]bool{}
 	for i, p := range t {
+		if p.ID != "" {
+			if err := args.ValidID(p.ID); err != nil {
+				v.add(fmt.Sprintf("Tabs[%d]: the ID %q of the tab %q is not valid: %v", i, p.ID, p.Label, err),
+					"An ID is lower-case letters, digits and single dashes, such as \"raw-events\".")
+			}
+		}
 		switch {
 		case p.Label == "":
 			v.add(fmt.Sprintf("Tabs[%d] has no Label", i), "Set Label; it is the tab text.")
 		case p.key() == "":
-			v.add(fmt.Sprintf("Tabs[%d]: the label %q has no letters or digits", i, p.Label),
-				"A tab is named in the address by its label; use one with a letter or digit in it.")
+			v.add(fmt.Sprintf("Tabs[%d]: the label %q has no letters or digits to name the tab by", i, p.Label),
+				"Set ID on the tab, such as ID: \"logs\", or use a label with a letter or digit in it.")
 		case seen[p.key()]:
-			v.add(fmt.Sprintf("Tabs[%d]: the label %q names the same tab as another in the address", i, p.Label),
-				"Reword one of them; a tab is named in the address by its label, in lower case.")
+			v.add(fmt.Sprintf("Tabs[%d]: the tab %q has the same name, %q, as another", i, p.Label, p.key()),
+				"Set ID on one of them (or reword a label): a tab is named by its ID, or by its label in lower case.")
 		}
 		seen[p.key()] = true
 		if p.View == nil {
 			v.add(fmt.Sprintf("Tabs[%d] has no View", i), "Set View to "+viewKinds+".")
 			continue
 		}
+		v.viewIDs = maps.Clone(before)
 		p.View.validateView(v)
+		maps.Copy(all, v.viewIDs)
+	}
+	v.viewIDs = all
+	if len(all) == 0 {
+		v.viewIDs = before
 	}
 }
 
@@ -220,6 +243,31 @@ func assignViewIDs(body ir.Node) {
 		taken[id] = true
 		return id
 	}
+	// The IDs that views were given are kept as they were written, and what is named by a title keeps out of their way, wherever on the page they are.
+	taken0 := map[string]bool{}
+	var reserve func(n ir.Node)
+	reserve = func(n ir.Node) {
+		switch n := n.(type) {
+		case *ir.Table:
+			if n.ID != "" {
+				taken0[n.ID] = true
+			}
+		case *ir.Items:
+			if n.ID != "" {
+				taken0[n.ID] = true
+			}
+		case *ir.Calendar:
+			if n.ID != "" {
+				taken0[n.ID] = true
+			}
+		}
+		if n != nil {
+			for _, c := range n.Children() {
+				reserve(c)
+			}
+		}
+	}
+	reserve(body)
 	walk = func(n ir.Node, taken map[string]bool) {
 		switch n := n.(type) {
 		case *ir.Tabs:
@@ -232,15 +280,21 @@ func assignViewIDs(body ir.Node) {
 			}
 			maps.Copy(taken, all)
 		case *ir.Table:
-			base := args.Slug(n.Title)
-			if base == "" {
-				base = "table"
+			if n.ID == "" {
+				base := args.Slug(n.Title)
+				if base == "" {
+					base = "table"
+				}
+				n.ID = claim(base, taken)
 			}
-			n.ID = claim(base, taken)
 		case *ir.Items:
-			n.ID = claim(itemsViewID(n), taken)
+			if n.ID == "" {
+				n.ID = claim(itemsViewID(n), taken)
+			}
 		case *ir.Calendar:
-			n.ID = claim(calendarViewID(n), taken)
+			if n.ID == "" {
+				n.ID = claim(calendarViewID(n), taken)
+			}
 		default: // a layout: what it holds is named among what is around it
 			if n != nil {
 				for _, c := range n.Children() {
@@ -249,5 +303,5 @@ func assignViewIDs(body ir.Node) {
 			}
 		}
 	}
-	walk(body, map[string]bool{})
+	walk(body, taken0)
 }

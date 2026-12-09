@@ -35,7 +35,10 @@ type PagedQuery struct {
 }
 
 // ColumnRef is a column of a table, as every accessor is one: it is what a query is asked about. It has no methods of its own that a program can call or write.
-type ColumnRef interface{ label() string }
+type ColumnRef interface {
+	label() string
+	meta() accessorMeta
+}
 
 // SortedBy is whether the table is sorted by the column, which is the accessor the column was declared with. The direction is [PagedQuery.Desc]. A table that is not sorted is sorted
 // by no column, and the source then uses its own order.
@@ -52,10 +55,13 @@ type Bounds[T any] struct {
 	Max *T
 }
 
-// keyOf is the name the address gives the column: its label as the address spells it. A table refuses two columns of the same key, so it names one.
+// keyOf is the name the address gives the column: its ID when it has one, else its label as the address spells it. A table refuses two columns of the same key, so it names one.
 func keyOf(c ColumnRef) string {
 	if c == nil {
 		return ""
+	}
+	if k := c.meta().ID; k != "" {
+		return k
 	}
 	return args.Slug(c.label())
 }
