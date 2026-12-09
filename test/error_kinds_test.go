@@ -75,3 +75,12 @@ func TestAPathAndAPrefixAreInvalid(t *testing.T) {
 	_, err = webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p", View: webui.Stack{}}, webui.Page[webui.NoArgs]{Path: "/p", View: webui.Stack{}}}}.Compile("/admin")
 	assert.True(t, errors.Is(err, webui.ErrDuplicate))
 }
+
+// SearchRows with nothing to search says so with a name.
+func TestSearchRowsWithNothingToSearchIsNamed(t *testing.T) {
+	t.Parallel()
+
+	search := webui.SearchRows[Device, webui.NoArgs](nil, nil)
+	_, err := search(context.Background(), "q", 5)
+	assert.True(t, errors.Is(err, webui.ErrSearchIncomplete))
+}

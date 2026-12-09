@@ -1,6 +1,7 @@
 package markdown
 
 import (
+	"errors"
 	"regexp"
 	"strings"
 	"testing"
@@ -354,4 +355,31 @@ func TestACodeBlockCopiesAsItWasWritten(t *testing.T) {
 
 	r := Render("```go\n\tx := \"<a>\" & b\n\n  y\n```\n", Options{})
 	has(t, r.HTML, "data-copy-code=\"\tx := &#34;&lt;a&gt;&#34; &amp; b\n\n  y\"")
+}
+
+// An origin that is refused is refused for a reason that has a name, so that what is said of it is not decided by reading what was said before.
+func TestAnOriginIsRefusedForANamedReason(t *testing.T) {
+	t.Parallel()
+
+	for in, want := range map[string]error{
+		"https://exa mple.com":      ErrOriginUnsafe,
+		"https://example.com;x":     ErrOriginUnsafe,
+		"https://[::1":              ErrOriginNotAddress,
+		"http://example.com":        ErrOriginScheme,
+		"example.com":               ErrOriginScheme,
+		"https://user@example.com":  ErrOriginUser,
+		"https://example.com/path":  ErrOriginExtra,
+		"https://example.com?x=1":   ErrOriginExtra,
+		"https://":                  ErrOriginNoHost,
+		"https://-example.com":      ErrOriginHost,
+		"https://exämple.com":       ErrOriginHost,
+		"https://example.com:0":     ErrOriginPort,
+		"https://example.com:99999": ErrOriginPort,
+		"https://example.com:abc":   ErrOriginNotAddress,
+	} {
+		_, err := Origin(in)
+		if !errors.Is(err, want) {
+			t.Errorf("Origin(%q) = %v, want %v", in, err, want)
+		}
+	}
 }

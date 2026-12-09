@@ -249,6 +249,7 @@ func TestAFileUploadLargerThanMaxSizeIsRefused(t *testing.T) {
 	assert.Equal(t, flashOf(rec), "eMust be at most 1000 bytes.")
 	assert.Equal(t, s.count(), 1)
 	assert.True(t, s.last().err != nil)
+	assert.True(t, errors.Is(s.last().err, webui.ErrFileTooLarge)) // by what it is, and not by its words
 	assert.True(t, len(s.last().data) <= 1000)
 
 	// A Run that stops early, with the file unread, is not let off: the rest of it is read by the library, and is too large.
