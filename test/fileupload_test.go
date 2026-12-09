@@ -561,9 +561,9 @@ func newChoiceShop(edit func(*webui.FileUpload[choice])) *choiceShop {
 				Label: "Note", Rules: webui.StringRules{MinLen: 3},
 				Load: func(c choice) string { return c.Note }, Store: func(c *choice, v string) { c.Note = v },
 			},
-			webui.Select[choice]{
+			webui.Select[choice, string]{
 				Label: "Channel", Required: true,
-				Options: []webui.Option{{Value: "stable"}, {Value: "beta"}},
+				Options: []webui.Option[string]{{Value: "stable"}, {Value: "beta"}},
 				Load:    func(c choice) []string { return []string{c.Channel} }, Store: func(c *choice, v []string) { c.Channel = v[0] },
 			},
 		},

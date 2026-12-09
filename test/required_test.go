@@ -62,7 +62,7 @@ func TestRequiredOnAnAccessorRefusesAnEmptySubmission(t *testing.T) {
 		webui.Email[wants]{Label: "F", Required: true, Load: func(w wants) string { return w.Text }, Store: func(w *wants, v string) { w.Text = v }},
 		webui.Phone[wants]{Label: "F", Required: true, Load: func(w wants) string { return w.Text }, Store: func(w *wants, v string) { w.Text = v }},
 		webui.Website[wants]{Label: "F", Required: true, Load: func(w wants) string { return w.Text }, Store: func(w *wants, v string) { w.Text = v }},
-		webui.Select[wants]{Label: "F", Required: true, Options: []webui.Option{{Value: "a", Label: "A"}, {Value: "b", Label: "B"}},
+		webui.Select[wants, string]{Label: "F", Required: true, Options: []webui.Option[string]{{Value: "a", Label: "A"}, {Value: "b", Label: "B"}},
 			Load: func(w wants) []string { return w.Pick }, Store: func(w *wants, v []string) { w.Pick = v }},
 	} {
 		h, saved := wantsApp(start, field)

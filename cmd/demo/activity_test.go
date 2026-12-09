@@ -131,7 +131,7 @@ func TestTheEscalationNoticeIsShownOnlyWhileCriticalAlertsAreOpen(t *testing.T) 
 
 	var critical []string
 	for _, a := range service.OpenAlerts() {
-		if a.Severity == "critical" {
+		if a.Severity == SeverityCritical {
 			critical = append(critical, a.ID)
 		}
 	}

@@ -75,7 +75,7 @@ func TestAReadOnlyFieldShowsItsHelpAndEveryKindOfAccessorHasOne(t *testing.T) {
 		webui.Int[helped]{Label: "G", Help: help, Load: func(h helped) int { return h.Count }},
 		webui.Float[helped]{Label: "H", Help: help, Load: func(_ helped) float64 { return 1 }},
 		webui.Slider[helped]{Label: "I", Help: help, Min: 0, Max: 5, Load: func(_ helped) float64 { return 1 }},
-		webui.Select[helped]{Label: "J", Help: help, Load: func(_ helped) []string { return nil }},
+		webui.Select[helped, string]{Label: "J", Help: help, Load: func(_ helped) []string { return nil }},
 		webui.Time[helped]{Label: "K", Help: help, Load: func(_ helped) time.Time { return time.Unix(1_700_000_000, 0) }},
 		webui.OptionalTime[helped]{Label: "L", Help: help, Load: func(_ helped) *time.Time { return nil }},
 		webui.OptionalInt[helped]{Label: "M", Help: help, Load: func(_ helped) *int { return nil }},

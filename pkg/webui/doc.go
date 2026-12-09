@@ -197,7 +197,10 @@
 // A [Select] is a choice from a list of options. Read, it is a badge for each value it
 // holds, coloured by its option's [Tone]; edited, it is a drop-down list, or with Multi
 // a list to choose several from. Its Options are written out, or read when a request is
-// answered with LoadOptions, for what the app keeps in a database.
+// answered with LoadOptions, for what the app keeps in a database. A Select is of the type of
+// value that its field holds: Select[M, string] for words, or Select[M, Status] when the field is a type
+// of its own made of a string, so that Load, Store, the Options and what a table's source is told of the
+// filter ([Select.Filter]) are all of that type and none is a string to be converted by hand.
 //
 // A [Time] or an [OptionalTime] is a time.Time, shown in UTC with its zone and for every visitor,
 // and with a Store is a date and time picker, in UTC; with DateOnly it is a date picker, and a day is midnight UTC. The zero time is

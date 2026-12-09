@@ -30,7 +30,7 @@ var (
 	qName  = webui.String[queried]{Label: "Name", Load: func(q queried) string { return q.Name }}
 	qSite  = webui.URL[queried]{Label: "Site", Load: func(q queried) string { return q.Site }}
 	qMail  = webui.Email[queried]{Label: "Mail", Load: func(q queried) string { return q.Mail }}
-	qTags  = webui.Select[queried]{Label: "Tags", Multi: true, Options: []webui.Option{{Value: "a"}, {Value: "b"}, {Value: "c"}}, Load: func(q queried) []string { return q.Tags }}
+	qTags  = webui.Select[queried, string]{Label: "Tags", Multi: true, Options: []webui.Option[string]{{Value: "a"}, {Value: "b"}, {Value: "c"}}, Load: func(q queried) []string { return q.Tags }}
 	qOn    = webui.Bool[queried]{Label: "On", Load: func(q queried) bool { return q.On }}
 	qCount = webui.Int[queried]{Label: "Count", Load: func(q queried) int { return q.Count }}
 	qSpare = webui.OptionalInt[queried]{Label: "Spare", Load: func(q queried) *int { return q.Spare }}

@@ -34,7 +34,7 @@ func rowsApp(load func(context.Context) ([]Device, webui.Loaded)) http.Handler {
 			Loader:   webui.RowsLoader[Device]{Load: load},
 			Columns: []webui.Accessor[Device]{
 				webui.String[Device]{Label: "ID", Load: func(d Device) string { return d.Id }},
-				webui.Select[Device]{
+				webui.Select[Device, string]{
 					Label: "Status",
 					Load: func(d Device) []string {
 						if d.Count%2 == 0 {
@@ -42,7 +42,7 @@ func rowsApp(load func(context.Context) ([]Device, webui.Loaded)) http.Handler {
 						}
 						return []string{"degraded"}
 					},
-					Options: []webui.Option{{Value: "healthy", Tone: webui.ToneOK}, {Value: "degraded", Tone: webui.ToneWarning}},
+					Options: []webui.Option[string]{{Value: "healthy", Tone: webui.ToneOK}, {Value: "degraded", Tone: webui.ToneWarning}},
 				},
 				webui.Int[Device]{Label: "Occurrences", Load: func(d Device) int { return d.Count }},
 			},
@@ -194,7 +194,7 @@ func TestRowActionsWorkOverRows(t *testing.T) {
 // classes are whatever the rows hold.
 func storageTable(rows bool) http.Handler {
 	items := []Device{{Id: "a", Ip: "STANDARD"}, {Id: "b", Ip: "glacier"}, {Id: "c", Ip: "STANDARD"}, {Id: "d", Ip: "GLACIER"}}
-	class := webui.Select[Device]{Label: "Class", Load: func(d Device) []string { return []string{d.Ip} }} // no Options
+	class := webui.Select[Device, string]{Label: "Class", Load: func(d Device) []string { return []string{d.Ip} }} // no Options
 	tbl := webui.Table[Device]{
 		Title:   "Objects",
 		Columns: []webui.Accessor[Device]{formID, class},

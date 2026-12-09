@@ -13,9 +13,9 @@ type Check struct{ Name, Status, Took, Detail, At string }
 
 var (
 	CheckName   = webui.String[Check]{Label: "Check", Load: func(c Check) string { return c.Name }}
-	CheckStatus = webui.Select[Check]{
+	CheckStatus = webui.Select[Check, string]{
 		Label: "Status", Load: func(c Check) []string { return []string{c.Status} },
-		Options: []webui.Option{{Value: "ok", Tone: webui.ToneOK}, {Value: "warning", Tone: webui.ToneWarning}, {Value: "critical", Tone: webui.ToneCritical}},
+		Options: []webui.Option[string]{{Value: "ok", Tone: webui.ToneOK}, {Value: "warning", Tone: webui.ToneWarning}, {Value: "critical", Tone: webui.ToneCritical}},
 	}
 	CheckTook   = webui.String[Check]{Label: "Took", Load: func(c Check) string { return c.Took }}
 	CheckDetail = webui.String[Check]{Label: "Detail", Load: func(c Check) string { return c.Detail }}

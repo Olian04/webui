@@ -36,7 +36,7 @@ var (
 	pAge    = webui.String[story]{Label: "Age", Load: func(p story) string { return p.Age }}
 	pSource = webui.String[story]{Label: "Source", Load: func(p story) string { return p.Source }}
 	pPoints = webui.Int[story]{Label: "Points", Load: func(p story) int { return p.Points }, Format: func(n int) string { return fmt.Sprintf("%d points", n) }}
-	pKind   = webui.Select[story]{Label: "Kind", Load: func(p story) []string { return []string{p.Kind} }, Options: []webui.Option{
+	pKind   = webui.Select[story, string]{Label: "Kind", Load: func(p story) []string { return []string{p.Kind} }, Options: []webui.Option[string]{
 		{Value: "live", Label: "Live", Tone: webui.ToneCritical}, {Value: "news", Label: "News"},
 	}}
 )
@@ -426,8 +426,8 @@ func TestAListOrCardsThatCannotBeDrawnIsACompileError(t *testing.T) {
 		"a negative page":       {webui.List[story]{Loader: load, Headline: pTitle, PageSize: -1}, []string{"List.PageSize"}},
 		"an href with no url":   {webui.List[story]{Loader: load, Headline: pTitle, Open: webui.Href[story]{}}, []string{"List.Open", "Href", "URL"}},
 		"a url headline":        {webui.List[story]{Loader: load, Headline: webui.URL[story]{Label: "T", Load: pLink}}, []string{"List.Headline", "URL"}},
-		"a badge no load":       {webui.List[story]{Loader: load, Headline: pTitle, Badge: webui.Select[story]{Label: "K"}}, []string{"List.Badge", "Load"}},
-		"a badge with a store":  {webui.List[story]{Loader: load, Headline: pTitle, Badge: webui.Select[story]{Label: "K", Load: pKind.Load, Store: func(*story, []string) {}, Options: pKind.Options}}, []string{"List.Badge", "Store"}},
+		"a badge no load":       {webui.List[story]{Loader: load, Headline: pTitle, Badge: webui.Select[story, string]{Label: "K"}}, []string{"List.Badge", "Load"}},
+		"a badge with a store":  {webui.List[story]{Loader: load, Headline: pTitle, Badge: webui.Select[story, string]{Label: "K", Load: pKind.Load, Store: func(*story, []string) {}, Options: pKind.Options}}, []string{"List.Badge", "Store"}},
 		"a bad origin":          {webui.List[story]{Loader: load, Headline: pTitle, Image: func(story) string { return "" }, TrustedOrigins: []string{"http://x.example"}}, []string{"\"http://x.example\"", "List.TrustedOrigins[0]"}},
 		"origins and no image":  {webui.List[story]{Loader: load, Headline: pTitle, TrustedOrigins: []string{"https://x.example"}}, []string{"List", "TrustedOrigins", "Image"}},
 		"cards, no load":        {webui.Cards[story]{Headline: pTitle}, []string{"Cards", "Load"}},

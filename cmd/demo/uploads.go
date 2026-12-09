@@ -144,15 +144,15 @@ var FirmwarePage = webui.Page[webui.NoArgs]{
 				return FirmwareChoice{Taken: "refuse", Channel: "stable"}, webui.Ready()
 			},
 			Fields: []webui.Accessor[FirmwareChoice]{
-				webui.Select[FirmwareChoice]{
+				webui.Select[FirmwareChoice, string]{
 					Label: "If an image has the same name", Required: true,
-					Options: []webui.Option{{Value: "refuse", Label: "Refuse it"}, {Value: "replace", Label: "Replace it"}},
+					Options: []webui.Option[string]{{Value: "refuse", Label: "Refuse it"}, {Value: "replace", Label: "Replace it"}},
 					Load:    func(c FirmwareChoice) []string { return []string{c.Taken} },
 					Store:   func(c *FirmwareChoice, v []string) { c.Taken = v[0] },
 				},
-				webui.Select[FirmwareChoice]{
+				webui.Select[FirmwareChoice, string]{
 					Label: "Release channel", Required: true,
-					Options: []webui.Option{{Value: "stable", Label: "Stable"}, {Value: "beta", Label: "Beta"}},
+					Options: []webui.Option[string]{{Value: "stable", Label: "Stable"}, {Value: "beta", Label: "Beta"}},
 					Load:    func(c FirmwareChoice) []string { return []string{c.Channel} },
 					Store:   func(c *FirmwareChoice, v []string) { c.Channel = v[0] },
 				},

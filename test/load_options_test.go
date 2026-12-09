@@ -18,22 +18,22 @@ import (
 // teams is what an app keeps its options in: it changes between requests.
 type teams struct {
 	mu   sync.Mutex
-	list []webui.Option
+	list []webui.Option[string]
 	err  error
 	read int
 }
 
-func (s *teams) set(options ...webui.Option) {
+func (s *teams) set(options ...webui.Option[string]) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.list = options
 }
 
-func (s *teams) load(context.Context) ([]webui.Option, error) {
+func (s *teams) load(context.Context) ([]webui.Option[string], error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.read++
-	return append([]webui.Option(nil), s.list...), s.err
+	return append([]webui.Option[string](nil), s.list...), s.err
 }
 
 type issue struct {
@@ -41,8 +41,8 @@ type issue struct {
 	Team []string
 }
 
-func issueTeam(s *teams) webui.Select[issue] {
-	return webui.Select[issue]{
+func issueTeam(s *teams) webui.Select[issue, string] {
+	return webui.Select[issue, string]{
 		Label:       "Team",
 		Load:        func(t issue) []string { return t.Team },
 		Store:       func(t *issue, v []string) { t.Team = v },
@@ -75,7 +75,7 @@ func TestASelectThatReadsItsOptionsOffersAndChecksWhatThereIsNow(t *testing.T) {
 	t.Parallel()
 
 	s := &teams{}
-	s.set(webui.Option{Value: "red", Label: "Red team", Tone: webui.ToneCritical}, webui.Option{Value: "blue"})
+	s.set(webui.Option[string]{Value: "red", Label: "Red team", Tone: webui.ToneCritical}, webui.Option[string]{Value: "blue"})
 	var saved issue
 	h := issueForm(s, &saved)
 
@@ -90,14 +90,14 @@ func TestASelectThatReadsItsOptionsOffersAndChecksWhatThereIsNow(t *testing.T) {
 	assert.Equal(t, len(saved.Team), 0)
 
 	// Someone adds a team: the next request offers it and accepts it, with no restart.
-	s.set(webui.Option{Value: "red"}, webui.Option{Value: "blue"}, webui.Option{Value: "green", Label: "Green"})
+	s.set(webui.Option[string]{Value: "red"}, webui.Option[string]{Value: "blue"}, webui.Option[string]{Value: "green", Label: "Green"})
 	assert.True(t, slices.Contains(offered(pageOf(t, h, "/admin/t")), page.Option{Value: "green", Text: "Green"}))
 	code, _ = submitTeam(h, "green")
 	assert.Equal(t, code, http.StatusSeeOther)
 	assert.DeepEqual(t, saved.Team, []string{"green"})
 
 	// And one that is taken away is refused, though a form that was opened before still offers it.
-	s.set(webui.Option{Value: "red"})
+	s.set(webui.Option[string]{Value: "red"})
 	code, body := submitTeam(h, "blue")
 	assert.Equal(t, code, http.StatusUnprocessableEntity)
 	refused := page.Parse(t, body)
@@ -109,12 +109,12 @@ func TestASelectThatIsReadSaysWhatTheOptionsReadNow(t *testing.T) {
 	t.Parallel()
 
 	s := &teams{}
-	s.set(webui.Option{Value: "red", Label: "Red team", Tone: webui.ToneCritical})
+	s.set(webui.Option[string]{Value: "red", Label: "Red team", Tone: webui.ToneCritical})
 	form := webui.Form[issue]{
 		Load: func(context.Context) (issue, webui.Loaded) {
 			return issue{Team: []string{"red", "gone"}}, webui.Ready()
 		},
-		Fields: []webui.Accessor[issue]{webui.Select[issue]{Label: "Team", Load: func(t issue) []string { return t.Team }, LoadOptions: s.load}},
+		Fields: []webui.Accessor[issue]{webui.Select[issue, string]{Label: "Team", Load: func(t issue) []string { return t.Team }, LoadOptions: s.load}},
 	}
 	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/t", View: form}}}.MustCompile("/admin")
 	team := page.One(t, "the Team", pageOf(t, h, "/admin/t").ByRole("group", "Team"))
@@ -128,10 +128,10 @@ func TestATablesFilterOffersTheOptionsThatAreReadAndKeepsOnlyThose(t *testing.T)
 	t.Parallel()
 
 	s := &teams{}
-	s.set(webui.Option{Value: "red"}, webui.Option{Value: "blue"})
+	s.set(webui.Option[string]{Value: "red"}, webui.Option[string]{Value: "blue"})
 	var asked [][]string
 	var mu sync.Mutex
-	team := webui.Select[issue]{Label: "Team", Load: func(t issue) []string { return t.Team }, LoadOptions: s.load}
+	team := webui.Select[issue, string]{Label: "Team", Load: func(t issue) []string { return t.Team }, LoadOptions: s.load}
 	declared := webui.Page[webui.NoArgs]{Path: "/t", View: webui.Table[issue]{
 		Title: "Issues",
 		Loader: webui.PagedLoader[issue]{Load: func(_ context.Context, q webui.PagedQuery) (webui.PagedWindow[issue], webui.Loaded) {
@@ -156,7 +156,7 @@ func TestATablesFilterOffersTheOptionsThatAreReadAndKeepsOnlyThose(t *testing.T)
 	}
 	assert.DeepEqual(t, filterValues(), []string{"red", "blue"})
 
-	s.set(webui.Option{Value: "red"}, webui.Option{Value: "blue"}, webui.Option{Value: "green"})
+	s.set(webui.Option[string]{Value: "red"}, webui.Option[string]{Value: "blue"}, webui.Option[string]{Value: "green"})
 	assert.DeepEqual(t, filterValues(), []string{"red", "blue", "green"})
 
 	mu.Lock()
@@ -174,7 +174,7 @@ func TestATableThatHoldsItsRowsFiltersByTheValuesItsRowsHoldAndSaysThemAsTheOpti
 	t.Parallel()
 
 	s := &teams{}
-	s.set(webui.Option{Value: "red"}, webui.Option{Value: "blue"})
+	s.set(webui.Option[string]{Value: "red"}, webui.Option[string]{Value: "blue"})
 	declared := webui.Page[webui.NoArgs]{Path: "/t", View: webui.Table[issue]{
 		Title: "Issues",
 		Loader: webui.RowsLoader[issue]{Load: func(context.Context) ([]issue, webui.Loaded) {
@@ -182,7 +182,7 @@ func TestATableThatHoldsItsRowsFiltersByTheValuesItsRowsHoldAndSaysThemAsTheOpti
 		}},
 		Columns: []webui.Accessor[issue]{
 			webui.String[issue]{Label: "Name", Load: func(t issue) string { return t.Name }},
-			webui.Select[issue]{Label: "Team", Load: func(t issue) []string { return t.Team }, LoadOptions: s.load},
+			webui.Select[issue, string]{Label: "Team", Load: func(t issue) []string { return t.Team }, LoadOptions: s.load},
 		},
 	}}
 	h := webui.App{Pages: webui.Pages{declared}}.MustCompile("/admin")
@@ -200,7 +200,7 @@ func TestASourceOfOptionsThatFailsFailsWhatNeededIt(t *testing.T) {
 	t.Parallel()
 
 	s := &teams{}
-	s.set(webui.Option{Value: "red"})
+	s.set(webui.Option[string]{Value: "red"})
 	var saved issue
 	h := issueForm(s, &saved)
 	s.err = errors.New("the database is down")
@@ -224,7 +224,7 @@ func TestASourceOfOptionsThatFailsFailsWhatNeededIt(t *testing.T) {
 func TestOptionsThatAreReadAreHeldToWhatOptionsAre(t *testing.T) {
 	t.Parallel()
 
-	for name, options := range map[string][]webui.Option{
+	for name, options := range map[string][]webui.Option[string]{
 		"an empty value":      {{Value: ""}},
 		"a value twice":       {{Value: "a"}, {Value: "a"}},
 		"a control character": {{Value: "a\x1fb"}},
@@ -242,7 +242,7 @@ func TestOptionsThatAreReadAreHeldToWhatOptionsAre(t *testing.T) {
 func TestASelectThatReadsItsOptionsIsCheckedWhenTheAppCompiles(t *testing.T) {
 	t.Parallel()
 
-	problems := func(a webui.Select[task]) string {
+	problems := func(a webui.Select[task, string]) string {
 		page := webui.Page[webui.NoArgs]{Path: "/t", View: webui.Table[task]{
 			Loader: webui.RowsLoader[task]{Load: func(context.Context) ([]task, webui.Loaded) { return nil, webui.Ready() }}, Columns: []webui.Accessor[task]{a},
 		}}
@@ -253,13 +253,13 @@ func TestASelectThatReadsItsOptionsIsCheckedWhenTheAppCompiles(t *testing.T) {
 		return all
 	}
 	load := func(task) []string { return nil }
-	source := func(context.Context) ([]webui.Option, error) { return nil, nil }
-	refuses(t, problems(webui.Select[task]{Label: "S", Load: load, Options: []webui.Option{{Value: "a"}}, LoadOptions: source}), "Options", "LoadOptions")
+	source := func(context.Context) ([]webui.Option[string], error) { return nil, nil }
+	refuses(t, problems(webui.Select[task, string]{Label: "S", Load: load, Options: []webui.Option[string]{{Value: "a"}}, LoadOptions: source}), "Options", "LoadOptions")
 
 	// A Store with a source is a select with something to choose from.
 	page := webui.Page[webui.NoArgs]{Path: "/t", View: webui.Form[task]{
 		Load:   func(context.Context) (task, webui.Loaded) { return task{}, webui.Ready() },
-		Fields: []webui.Accessor[task]{webui.Select[task]{Label: "S", Load: load, Store: func(*task, []string) {}, LoadOptions: source}},
+		Fields: []webui.Accessor[task]{webui.Select[task, string]{Label: "S", Load: load, Store: func(*task, []string) {}, LoadOptions: source}},
 	}}
 	_, err := webui.App{Pages: webui.Pages{page}}.Compile("/admin")
 	assert.NoError(t, err)
@@ -270,7 +270,7 @@ func TestAnExportSaysWhatTheOptionsReadNow(t *testing.T) {
 	t.Parallel()
 
 	s := &teams{}
-	s.set(webui.Option{Value: "red", Label: "Red team"})
+	s.set(webui.Option[string]{Value: "red", Label: "Red team"})
 	declared := webui.Page[webui.NoArgs]{Path: "/t", View: webui.Table[issue]{
 		Title:  "Issues",
 		Export: true,
@@ -279,7 +279,7 @@ func TestAnExportSaysWhatTheOptionsReadNow(t *testing.T) {
 		}},
 		Columns: []webui.Accessor[issue]{
 			webui.String[issue]{Label: "Name", Load: func(t issue) string { return t.Name }},
-			webui.Select[issue]{Label: "Team", Load: func(t issue) []string { return t.Team }, LoadOptions: s.load},
+			webui.Select[issue, string]{Label: "Team", Load: func(t issue) []string { return t.Team }, LoadOptions: s.load},
 		},
 	}}
 	h := webui.App{Pages: webui.Pages{declared}}.MustCompile("/admin")
@@ -292,8 +292,8 @@ func TestASearchFindsARowByWhatTheOptionsReadNow(t *testing.T) {
 	t.Parallel()
 
 	s := &teams{}
-	s.set(webui.Option{Value: "10.0.0.1", Label: "Edge router"})
-	byTeam := webui.Select[Device]{Label: "Role", Load: func(d Device) []string { return []string{d.Ip} }, LoadOptions: s.load}
+	s.set(webui.Option[string]{Value: "10.0.0.1", Label: "Edge router"})
+	byTeam := webui.Select[Device, string]{Label: "Role", Load: func(d Device) []string { return []string{d.Ip} }, LoadOptions: s.load}
 	h := searchApp(webui.SearchRows(
 		func(context.Context) ([]Device, webui.Loaded) { return searchDevices(), webui.Ready() },
 		deviceHit, byTeam,
@@ -302,7 +302,7 @@ func TestASearchFindsARowByWhatTheOptionsReadNow(t *testing.T) {
 	assert.Equal(t, len(got.Results), 1)
 	assert.Equal(t, got.Results[0].Title, "dev-eth 0")
 
-	s.set(webui.Option{Value: "10.0.0.2", Label: "Edge router"})
+	s.set(webui.Option[string]{Value: "10.0.0.2", Label: "Edge router"})
 	got = search(t, h, "edge")
 	assert.Equal(t, len(got.Results), 1)
 	assert.Equal(t, got.Results[0].Title, "dev-eth 1")

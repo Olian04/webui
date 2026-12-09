@@ -28,7 +28,7 @@ To see what the demo does not use yet, list the exported names of `pkg/webui` an
 | `Form`, `Editor`, `Diff`, `Markdown`, `FileUpload`, `Toolbar` | `settings.go`, `config.go`, `rule.go`, `handbook.go`, `uploads.go`, `overview.go`, `devices.go` |
 | `List`, `Cards` (`CardsScroll`, `CardsGrid`), `Calendar` | `activity.go`, `sites.go` |
 | Layout: `Stack`, `Split`, `Columns`, `Tabs`, `When` | `overview.go`, `activity.go`, `devices.go`, `health.go` |
-| Accessors: `String`, `Int`, `Float`, `Slider`, `Bool`, `Select`, `Group`, `Secret`, `Email`, `Phone`, `Website`, `ColorPicker`, `Time`, `Trend`, `File` | `settings.go`, `uploads.go`, `devices.go`, `overview.go` |
+| Accessors: `String`, `Int`, `Float`, `Slider`, `Bool`, `Select` (of a type of its own: `DeviceStatus`, `AlertSeverity`), `Group`, `Secret`, `Email`, `Phone`, `Website`, `ColorPicker`, `Time`, `Trend`, `File` | `settings.go`, `uploads.go`, `devices.go`, `overview.go` |
 | Optional accessors: `OptionalInt`, `OptionalFloat`, `OptionalSlider`, `OptionalBool`, `OptionalTime` | `settings.go` |
 | Rules: `StringRules` (`MinLen`, `MaxLen`, `StartsWith`, `EndsWith`, `Contains`, `NotStartsWith`, `NotEndsWith`, `NotContains`, `Pattern`), `NumberRules`, `PatternRule`, `ValidatePattern` | `settings.go`, `devices.go` |
 | `Action` (`Role`: `RolePrimary`, `RoleSecondary`, `RoleDestructive`; `Confirm`; `Guard`), `Disabled`, `Link`, `Href`, `Control` | `alerts.go`, `devices.go`, `overview.go` |

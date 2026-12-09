@@ -312,7 +312,7 @@ func (Group[M]) meta() accessorMeta { return accessorMeta{} }
 //
 // With script, a select that is edited is a field that can be typed into: what is typed narrows the list to the options whose words contain it, and the options are all in the page, so
 // that no request is made. Without script it is the browser's own select.
-type Select[M any] struct {
+type Select[M any, V ~string] struct {
 	// Label is the column header and the field's label. In a table it also names
 	// the column in the address.
 	Label string
@@ -327,7 +327,7 @@ type Select[M any] struct {
 	// and the tone it is drawn in. They are required with a Store, since they are what the
 	// visitor chooses from, and a value that is not among them is refused on the server.
 	// See Select for what they mean to a table's filter. Set Options, or LoadOptions, and not both.
-	Options []Option
+	Options []Option[V]
 
 	// LoadOptions reads the options when a request is answered, in place of Options. It is called for each
 	// request that draws the select, checks what was submitted for it, filters by it, exports its table
@@ -335,16 +335,16 @@ type Select[M any] struct {
 	// long it may be old. An error fails what it was asked for, as a failed Load does; a value that is empty,
 	// is listed twice, or holds a control character is an error of the source. The options it returns are
 	// as they are for Options: a value is what is stored, and a Label and a Tone are how it reads.
-	LoadOptions func(ctx context.Context) ([]Option, error)
+	LoadOptions func(ctx context.Context) ([]Option[V], error)
 
 	// Load reads the values from the model. Without Multi it returns at most one; a select
 	// that was handed several shows them all when it is read, and the first when it is edited.
-	Load func(M) []string
+	Load func(M) []V
 
 	// Store writes the chosen values to the model, for a field that is edited: none, one, or
 	// with Multi any number, each one of the Options, and without repeats. Without it the
 	// field is read-only.
-	Store func(*M, []string)
+	Store func(*M, []V)
 
 	// Multi lets the visitor choose any number of the options, as a list to tick, and not
 	// one, as a drop-down list. The zero value is one.
@@ -367,16 +367,16 @@ type Select[M any] struct {
 	NoFilter bool
 }
 
-func (a Select[M]) label() string { return a.Label }
+func (a Select[M, V]) label() string { return a.Label }
 
-func (a Select[M]) meta() accessorMeta {
+func (a Select[M, V]) meta() accessorMeta {
 	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
-// Option is one value a [Select] can hold.
-type Option struct {
+// Option is one value a [Select] can hold. V is the type of the values, a string or a type of your own made of one, such as a status.
+type Option[V ~string] struct {
 	// Value is what is stored: what Load returns and what Store is handed. It is not empty.
-	Value string
+	Value V
 
 	// Label is what the visitor reads, such as "Healthy" for the value "ok". The value
 	// is shown when it is empty.
@@ -553,7 +553,7 @@ var (
 	_ Accessor[struct{}] = Int[struct{}]{}
 	_ Accessor[struct{}] = Float[struct{}]{}
 	_ Accessor[struct{}] = Group[struct{}](nil)
-	_ Accessor[struct{}] = Select[struct{}]{}
+	_ Accessor[struct{}] = Select[struct{}, string]{}
 	_ Accessor[struct{}] = URL[struct{}]{}
 	_ Accessor[struct{}] = Slider[struct{}]{}
 	_ Accessor[struct{}] = OptionalInt[struct{}]{}
@@ -644,18 +644,18 @@ func validatePrecision(v *viewValidator, at string, precision int) {
 
 // validateSelect checks a select's options: each has a value, none twice, and one that could not be told
 // from a list of several; and that one that is edited has some to choose from.
-func validateSelect[M any](v *viewValidator, at string, a Select[M]) {
+func validateSelect[M any, V ~string](v *viewValidator, at string, a Select[M, V]) {
 	seen := map[string]bool{}
 	for i, o := range a.Options {
 		switch {
 		case o.Value == "":
 			v.add(ErrMissing, fmt.Sprintf("%s.Options[%d] has no Value", at, i), "Set Value to what is stored for this option.")
-		case strings.Contains(o.Value, ir.ListSep):
+		case strings.Contains(string(o.Value), ir.ListSep):
 			v.add(ErrInvalid, fmt.Sprintf("%s.Options[%d] has a control character in its Value", at, i), "A value is a word: remove the character.")
-		case seen[o.Value]:
-			v.add(ErrDuplicate, fmt.Sprintf("%s.Options[%d], %q, is listed twice", at, i, o.Value), "Remove one: a value is one option.")
+		case seen[string(o.Value)]:
+			v.add(ErrDuplicate, fmt.Sprintf("%s.Options[%d], %q, is listed twice", at, i, string(o.Value)), "Remove one: a value is one option.")
 		}
-		seen[o.Value] = true
+		seen[string(o.Value)] = true
 	}
 	if a.Options != nil && a.LoadOptions != nil {
 		v.add(ErrConflict, at+" has both Options and LoadOptions", "Set one: Options lists the values here, and LoadOptions reads them when a request is answered.")
@@ -757,17 +757,17 @@ func (g Group[M]) lowerAccessor(name string) ir.Field {
 	return ir.Field{Name: name, Group: lowerAccessors[M](g, name+"_")}
 }
 
-func (a Select[M]) validateAccessor(v *viewValidator, at string, site accessorSite, seen map[string]bool) {
-	validateValue(v, at, site, seen, a.Label, a.Load == nil, "func(M) []string")
+func (a Select[M, V]) validateAccessor(v *viewValidator, at string, site accessorSite, seen map[string]bool) {
+	validateValue(v, at, site, seen, a.Label, a.Load == nil, "func(M) []V, V being the type of the values")
 	validateSelect(v, at, a)
 }
 
-func (a Select[M]) lowerAccessor(name string) ir.Field {
+func (a Select[M, V]) lowerAccessor(name string) ir.Field {
 	f := head(name, a.Label, ir.KindString)
 	f.Display, f.Multi, f.Rules = ir.DisplaySelect, a.Multi, ir.Rules{Required: a.Required}
 	for _, o := range a.Options {
-		f.Choices = append(f.Choices, ir.Choice{Value: o.Value, Label: o.Label, Tone: ir.Tone(o.Tone)})
-		f.Options = append(f.Options, o.Value)
+		f.Choices = append(f.Choices, ir.Choice{Value: string(o.Value), Label: o.Label, Tone: ir.Tone(o.Tone)})
+		f.Options = append(f.Options, string(o.Value))
 	}
 	if a.LoadOptions != nil {
 		f.Options = []string{} // a fixed set, which is read for each request
@@ -775,15 +775,42 @@ func (a Select[M]) lowerAccessor(name string) ir.Field {
 			options, err := a.LoadOptions(ctx)
 			choices := make([]ir.Choice, len(options))
 			for i, o := range options {
-				choices[i] = ir.Choice{Value: o.Value, Label: o.Label, Tone: ir.Tone(o.Tone)}
+				choices[i] = ir.Choice{Value: string(o.Value), Label: o.Label, Tone: ir.Tone(o.Tone)}
 			}
 			return choices, err
 		}
 	}
-	f.Get = func(m any) string { return strings.Join(a.Load(m.(M)), ir.ListSep) }
-	f.Set = setter(a.Store, func(raw string) ([]string, error) { return ir.SplitValues(raw), nil })
+	f.Get = func(m any) string {
+		values := a.Load(m.(M))
+		parts := make([]string, len(values))
+		for i, v := range values {
+			parts[i] = string(v)
+		}
+		return strings.Join(parts, ir.ListSep)
+	}
+	f.Set = setter(a.Store, func(raw string) ([]V, error) {
+		parts := ir.SplitValues(raw)
+		values := make([]V, len(parts))
+		for i, p := range parts {
+			values[i] = V(p)
+		}
+		return values, nil
+	})
 	f.Unset = unsetter(a.Store)
 	return f
+}
+
+// SelectLike is a [Select] of any type of value, which is what a place that takes one is given when it is not about the type: the badge of a [List] or of [Cards]. Only a Select is one.
+type SelectLike[M any] interface {
+	Accessor[M]
+	badge() badgeShape
+}
+
+// badgeShape is what a List says of its badge that is not about its values: whether it was given a source, whether it could store, and whether it was given anything at all.
+type badgeShape struct{ load, store, any bool }
+
+func (a Select[M, V]) badge() badgeShape {
+	return badgeShape{load: a.Load != nil, store: a.Store != nil, any: a.Label != "" || len(a.Options) > 0 || a.Multi}
 }
 
 // validateAccessor checks a URL, which says the same on every row, so it is a column and not a headline, and which is a link of its own, so it is not the first column of a table whose
