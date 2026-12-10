@@ -70,9 +70,6 @@ var (
 	// ErrLogoEncode is a Brand.Logo that does not encode as PNG.
 	ErrLogoEncode = errors.New("does not encode as PNG")
 
-	// ErrLogoScale is a Brand.Logo that does not scale to a favicon.
-	ErrLogoScale = errors.New("does not scale")
-
 	// ErrFileTooLarge is what reading a file of a [FileUpload] or [File] fails with when the file
 	// has more bytes than the panel takes. The visitor is told so in its place, whatever the
 	// action made of it.
@@ -84,6 +81,9 @@ var (
 )
 
 var (
+	// errLogoScale is a favicon that could not be made of the logo. The encoder reports it, and today cannot: it is given a square that was made for it, of a size that the library chose.
+	errLogoScale = errors.New("does not scale")
+
 	errNotDateTime = errors.New("not a date and time")
 	errNotAChoice  = errors.New("not a choice")
 )
