@@ -275,7 +275,7 @@
 //	webui.File[Device]{
 //		Label: "Logo", Accept: []webui.FileKind{webui.FileImage}, MaxSize: 1 << 20,
 //		Load:  func(d Device) *webui.FileInfo { return d.LogoInfo() },
-//		Store: func(d *Device, f *webui.FileHandle[Device]) { d.SetLogo(f) },
+//		Store: func(d *Device, f *webui.FileHandle[struct{}]) { d.SetLogo(f) },
 //	}
 //
 // A file is of a kind by what it holds, which the library reads: the first bytes of an

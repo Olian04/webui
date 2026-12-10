@@ -40,7 +40,7 @@ func held(b *Blob, name string) *webui.FileInfo {
 // keep copies an upload into where the app holds it. An upload is only held until the action has run, so it is copied here, within the
 // limit that the field set, which the library has checked and the copy is held to again. A nil upload is a file that the visitor asked to
 // remove.
-func keep(dst **Blob, f *webui.FileHandle[Settings], limit int64) {
+func keep(dst **Blob, f *webui.FileHandle[struct{}], limit int64) {
 	if f == nil {
 		*dst = nil
 		return
@@ -65,13 +65,13 @@ var (
 		Label: "Report logo", Accept: []webui.FileKind{webui.FileImage}, MaxSize: maxLogo,
 		Help:  "The image at the top of each report: a PNG, JPEG, GIF or WebP file.",
 		Load:  func(s Settings) *webui.FileInfo { return held(s.Logo, "logo") },
-		Store: func(s *Settings, f *webui.FileHandle[Settings]) { keep(&s.Logo, f, maxLogo) },
+		Store: func(s *Settings, f *webui.FileHandle[struct{}]) { keep(&s.Logo, f, maxLogo) },
 	}
 	// A file that may be removed, and not only replaced: a checkbox beside it stores nil.
 	Certificate = webui.File[Settings]{
 		Label: "Certificate (PDF)", Accept: []webui.FileKind{webui.FilePDF}, MaxSize: maxCertificate, Removable: true,
 		Load:  func(s Settings) *webui.FileInfo { return held(s.CertFile, "certificate") },
-		Store: func(s *Settings, f *webui.FileHandle[Settings]) { keep(&s.CertFile, f, maxCertificate) },
+		Store: func(s *Settings, f *webui.FileHandle[struct{}]) { keep(&s.CertFile, f, maxCertificate) },
 	}
 )
 

@@ -81,15 +81,15 @@ type FileInfo struct {
 	Thumbnail string
 }
 
-// FileHandle is a file that a visitor sent, as a [File] of a [Form] and a [FileUpload] hand it to the app. For a File it is the subject of Store, and for a FileUpload the subject of
-// Receive. M is the model of the form or the options of the panel: what the visitor chose beside the file.
+// FileHandle is a file that a visitor sent, as a [File] of a [Form] and a [FileUpload] hand it to the app: the subject of a File's Store and of a FileUpload's Receive. M is the
+// options of this file, what the visitor chose beside it: a FileUpload's panel has them (its Fields), and a File has none, since what is chosen beside a File is the form's
+// other fields, which the model that Store is handed already holds, so a File's handle is a FileHandle[struct{}].
 //
 // The library keeps no file. A FileUpload's file is read as it arrives, by the app, from Reader, and a File's is held in memory until the request is answered, up to the field's
 // MaxSize, and then it is gone: Store or Run that is to keep the file copies it where the app keeps files, and one that only notes the handle has not kept it.
 type FileHandle[M any] struct {
-	// Options is what the visitor chose beside the file, bound to a copy of what Load returned and checked by the rules of the fields. It is the visitor's word, and Run checks
-	// what it must not trust. When the panel is only being drawn it is what Load returned. For a File it is a copy of the form's model as it has been bound, which is
-	// what the model that Store is handed holds before Store changes it, so it repeats it.
+	// Options is what the visitor chose beside this file, bound to a copy of what Load returned and checked by the rules of the fields. It is the visitor's word, and Run checks
+	// what it must not trust. When the panel is only being drawn it is what Load returned. A File has none: its handle is a FileHandle[struct{}].
 	Options M
 
 	// Name is what the visitor's file was called, as a base name: never a path, with the control characters taken out and at most 255
@@ -166,7 +166,7 @@ type File[M any] struct {
 
 	// Store is handed a file that the visitor sent, or nil for one that they asked to remove (see Removable). Without it the
 	// field is read-only.
-	Store func(*M, *FileHandle[M])
+	Store func(*M, *FileHandle[struct{}])
 
 	// Accept lists the kinds of file that the field takes. Left empty it takes any file.
 	Accept []FileKind
@@ -269,9 +269,8 @@ func lowerFile[M any](name string, a File[M]) ir.Field {
 				a.Store(m.(*M), nil)
 				return
 			}
-			model := m.(*M)
-			a.Store(model, &FileHandle[M]{
-				Options: *model, Name: up.Name, RawName: up.RawName, ContentType: up.ContentType, DeclaredType: up.DeclaredType,
+			a.Store(m.(*M), &FileHandle[struct{}]{
+				Name: up.Name, RawName: up.RawName, ContentType: up.ContentType, DeclaredType: up.DeclaredType,
 				Kind: fileKindOf(up.Kind), Reader: bytes.NewReader(up.Data),
 			})
 		}
