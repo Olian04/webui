@@ -12,7 +12,10 @@
 // package @fortawesome/fontawesome-free by tools/fontawesome: do not edit them.
 package fontawesome
 
-import "github.com/Olian04/webui/pkg/webui"
+import (
+	"github.com/Olian04/webui/internal/icon"
+	"github.com/Olian04/webui/pkg/webui"
+)
 
 // SVG is one Font Awesome Free solid icon. Every one is drawn as a single outline in a box that starts at 0,0 and is 512 high, so a width and the outline are all that it holds.
 type SVG struct {
@@ -22,8 +25,8 @@ type SVG struct {
 }
 
 // Symbol is the icon's drawing, for the file of icons that the app serves.
-func (s SVG) Symbol() webui.Symbol {
-	return webui.Symbol{ID: s.id, ViewBox: webui.ViewBox{Width: s.width, Height: 512}, Path: s.path}
+func (s SVG) Symbol() icon.Symbol {
+	return icon.Symbol{ID: s.id, ViewBox: icon.ViewBox{Width: s.width, Height: 512}, SVGPath: s.path}
 }
 
 // ASSERT: SVG is an icon

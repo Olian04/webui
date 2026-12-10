@@ -1,6 +1,7 @@
 package webui_test
 
 import (
+	drawing "github.com/Olian04/webui/internal/icon"
 	"math"
 	"net/http"
 	"os"
@@ -14,20 +15,20 @@ import (
 	"github.com/Olian04/webui/test/util/page"
 )
 
-// drawn is an Icon of a test's own: the symbol it is given. A program may write one for a picture of its own, such as its logo.
-type drawn webui.Symbol
+// drawn is an Icon of a test's own: the symbol it is given. Only this module can write one, which is what seals Icon.
+type drawn drawing.Symbol
 
-func (d drawn) Symbol() webui.Symbol { return webui.Symbol(d) }
+func (d drawn) Symbol() drawing.Symbol { return drawing.Symbol(d) }
 
 // shape is a well-formed icon with the ID it is given, drawn in a ten by ten box.
 func shape(id string) drawn {
-	return drawn{ID: id, ViewBox: webui.ViewBox{Width: 10, Height: 10}, Path: "M0 0L10 10z"}
+	return drawn{ID: id, ViewBox: drawing.ViewBox{Width: 10, Height: 10}, SVGPath: "M0 0L10 10z"}
 }
 
 // panics is an Icon whose Symbol fails.
 type panics struct{}
 
-func (panics) Symbol() webui.Symbol { panic("no drawing") }
+func (panics) Symbol() drawing.Symbol { panic("no drawing") }
 
 // iconApp has one entry for each icon it is given, each to a page of its own.
 func iconApp(icons ...webui.Icon) webui.App {
@@ -55,22 +56,22 @@ func compileProblems(t *testing.T, app webui.App) string {
 func TestCompileRefusesAnIconThatIsNotWellFormed(t *testing.T) {
 	t.Parallel()
 
-	box := webui.ViewBox{Width: 10, Height: 10}
+	box := drawing.ViewBox{Width: 10, Height: 10}
 	for name, tc := range map[string]struct {
 		icon webui.Icon
 		want []string
 	}{
-		"an ID with a capital":       {drawn{ID: "Fa-house", ViewBox: box, Path: "M0 0z"}, []string{"App.Navigation[0]", "Icon", `"Fa-house"`}},
-		"an ID with a space":         {drawn{ID: "fa house", ViewBox: box, Path: "M0 0z"}, []string{"App.Navigation[0]", `"fa house"`}},
-		"an ID with a quote":         {drawn{ID: `a"b`, ViewBox: box, Path: "M0 0z"}, []string{"App.Navigation[0]", "ID"}},
-		"no ID":                      {drawn{ViewBox: box, Path: "M0 0z"}, []string{"App.Navigation[0]", "ID"}},
-		"a box with no width":        {drawn{ID: "a", ViewBox: webui.ViewBox{Height: 10}, Path: "M0 0z"}, []string{"App.Navigation[0]", "ViewBox"}},
-		"a negative height":          {drawn{ID: "a", ViewBox: webui.ViewBox{Width: 10, Height: -1}, Path: "M0 0z"}, []string{"App.Navigation[0]", "ViewBox"}},
-		"a box that is not a number": {drawn{ID: "a", ViewBox: webui.ViewBox{Width: math.NaN(), Height: 10}, Path: "M0 0z"}, []string{"App.Navigation[0]", "ViewBox"}},
-		"an infinite box":            {drawn{ID: "a", ViewBox: webui.ViewBox{X: math.Inf(1), Width: 10, Height: 10}, Path: "M0 0z"}, []string{"App.Navigation[0]", "ViewBox"}},
+		"an ID with a capital":       {drawn{ID: "Fa-house", ViewBox: box, SVGPath: "M0 0z"}, []string{"App.Navigation[0]", "Icon", `"Fa-house"`}},
+		"an ID with a space":         {drawn{ID: "fa house", ViewBox: box, SVGPath: "M0 0z"}, []string{"App.Navigation[0]", `"fa house"`}},
+		"an ID with a quote":         {drawn{ID: `a"b`, ViewBox: box, SVGPath: "M0 0z"}, []string{"App.Navigation[0]", "ID"}},
+		"no ID":                      {drawn{ViewBox: box, SVGPath: "M0 0z"}, []string{"App.Navigation[0]", "ID"}},
+		"a box with no width":        {drawn{ID: "a", ViewBox: drawing.ViewBox{Height: 10}, SVGPath: "M0 0z"}, []string{"App.Navigation[0]", "ViewBox"}},
+		"a negative height":          {drawn{ID: "a", ViewBox: drawing.ViewBox{Width: 10, Height: -1}, SVGPath: "M0 0z"}, []string{"App.Navigation[0]", "ViewBox"}},
+		"a box that is not a number": {drawn{ID: "a", ViewBox: drawing.ViewBox{Width: math.NaN(), Height: 10}, SVGPath: "M0 0z"}, []string{"App.Navigation[0]", "ViewBox"}},
+		"an infinite box":            {drawn{ID: "a", ViewBox: drawing.ViewBox{X: math.Inf(1), Width: 10, Height: 10}, SVGPath: "M0 0z"}, []string{"App.Navigation[0]", "ViewBox"}},
 		"no path":                    {drawn{ID: "a", ViewBox: box}, []string{"App.Navigation[0]", "Path"}},
-		"a path with markup":         {drawn{ID: "a", ViewBox: box, Path: `M0 0"/><script>alert(1)</script>`}, []string{"App.Navigation[0]", "Path"}},
-		"a path with a word":         {drawn{ID: "a", ViewBox: box, Path: "move to the corner"}, []string{"App.Navigation[0]", "Path"}},
+		"a path with markup":         {drawn{ID: "a", ViewBox: box, SVGPath: `M0 0"/><script>alert(1)</script>`}, []string{"App.Navigation[0]", "Path"}},
+		"a path with a word":         {drawn{ID: "a", ViewBox: box, SVGPath: "move to the corner"}, []string{"App.Navigation[0]", "Path"}},
 		"a Symbol that panics":       {panics{}, []string{"App.Navigation[0]", "Icon", "Symbol"}},
 	} {
 		refuses(t, compileProblems(t, iconApp(tc.icon)), tc.want...)
@@ -89,7 +90,7 @@ func TestCompileAcceptsAnIconOfASetAndOneOfTheProgramsOwn(t *testing.T) {
 func TestCompileRefusesTwoDifferentDrawingsWithOneID(t *testing.T) {
 	t.Parallel()
 
-	same := drawn{ID: "fa-house", ViewBox: webui.ViewBox{Width: 10, Height: 10}, Path: "M5 5z"} // not the house of the set
+	same := drawn{ID: "fa-house", ViewBox: drawing.ViewBox{Width: 10, Height: 10}, SVGPath: "M5 5z"} // not the house of the set
 	refuses(t, compileProblems(t, iconApp(fontawesome.House, same)), "App.Navigation[1]", "Icon", `"fa-house"`, "App.Navigation[0]")
 	_, err := iconApp(fontawesome.House, fontawesome.House, shape("a"), shape("a")).Compile("/admin")
 	assert.NoError(t, err) // the same drawing again is one icon
@@ -148,7 +149,7 @@ func TestEveryFontAwesomeIconIsWellFormed(t *testing.T) {
 		sym := icon.Symbol()
 		assert.True(t, strings.HasPrefix(sym.ID, "fa-"))
 		assert.Equal(t, sym.ViewBox.Height, 512.0)
-		assert.True(t, sym.ViewBox.Width > 0 && sym.Path != "")
+		assert.True(t, sym.ViewBox.Width > 0 && sym.SVGPath != "")
 		_ = name
 	}
 	assert.Equal(t, fontawesome.House.Symbol().ID, "fa-house")
