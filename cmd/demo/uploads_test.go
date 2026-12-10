@@ -142,26 +142,25 @@ func bigPicture(t *testing.T) []byte {
 	return buf.Bytes()
 }
 
-// A stored image is shown as a small picture that the library made, and not as the image shrunk: the page is not sent the whole of it to show 32
-// pixels. The picture links to the full file, which is only fetched when it is opened.
-func TestAStoredImageIsShownAsAThumbnailTheLibraryMadeAndLinksToTheFullImage(t *testing.T) {
+// A stored image is shown as a small picture that the app made when it kept the file, and not as the image shrunk: the page is not sent the
+// whole of it to show 32 pixels. The picture links to the full file, which is only fetched when it is opened.
+func TestAStoredImageIsShownAsAThumbnailTheAppMadeAndLinksToTheFullImage(t *testing.T) {
 	h := handler(t)
 	big := bigPicture(t)
 	assert.Equal(t, saveIngest(h, nil, upload{"f9_0", "photo.png", big}, upload{"f9_1", "cert.pdf", demoPDF}).Code, http.StatusSeeOther)
 
 	p := pageAt(t, h, "/admin/settings")
-	thumbs := p.ByAttr("class", "file-thumb")
-	src := page.One(t, "the picture", thumbs).Attr("src")
+	assert.Equal(t, len(p.ByAttr("src", "/uploads/logo/thumb")), 1)
 	open := page.One(t, "the button that opens the preview", p.ByRole("button", "Preview photo.png"))
 	assert.Equal(t, open.Attr("command"), "show-modal")
 	dialog := page.One(t, "the preview", p.ByRole("dialog", "Preview of photo.png"))
 	assert.Equal(t, open.Attr("commandfor"), dialog.Attr("id"))
 	shown := page.One(t, "the full image", dialog.ByAttr("src", "/uploads/logo"))
 	assert.Equal(t, shown.Attr("alt"), "photo.png")
-	assert.Equal(t, shown.Attr("loading"), "lazy")                  // fetched only when the dialog opens
-	assert.Equal(t, len(p.ByRole("button", "Preview cert.pdf")), 0) // a PDF has no picture
+	assert.Equal(t, shown.Attr("loading"), "lazy")                         // fetched only when the dialog opens
+	assert.Equal(t, len(p.ByAttr("src", "/uploads/certificate/thumb")), 0) // a PDF has no picture
 
-	small := get(h, src)
+	small := get(h, "/uploads/logo/thumb")
 	assert.Equal(t, small.Code, http.StatusOK)
 	assert.Equal(t, small.Header().Get("Content-Type"), "image/png")
 	cfg, err := png.DecodeConfig(bytes.NewReader(small.Body.Bytes()))
@@ -172,11 +171,13 @@ func TestAStoredImageIsShownAsAThumbnailTheLibraryMadeAndLinksToTheFullImage(t *
 	// The full image is the file as it was uploaded.
 	full := get(h, "/uploads/logo")
 	assert.DeepEqual(t, full.Body.Bytes(), big)
+	assert.Equal(t, get(h, "/uploads/certificate/thumb").Code, http.StatusNotFound)
 
 	// A kind that cannot be scaled has no picture, and the name stands alone.
 	webp := append([]byte("RIFF\x24\x00\x00\x00WEBPVP8 "), bytes.Repeat([]byte{0}, 32)...)
 	assert.Equal(t, saveIngest(h, nil, upload{"f9_0", "photo.webp", webp}).Code, http.StatusSeeOther)
 	assert.False(t, strings.Contains(get(h, "/admin/settings").Body.String(), "file-thumb"))
+	assert.Equal(t, get(h, "/uploads/logo/thumb").Code, http.StatusNotFound)
 }
 
 // postFirmware posts the one file of the Firmware panel, as a browser does: the panel first.

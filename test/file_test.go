@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"io"
-	"log/slog"
 	"maps"
 	"math"
 	"mime/multipart"
@@ -52,11 +51,6 @@ type fileShop struct {
 }
 
 func newFileShop(file func(*fileShop) webui.File[attachment], opts ...func(*webui.Page[webui.NoArgs])) *fileShop {
-	return newLoggedFileShop(nil, file, opts...)
-}
-
-// newLoggedFileShop is a file shop whose app says what it could not tell the visitor to logger, nil for nowhere.
-func newLoggedFileShop(logger *slog.Logger, file func(*fileShop) webui.File[attachment], opts ...func(*webui.Page[webui.NoArgs])) *fileShop {
 	s := &fileShop{}
 	title := webui.String[attachment]{
 		Label: "Title", Load: func(a attachment) string { return a.Title }, Store: func(a *attachment, v string) { a.Title = v },
@@ -77,7 +71,7 @@ func newLoggedFileShop(logger *slog.Logger, file func(*fileShop) webui.File[atta
 	for _, o := range opts {
 		o(&page)
 	}
-	s.h = webui.App{Logger: logger, Pages: webui.Pages{page}}.MustCompile("/admin")
+	s.h = webui.App{Pages: webui.Pages{page}}.MustCompile("/admin")
 	return s
 }
 

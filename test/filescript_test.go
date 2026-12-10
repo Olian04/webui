@@ -103,6 +103,67 @@ func TestTheFileChooserTellsTheScriptWhatTheFieldTakesInTheServersWords(t *testi
 	assert.Equal(t, len(d.Accept), 0)
 }
 
+// The stored file's picture is the one that the app made: a small one, which is in the page and not made by script, and which opens the
+// file at full size in a dialog that is in the page too, with an invoker command as a button that asks does, so that it works without script.
+// The library never shows the file itself as a thumbnail, and shows a picture only from a path on this site.
+func TestTheStoredFilesPictureIsTheThumbnailTheAppMadeFromThisSite(t *testing.T) {
+	t.Parallel()
+
+	for name, c := range map[string]struct {
+		info *webui.FileInfo
+		img  string // the thumbnail that is shown, "" for none
+		link string // the file that its dialog shows at full size, "" for no dialog
+	}{
+		"a thumbnail and the file":    {&webui.FileInfo{Name: "a.png", URL: "/files/a", Thumbnail: "/files/a/thumb"}, "/files/a/thumb", "/files/a"},
+		"a thumbnail and no file":     {&webui.FileInfo{Name: "a.png", Thumbnail: "/files/a/thumb"}, "/files/a/thumb", ""},
+		"no thumbnail, only the file": {&webui.FileInfo{Name: "a.png", URL: "/files/a"}, "", ""}, // the file is never shown shrunk
+		"a thumbnail on another site": {&webui.FileInfo{Name: "a.png", URL: "/files/a", Thumbnail: "https://example.com/a.png"}, "", ""},
+		"a protocol-relative address": {&webui.FileInfo{Name: "a.png", URL: "/files/a", Thumbnail: "//example.com/a.png"}, "", ""},
+		"a backslash":                 {&webui.FileInfo{Name: "a.png", URL: "/files/a", Thumbnail: `/\example.com/a.png`}, "", ""},
+		"a data address":              {&webui.FileInfo{Name: "a.png", URL: "/files/a", Thumbnail: "data:image/png;base64,AAAA"}, "", ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			s := newFileShop(plainFile(webui.FileImage))
+			s.held = c.info
+			p := pageOf(t, s.h, "/admin/f")
+			preview := p.ByRole("button", "Preview a.png")
+			dialog := p.ByRole("dialog", "Preview of a.png")
+			if c.img == "" {
+				for _, shown := range []string{c.info.Thumbnail, c.info.URL} {
+					if shown != "" {
+						assert.Equal(t, len(p.ByAttr("src", shown)), 0) // neither the thumbnail that is refused nor the file itself is shown as a picture
+					}
+				}
+				assert.Equal(t, len(preview)+len(dialog), 0)
+				return
+			}
+			assert.Equal(t, len(p.ByAttr("src", c.img)), 1) // the thumbnail
+			if c.link == "" {
+				assert.Equal(t, len(preview)+len(dialog), 0)
+				return
+			}
+			// The button opens the dialog by an invoker command, so that it works without script; the dialog holds the file at full size, and a button that closes it.
+			open := page.One(t, "the button that opens the preview", preview)
+			shut := page.One(t, "the preview", dialog)
+			assert.Equal(t, open.Attr("command"), "show-modal")
+			assert.Equal(t, open.Attr("commandfor"), shut.Attr("id"))
+			full := page.One(t, "the full image", shut.ByAttr("src", c.link))
+			assert.Equal(t, full.Attr("alt"), "a.png")
+			// The full image is lazy: in a dialog that is closed it has no box, so it is fetched when the dialog is opened and not before.
+			assert.Equal(t, full.Attr("loading"), "lazy")
+			closes := 0
+			for _, b := range p.ByAttr("commandfor", shut.Attr("id")) {
+				if b.Attr("command") == "close" {
+					closes++
+				}
+			}
+			assert.True(t, closes > 0)
+		})
+	}
+}
+
 // A picture is read as a data: address, which the policy allows, and not made into a blob: one, which it does not.
 func TestAPageWithAFileFieldAllowsDataImagesInItsPolicyAndNotBlobs(t *testing.T) {
 	t.Parallel()

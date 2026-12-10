@@ -5,13 +5,17 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"image"
+	_ "image/gif" // the formats that image.Decode reads
+	_ "image/jpeg"
+	"image/png"
 	"io"
 	"mime"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 
+	"github.com/Olian04/webui/internal/favicon"
 	"github.com/Olian04/webui/pkg/webui"
 )
 
@@ -31,14 +35,28 @@ func held(b *Blob, name string) *webui.FileInfo {
 		return nil
 	}
 	info := &webui.FileInfo{Name: b.Name, Size: int64(len(b.Data)), URL: "/uploads/" + name}
-	if strings.HasPrefix(b.Type, "image/") {
-		// The library shows a small picture of an image that it makes itself, from what Open reads, and keeps it under Version: a hash of the bytes,
-		// which changes when the file does and is the same for no other.
-		sum := sha256.Sum256(b.Data)
-		info.Open = func(context.Context) (io.ReadCloser, error) { return io.NopCloser(bytes.NewReader(b.Data)), nil }
-		info.Version = hex.EncodeToString(sum[:])
+	if len(b.Thumb) > 0 {
+		info.Thumbnail = "/uploads/" + name + "/thumb" // the small picture that the page shows, and not the image
 	}
 	return info
+}
+
+// thumbnail is a PNG of an image that fits inside 64 pixels, nil for a file that is no image that the standard library reads, or is too
+// large a picture to hold whole in memory to scale (more than 25 million pixels).
+func thumbnail(data []byte) []byte {
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width*cfg.Height > 25_000_000 {
+		return nil
+	}
+	img, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil
+	}
+	var out bytes.Buffer
+	if png.Encode(&out, favicon.Fit(img, 64)) != nil {
+		return nil
+	}
+	return out.Bytes()
 }
 
 // keep copies an upload into where the app holds it. An upload is only held until the action has run, so it is copied here, within the
@@ -53,7 +71,13 @@ func keep(dst **Blob, f *webui.FileHandle[struct{}], limit int64) {
 	if err != nil || int64(len(data)) > limit {
 		return // what was held stays
 	}
-	*dst = &Blob{Name: f.Name, Type: f.ContentType, Data: data}
+	blob := &Blob{Name: f.Name, Type: f.ContentType, Data: data}
+	// An image gets a small picture of itself when it is kept, twice the 32 pixels that a page shows it at, so that the page is not sent
+	// the whole of it to show a thumbnail; the full image is fetched only when the visitor opens it. The library makes none: this is the
+	// app's, with the standard library's PNG, JPEG and GIF readers and the scaler that makes the favicons. A WebP, which they do not
+	// read, has none, and the page shows the name alone.
+	blob.Thumb = thumbnail(data)
+	*dst = blob
 }
 
 var (
@@ -71,6 +95,28 @@ var (
 		Store: func(s *Settings, f *webui.FileHandle[struct{}]) { keep(&s.CertFile, f, maxCertificate) },
 	}
 )
+
+// serveThumb sends back the small picture of an upload that was made when it was kept, which is a PNG that the app made and so has no
+// need of the care that a visitor's own file has; it is sent the same way.
+func serveThumb(w http.ResponseWriter, r *http.Request) {
+	settings := service.Settings()
+	var b *Blob
+	switch r.PathValue("name") {
+	case "logo":
+		b = settings.Logo
+	case "certificate":
+		b = settings.CertFile
+	}
+	if b == nil || len(b.Thumb) == 0 {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Length", strconv.Itoa(len(b.Thumb)))
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write(b.Thumb)
+}
 
 // serveUpload sends back a file that was uploaded, as a visitor's file is to be sent: as a download (attachment), with the content type
 // that it was found to have and with nosniff, so that a browser does not decide for itself what it is and run it. Sent inline from this

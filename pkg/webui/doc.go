@@ -301,23 +301,17 @@
 // a hint, the server deciding by what the file holds; a file whose type the browser
 // does not know is not said to be wrong.
 //
-// The file that is stored is shown as a small picture when it is an image that the library
-// reads: a [FileInfo] that has an Open and a Version. The first time the form is drawn
-// with the file in it, the library opens it once, reads at most 32 MiB of it, scales it to fit
-// 64 pixels (PNG, JPEG and GIF, and no WebP, which the standard library does not decode)
-// and keeps the picture, or the fact that the file has none, in memory under the Version,
-// within a bound on what it keeps, and makes it again from Open when it is gone. It is shown
-// at 32 pixels beside the name, and the visitor is sent that small picture and not the image,
-// which is only fetched when they click it, to see it at its full size in a dialog. The
-// picture is served from the page's own address, so the page's Guard runs for it, and what
-// the Version says of the file is what the address names. That is in the page and needs no
-// script: when the [FileInfo] also has a URL, which is the file that the dialog shows, the
-// picture is a button that opens a native dialog with an invoker command, as Confirm does, and
-// the image in the dialog is lazy, which has no box, and so is not fetched, while the dialog
-// is closed (as for Confirm, an older browser needs the script). The library never shows the
-// file itself as a thumbnail, so a file that is no image, a picture of more than 25 million
-// pixels, a damaged file, one with no Open, one with an Open and no Version, and one in a field
-// whose Accept takes no image have no picture, and the name is shown alone.
+// The file that is stored is shown as a small picture when the app gives one:
+// [FileInfo.Thumbnail], a path on this site, which the app makes (a Store that is handed an image
+// scales it when it keeps the file, say) and serves. It is shown at 32 pixels beside the
+// name, and the visitor is sent that small file and not the image, which is only
+// fetched when they click the picture, to see it at its full size in a dialog. That is
+// in the page and needs no script: when the [FileInfo] also has a URL, which is the
+// file that the dialog shows, the picture is a button that opens a native dialog with
+// an invoker command, as Confirm does, and the image in the dialog is lazy, which has
+// no box, and so is not fetched, while the dialog is closed (as for Confirm, an older
+// browser needs the script). The library makes no thumbnail and never shows the file
+// itself as one, so without a Thumbnail there is no picture and the name is shown alone.
 //
 // A File's MaxSize is 5 MiB unless it says, and as large as the app says: the library sets no ceiling, and the body of a page's submission is limited to the sum of its files' MaxSize and a megabyte.
 //

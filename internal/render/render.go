@@ -14,7 +14,6 @@ import (
 	"io"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/a-h/templ"
@@ -24,7 +23,6 @@ import (
 	"github.com/Olian04/webui/internal/render/assets"
 	c "github.com/Olian04/webui/internal/render/templates/components"
 	"github.com/Olian04/webui/internal/theme"
-	"github.com/Olian04/webui/internal/thumbs"
 )
 
 // Crumb is one breadcrumb. The last has no link.
@@ -170,11 +168,6 @@ type Renderer struct {
 	// queues is the same for a file upload panel, for the script that sends its files.
 	queues map[string]bool
 
-	// thumbs are the small pictures of the files that forms hold, which are made when a form is first drawn with the file in it, and warned is the fields that were
-	// said not to have one.
-	thumbs *thumbs.Cache
-	warned sync.Map
-
 	// contexts is every file an editor's Context holds, by the name it is served as, and secret keys
 	// the addresses that unlock them.
 	contexts map[string]*contextEntry
@@ -203,7 +196,7 @@ type navEntry struct {
 // secret keys the addresses of the files an editor is given: only a page drawn for a visitor who may edit
 // carries a key.
 func New(app *ir.App, prefix string, secret []byte) (*Renderer, error) {
-	r := &Renderer{app: app, prefix: prefix, secret: secret, thumbs: thumbs.New()}
+	r := &Renderer{app: app, prefix: prefix, secret: secret}
 	if err := r.buildAssets(); err != nil {
 		return nil, err
 	}

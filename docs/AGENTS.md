@@ -10,8 +10,7 @@
 | `internal/rules`   | Pattern syntax both engines read, text rules, the constraint check, the format checks (email, web address, phone, colour), the check of an uploaded file by what it holds, and HTML attrs from `Rules`. |
 | `internal/phone`   | Countries and calling codes, how a national number is spaced, E.164 normalising and the check of a phone number. The renderer draws the country selector of a phone field from it, and the server composes the number from the selector and the input; `phone.js` only spaces digits. |
 | `internal/icon`    | The drawing of an icon (`icon.Symbol`) that `webui.Icon`'s method returns. Being internal, no program outside the module can implement `Icon`; the set in `pkg/icon/fontawesome` does. |
-| `internal/favicon` | Scale an image to fit a square, with its proportions or padded (stdlib only): the favicons from `Brand.Logo`, and the thumbnails of `internal/thumbs`. |
-| `internal/thumbs` | The small picture of a stored file (`FileInfo.Open`) that a form shows: made when the form is first drawn with the file in it (PNG, JPEG, GIF; stdlib only), and kept in an LRU bounded by bytes. Derived state: made again when missing. |
+| `internal/favicon` | Scale an image to fit a square, with its proportions or padded (stdlib only): the favicons from `Brand.Logo`. |
 | `internal/rank`    | How well a search result matches what was typed: the score that orders the results.   |
 | `internal/trend`   | The arithmetic behind `webui.Trend`: a number written in three digits, a change with its sign and which way it moved as written, the number a file holds, and a series in words. |
 | `internal/convert` | List conversions between the declaration, the IR and the response.                    |
