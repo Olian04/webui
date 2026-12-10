@@ -2,9 +2,9 @@ package webui
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"io"
-	"strings"
 
 	"github.com/Olian04/webui/internal/ir"
 )
@@ -74,11 +74,16 @@ type FileInfo struct {
 	// [URL]: a path on this site, or an http, https or mailto address; anything else is shown as plain text.
 	URL string
 
-	// Thumbnail is where the app serves a small picture of the file, if it is an image: a path on this site, which is shown beside
-	// the name, at 32 pixels, and, when the file has a URL too, opens it at its full size in a dialog when it is clicked. The library never shows the
-	// file itself as a thumbnail, which would send the visitor the whole of an image to see a few pixels of it, so without a Thumbnail
-	// there is no picture. thumbnail.Make, in [github.com/Olian04/webui/pkg/thumbnail], makes one from a [FileHandle].
-	Thumbnail string
+	// Open reads the file, which the library does to show a small picture of it beside its name when the file is an image that it reads (PNG, JPEG or GIF): the first time the
+	// form is drawn with the file in it, it opens the file once, reads at most 32 MiB of it, and keeps the picture, or the fact that there is none, in memory under Version, with a
+	// bound on how much it keeps. A file that is no image has no picture, and nor has one with no Open: the name is shown alone. The library never sends the visitor the image itself to show
+	// a few pixels of it. Open is called with the request's context, and the reader is closed by the library.
+	Open func(ctx context.Context) (io.ReadCloser, error)
+
+	// Version says which file this is: it must change whenever the file does, and must differ from that of any other file the field holds, for any visitor, such as a hash
+	// of its content or its version in a store. The picture is kept under it, so one Version that two files share shows one visitor's picture to another. A FileInfo with an
+	// Open and no Version has no picture, and the library logs that it has none; so does one whose field takes no image (its Accept).
+	Version string
 }
 
 // FileHandle is a file that a visitor sent, as a [File] of a [Form] and a [FileUpload] hand it to the app: the subject of a File's Store and of a FileUpload's Receive. M is the
@@ -219,12 +224,6 @@ func validateFile[M any](v *viewValidator, at string, a File[M]) {
 	}
 }
 
-// samePath is whether an address is a path on this site, which is the only place that a picture is shown from: the content security policy
-// lets an image be this site's own, and a thumbnail is not one that an address elsewhere should be asked for.
-func samePath(s string) bool {
-	return strings.HasPrefix(s, "/") && !strings.HasPrefix(s, "//") && !strings.HasPrefix(s, `/\`) && !strings.ContainsAny(s, "\n\r")
-}
-
 // lowerFile is a File as the IR holds it.
 func lowerFile[M any](name string, a File[M]) ir.Field {
 	f := head(name, a.Label, ir.KindString)
@@ -234,12 +233,9 @@ func lowerFile[M any](name string, a File[M]) ir.Field {
 		if info == nil {
 			return nil
 		}
-		out := &ir.StoredFile{Name: info.Name, Size: info.Size, URL: info.URL}
+		out := &ir.StoredFile{Name: info.Name, Size: info.Size, URL: info.URL, Open: info.Open, Version: info.Version}
 		if !validURL(out.URL) {
 			out.URL = "" // a link that is not safe to follow is shown as a name
-		}
-		if samePath(info.Thumbnail) {
-			out.Thumb = info.Thumbnail
 		}
 		return out
 	}

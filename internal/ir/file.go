@@ -1,5 +1,10 @@
 package ir
 
+import (
+	"context"
+	"io"
+)
+
 // FileKind is a kind of file that a field accepts, as the library tells it by what the file holds and not by what it is called.
 type FileKind string
 
@@ -64,15 +69,32 @@ type FileSpec struct {
 	Store func(model any, up *Upload)
 }
 
+// MayBeImage is whether a field could hold a picture: it takes any file, or a kind that is an image.
+func (s *FileSpec) MayBeImage() bool {
+	if len(s.Kinds) == 0 {
+		return true
+	}
+	for _, k := range s.Kinds {
+		switch k {
+		case FilePNG, FileJPEG, FileGIF, FileWebP, FileImage, FileAny:
+			return true
+		}
+	}
+	return false
+}
+
 // StoredFile is a file that the app holds: what the page says of it.
 type StoredFile struct {
 	Name string
 	Size int64
 	URL  string // where the app serves it, "" for no link
 
-	// Thumb is where the app serves a small picture of it, "" for none. It is a path on this site, which is all that a page may show a
-	// picture from, and is only ever shown at a few dozen pixels.
-	Thumb string
+	// Open reads the file, which the library does to make a small picture of an image; nil for a file that cannot be read, which has none.
+	Open func(ctx context.Context) (io.ReadCloser, error)
+
+	// Version tells the file from every other that the field has held: it changes whenever the file does. The picture is kept under it, so a
+	// Version that two files share shows one of them as the other. "" for none, and a file with no Version has no picture.
+	Version string
 }
 
 // Upload is a file that a visitor sent to a file field, which is held in memory until the request is answered.

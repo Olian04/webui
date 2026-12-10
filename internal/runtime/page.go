@@ -101,6 +101,10 @@ func (p *Program) pageHandler(page *ir.Page, panels map[string]ir.Node, tabs map
 			p.export(w, r, page, req, table, format) // a table that is hidden by a When is asked for no export, as one that does not declare it is not
 			return
 		}
+		if ask := thumbOf(r, panels); ask != nil && p.shown(ctx, page, conditions[render.ViewID(ask.form.At)]) {
+			p.thumb(w, r, page, ask) // a form that is hidden by a When is asked for no picture, as one that does not have the field is
+			return
+		}
 		if id := r.Header.Get(ViewHeader); id != "" {
 			// A panel, or a Tabs: a request for one of them loads that and nothing else of the page.
 			// What is under a When that does not hold is not there: a Tabs or a panel named for it is answered as one that is not.
@@ -222,6 +226,12 @@ func viewKeys(n ir.Node) (keys, lists []string) {
 			keys = append(keys, args.ViewKey(node.ID, "limit"))
 		case *ir.Calendar:
 			keys = append(keys, args.ViewKey(node.ID, "month"))
+		case *ir.Form:
+			for f := range ir.Flatten(node.Fields) {
+				if f.File != nil {
+					keys = append(keys, render.ThumbKey(node.At, f.Name))
+				}
+			}
 		case *ir.Table:
 			id := node.ID
 			if node.Feed {
