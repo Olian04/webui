@@ -172,7 +172,7 @@ func (p *Program) receiveFile(w http.ResponseWriter, r *http.Request, rec *recei
 		return refused(message)
 	}
 	rec.add().Uploads[name] = &ir.Upload{
-		Name: rules.UploadName(part.FileName()), Size: int64(data.Len()), ContentType: contentType, Kind: kind, Data: data.Bytes(),
+		Name: rules.UploadName(part.FileName()), RawName: rawFileName(part), ContentType: contentType, DeclaredType: declaredType(part), Kind: kind, Data: data.Bytes(),
 	}
 	return true
 }

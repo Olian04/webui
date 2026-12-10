@@ -36,7 +36,7 @@ var (
 type attachment struct {
 	Title string
 	Held  *webui.FileInfo
-	Got   *webui.Upload
+	Got   *webui.FileHandle[struct{}]
 	Data  []byte
 	Gone  bool // Store was called with nil
 }
@@ -65,10 +65,6 @@ func newFileShop(file func(*fileShop) webui.File[attachment], opts ...func(*webu
 			s.mu.Lock()
 			defer s.mu.Unlock()
 			s.last = a
-			if a.Got != nil { // copied here, as an Upload is only held until the request is answered
-				a.Data = bytes.Clone(a.Got.Data)
-				s.last = a
-			}
 			return webui.Success("Saved"), nil
 		}},
 	}}
@@ -85,15 +81,16 @@ func plainFile(kinds ...webui.FileKind) func(*fileShop) webui.File[attachment] {
 		return webui.File[attachment]{
 			Label: "Attachment", Accept: kinds,
 			Load: func(a attachment) *webui.FileInfo { return a.Held },
-			Store: func(a *attachment, up *webui.Upload) {
+			Store: func(a *attachment, f *webui.FileHandle[struct{}]) {
 				s.mu.Lock()
 				s.stores++
 				s.mu.Unlock()
-				if up == nil {
+				if f == nil {
 					a.Gone, a.Got = true, nil
 					return
 				}
-				a.Got = up
+				a.Got = f
+				a.Data, _ = io.ReadAll(f.Reader) // copied here, as a file is only held until the request is answered
 			},
 		}
 	}
@@ -193,9 +190,10 @@ func TestAnUploadIsHandedToStoreWithWhatItHoldsAndTheBaseNameOnly(t *testing.T) 
 	assert.Equal(t, rec.Code, http.StatusSeeOther)
 	assert.Equal(t, s.stores, 1)
 	assert.Equal(t, s.last.Got.Name, "x.png")
-	assert.Equal(t, s.last.Got.ContentType, "image/png") // what it holds, whatever the browser said
-	assert.Equal(t, s.last.Got.Size, int64(len(pngBytes)))
-	assert.DeepEqual(t, s.last.Data, pngBytes) // the whole of it, in memory
+	assert.Equal(t, s.last.Got.ContentType, "image/png")   // what it holds, whatever the browser said
+	assert.Equal(t, s.last.Got.RawName, `../../etc/x.png`) // as the browser sent it, with its path
+	assert.Equal(t, s.last.Got.Path, "")                   // a File has no folder
+	assert.DeepEqual(t, s.last.Data, pngBytes)             // the whole of it, in memory
 }
 
 // The name is the base name that the browser gave, made safe: the rest of the cases are the rules package's own.
@@ -527,7 +525,7 @@ func TestAFileIsCheckedWhenTheAppCompiles(t *testing.T) {
 		return all
 	}
 	load := func(attachment) *webui.FileInfo { return nil }
-	store := func(*attachment, *webui.Upload) {}
+	store := func(*attachment, *webui.FileHandle[struct{}]) {}
 	refuses(t, problems(webui.File[attachment]{Label: "F"}), "Load")
 	refuses(t, problems(webui.File[attachment]{Label: "F", Load: load, Removable: true}), "Removable", "Store")
 	refuses(t, problems(webui.File[attachment]{Label: "F", Load: load, Required: true}), "Required", "Store")
@@ -566,7 +564,7 @@ func TestTheSizeOfAFileIsTheAppsToSayWithNoCeilingAndNoOverflow(t *testing.T) {
 		return webui.File[attachment]{
 			Label: label, MaxSize: math.MaxInt64,
 			Load:  func(attachment) *webui.FileInfo { return nil },
-			Store: func(*attachment, *webui.Upload) { stored.Add(1) },
+			Store: func(*attachment, *webui.FileHandle[struct{}]) { stored.Add(1) },
 		}
 	}
 	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/f", View: webui.Form[attachment]{
@@ -589,7 +587,7 @@ func TestAFileOfAnySizeCompilesAndANegativeOneDoesNot(t *testing.T) {
 		return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/f", View: webui.Form[attachment]{
 			Load: func(context.Context) (attachment, webui.Loaded) { return attachment{}, webui.Ready() },
 			Fields: []webui.Accessor[attachment]{webui.File[attachment]{
-				Label: "F", MaxSize: size, Load: func(attachment) *webui.FileInfo { return nil }, Store: func(*attachment, *webui.Upload) {},
+				Label: "F", MaxSize: size, Load: func(attachment) *webui.FileInfo { return nil }, Store: func(*attachment, *webui.FileHandle[struct{}]) {},
 			}},
 		}}}}
 	}

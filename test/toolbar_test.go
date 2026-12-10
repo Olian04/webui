@@ -455,5 +455,5 @@ func TestAFormInAToolbarIsCheckedWhenTheAppCompiles(t *testing.T) {
 	store := func(*toolState, string) {}
 	refuses(t, problems(settings(webui.Secret[toolState]{Label: "Key", Load: func(a toolState) bool { return a.Minutes != 0 }, Store: store})), "Secret", "toolbar")
 	refuses(t, problems(text(webui.String[toolState]{Label: "Body", Multiline: true, Load: load, Store: store})), "Multiline", "toolbar")
-	refuses(t, problems(settings(webui.File[toolState]{Label: "Logo", MaxSize: 1 << 20, Load: func(toolState) *webui.FileInfo { return nil }, Store: func(*toolState, *webui.Upload) {}})), "File", "toolbar")
+	refuses(t, problems(settings(webui.File[toolState]{Label: "Logo", MaxSize: 1 << 20, Load: func(toolState) *webui.FileInfo { return nil }, Store: func(*toolState, *webui.FileHandle[struct{}]) {}})), "File", "toolbar")
 }

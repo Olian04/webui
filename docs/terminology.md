@@ -31,6 +31,7 @@ A page's View is a panel or a layout. There is no other kind, so a new kind of V
 | --- | --- | --- |
 | **model** (`M`) | The value a panel's `Load` returns and its accessors read. | One per panel. A `When`'s `Load` reads one for its condition. |
 | **row**, **item**, **day** | A model as a `Table`, a `List` or `Cards`, or a `Calendar` shows it. | Use the word of the panel; `model` where it is the same for all. |
+| **file** | A file a visitor sent is a `FileHandle` (to a `File` and to a `FileUpload`); a file the app holds is a `FileInfo`. | `File`, `FileUpload`, `FileHandle`, `FileInfo`, `FileKind` | Upload |
 | **subject** | What an action acts on: the row, the selected rows, the model, or the `FileHandle`. | `Action[S]`. A toolbar's action has none (`NoArgs`). |
 | **accessor** | The one description of a value: how it is read, shown, edited and checked. | A **column** where a `Table` shows it, a **field** or **input** where a `Form` does. |
 | **Loader**, **Loaded** | Where a table's rows come from; how a `Load` ended (`Ready`, `Failed`, `RefreshAfter`). | |

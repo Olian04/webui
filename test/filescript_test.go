@@ -65,7 +65,7 @@ func TestAPageLinksTheFileScriptOnlyWhenItHasAFileToChoose(t *testing.T) {
 		},
 		Fields: []webui.Accessor[attachment]{webui.File[attachment]{
 			Label: "Attachment", Load: func(a attachment) *webui.FileInfo { return a.Held },
-			Store: func(*attachment, *webui.Upload) {},
+			Store: func(*attachment, *webui.FileHandle[struct{}]) {},
 		}},
 	}}}}.MustCompile("/admin")
 	body := serve(h, http.MethodGet, "/admin/f").Body.String()

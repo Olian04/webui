@@ -231,7 +231,7 @@ Things that were proposed and dropped. Do not start on them again without a reas
 
 ### Keeping uploaded files in the library
 
-**Decision:** `File` is handed an `Upload` to copy and says what is kept with `Load`; the library stores nothing and serves nothing. A download route, a directory, or a database of its own was weighed and dropped.
+**Decision:** `File` is handed a `FileHandle` to copy and says what is kept with `Load`; the library stores nothing and serves nothing. A download route, a directory, or a database of its own was weighed and dropped.
 
 - Where files live, who may fetch them and when they go are the program's, as reloading is: a library that stored them would own a directory or a store, an address for them with its authorisation and caching, and their deletion.
 - The cost is a route of the app's own, and the rules for serving a visitor's file (attachment, `nosniff`, the sniffed type) in the docs. The demo's `uploads.go` is the example.

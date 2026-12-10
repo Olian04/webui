@@ -75,13 +75,14 @@ type StoredFile struct {
 	Thumb string
 }
 
-// Upload is a file that a visitor sent, which is held in memory until the request is answered.
+// Upload is a file that a visitor sent to a file field, which is held in memory until the request is answered.
 type Upload struct {
-	Name        string // the base name that the visitor's browser gave it, made safe
-	Size        int64
-	ContentType string   // what the file holds, as the library sniffed it, and not what the browser said
-	Kind        FileKind // which of the kinds that have a name it was found to be; FileAny for none of them
-	Data        []byte   // the whole of the file
+	Name         string   // the base name that the visitor's browser gave it, made safe
+	RawName      string   // the name exactly as the browser sent it
+	ContentType  string   // what the file holds, as the library found it, and not what the browser said
+	DeclaredType string   // the media type that the browser said, "" when it said none
+	Kind         FileKind // which of the kinds that have a name it was found to be; FileAny for none of them
+	Data         []byte   // the whole of the file
 }
 
 // Files are what a submission carried besides its values.

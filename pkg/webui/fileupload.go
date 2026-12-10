@@ -90,42 +90,6 @@ type FileUpload[M any] struct {
 	Receive Action[FileHandle[M]]
 }
 
-// FileHandle is the file that is arriving, and the subject of a [FileUpload]'s Receive. M is the panel's options.
-type FileHandle[M any] struct {
-	// Options is what the visitor chose beside the file, bound to a copy of what Load returned and checked by the rules of the fields. It is the visitor's word, and
-	// Run checks what it must not trust. When the panel is only being drawn it is what Load returned.
-	Options M
-
-	// Name is what the visitor's file was called, as a base name: never a path, with the control characters taken out and at most 255
-	// characters. It is the visitor's, so it is not to be used as a name on disk.
-	Name string
-
-	// Path is the folder that the file was sent in when the visitor chose a folder to send ("photos/2024" for "photos/2024/a.jpg"), made safe: both kinds of slash separate
-	// it, empty elements and "." and ".." are dropped (a ".." is not followed, so "a/../b" is "a/b"), control characters are taken out, an element has at most 255
-	// characters and there are at most 32. It never has a slash at either end, and is "" for a file that was not sent in a folder. It is the visitor's, and is for the app
-	// to use as the folder of the object it makes, never to open on a disk as it is.
-	Path string
-
-	// RawName is the file's name exactly as the browser sent it, with its path and anything that Name has taken out of it. It is the visitor's and not safe, and is not to be
-	// used as a name: it is for telling the visitor that their file's name was changed, by comparing it with Name and Path.
-	RawName string
-
-	// ContentType is what the first 512 bytes of the file hold, as a media type, and not what the browser said it was.
-	ContentType string
-
-	// DeclaredType is the media type that the browser said the file has (from its extension, usually), without its parameters, or "" when it said none. It is the visitor's, and
-	// is what to prefer for a name that the visitor chose, for a stored object's type, where the first 512 bytes say "text/plain" of a JSON file: it is not what the file holds.
-	DeclaredType string
-
-	// Kind is the kind that the first bytes say the file is: [FilePNG], [FileJPEG], [FileGIF], [FileWebP] or [FilePDF], and [FileAny] for any
-	// other file, which only a panel that takes any file lets in.
-	Kind FileKind
-
-	// Reader reads the file from its first byte to its last, and fails past the panel's MaxSize. It is nil when the panel is being drawn, to ask
-	// the Guard whether it is for the visitor, and must not be read by a Guard.
-	Reader io.Reader
-}
-
 // ASSERT: FileUpload implements View
 var _ View = FileUpload[struct{}]{}
 
