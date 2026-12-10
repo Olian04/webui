@@ -52,6 +52,21 @@ func TestAWrongArgumentTypeIsA500NotADroppedConnection(t *testing.T) {
 	assert.False(t, strings.Contains(rec.Body.String(), "ArgsOf")) // the cause is logged, never shown
 }
 
+// The panic of an ArgsOf of the wrong type carries an error that names it.
+func TestArgsOfOfTheWrongTypePanicsWithAnError(t *testing.T) {
+	t.Parallel()
+
+	var got any
+	h := panicApp(func(ctx context.Context) (Device, webui.Loaded) {
+		got = recovered(t, func() { webui.ArgsOf[webui.NoArgs](ctx) }) // the page's arguments are pageArgs
+		return Device{Id: "a"}, webui.Ready()
+	})
+	assert.Equal(t, serve(h, http.MethodGet, "/admin/device/a").Code, http.StatusOK)
+	err, ok := got.(error)
+	assert.True(t, ok)
+	assert.True(t, errors.Is(err, webui.ErrArgsType))
+}
+
 func TestAnyPanicInAClosureIsRecoveredTheSameWay(t *testing.T) {
 	t.Parallel()
 
