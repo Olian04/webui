@@ -66,7 +66,7 @@ rows:
 	}
 
 	if c := column(cols, q.Sort); c != nil && q.Sort != "" {
-		sortRows(kept, c, q.Desc)
+		sortRows(kept, c, q.Descending)
 	}
 
 	total = len(kept)

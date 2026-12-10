@@ -176,8 +176,8 @@ var DevicesToolbar = webui.Toolbar{
 
 // DevicesTable is the list.
 var DevicesTable = webui.Table[Device]{
-	Title: "Devices",
-	Desc:  "One Table panel. Sort, page and row links are all URLs.",
+	Title:       "Devices",
+	Description: "One Table panel. Sort, page and row links are all URLs.",
 	// The table's state is kept in the address under its title: ?devices.offset,
 	// ?devices.sort, ?devices.desc, a ?devices.filter.<column> per filtered
 	// column, and ?devices.min.<column> and ?devices.max.<column> for the
@@ -193,7 +193,7 @@ var DevicesTable = webui.Table[Device]{
 	Loader: webui.PagedLoader[Device]{Load: func(_ context.Context, q webui.PagedQuery) (webui.PagedWindow[Device], webui.Loaded) {
 		// The query is asked about each column by its accessor: a text typed, the options chosen, a
 		// range of numbers or of moments, and which column the table is sorted by.
-		devices, total := service.Devices(deviceFilterOf(q), Order{Offset: q.Offset, Limit: q.Limit, Sort: deviceSortOf(q), Desc: q.Desc})
+		devices, total := service.Devices(deviceFilterOf(q), Order{Offset: q.Offset, Limit: q.Limit, Sort: deviceSortOf(q), Descending: q.Descending})
 		return webui.PagedWindow[Device]{Items: devices, Total: total}, webui.Ready()
 	},
 		// The columns that the source handles: the table offers a sort or a filter by those and no others, so a control that does nothing cannot be on the page.
@@ -214,9 +214,9 @@ var NewDevicePage = webui.Page[webui.NoArgs]{
 	Path:  "/device/new",
 	Guard: canEdit[webui.NoArgs],
 	View: webui.Form[Device]{
-		Title: "New device",
-		Desc:  "The same fields as a device's own form, over a device that does not exist yet.",
-		Load:  func(context.Context) (Device, webui.Loaded) { return Device{Status: "healthy"}, webui.Ready() },
+		Title:       "New device",
+		Description: "The same fields as a device's own form, over a device that does not exist yet.",
+		Load:        func(context.Context) (Device, webui.Loaded) { return Device{Status: "healthy"}, webui.Ready() },
 		Fields: []webui.Accessor[Device]{
 			IP,
 			webui.Group[Device]{Status, SiteChoice},
@@ -245,7 +245,7 @@ var Details = webui.Page[DeviceArgs]{
 	Search: func(_ context.Context, query string, limit int) ([]webui.Hit[DeviceArgs], error) {
 		var hits []webui.Hit[DeviceArgs]
 		for _, d := range service.Find(query, limit) {
-			hits = append(hits, webui.Hit[DeviceArgs]{Args: DeviceArgs{ID: d.ID}, Title: d.ID, Desc: d.IP + " · " + d.Site})
+			hits = append(hits, webui.Hit[DeviceArgs]{Args: DeviceArgs{ID: d.ID}, Title: d.ID, Description: d.IP + " · " + d.Site})
 		}
 		return hits, nil
 	},
@@ -276,8 +276,8 @@ var Details = webui.Page[DeviceArgs]{
 }
 
 var DeviceForm = webui.Form[Device]{
-	Title: "Configuration",
-	Desc:  "A Form panel. Fields whose accessor declares no Store render read-only.",
+	Title:       "Configuration",
+	Description: "A Form panel. Fields whose accessor declares no Store render read-only.",
 	Load: func(ctx context.Context) (Device, webui.Loaded) {
 		args := webui.ArgsOf[DeviceArgs](ctx)
 		d, _ := service.Device(args.ID)
@@ -314,16 +314,16 @@ var SaveDevice = webui.Action[Device]{
 // RecentEvents is a table of a different model, beside the form. Split constrains nothing about what its children are about.
 // It is always the last 15 minutes, whatever the Raw events tab is narrowed to.
 var RecentEvents = webui.Table[Event]{
-	Title:   "Recent events",
-	Desc:    "The last 15 minutes, whatever the Raw events tab shows.",
-	Loader:  webui.RowsLoader[Event]{Load: func(context.Context) ([]Event, webui.Loaded) { return service.Events(15), webui.Ready() }},
-	Columns: []webui.Accessor[Event]{EventTime, EventKind, EventDetail},
+	Title:       "Recent events",
+	Description: "The last 15 minutes, whatever the Raw events tab shows.",
+	Loader:      webui.RowsLoader[Event]{Load: func(context.Context) ([]Event, webui.Loaded) { return service.Events(15), webui.Ready() }},
+	Columns:     []webui.Accessor[Event]{EventTime, EventKind, EventDetail},
 }
 
 // RawEvents is the events as far back as the page's Minutes says, which a link sets (the alerts' links do), and all of them when it is empty.
 var RawEvents = webui.Table[Event]{
-	Title: "Raw events",
-	Desc:  "Narrowed by ?minutes= (as the alerts' links do): all of them without.",
+	Title:       "Raw events",
+	Description: "Narrowed by ?minutes= (as the alerts' links do): all of them without.",
 	Loader: webui.RowsLoader[Event]{Load: func(ctx context.Context) ([]Event, webui.Loaded) {
 		return service.Events(webui.ArgsOf[DeviceArgs](ctx).Minutes), webui.Ready()
 	}},

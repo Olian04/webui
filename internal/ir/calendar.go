@@ -14,8 +14,8 @@ type Calendar struct {
 	// ID names this panel's view state in the address: "<ID>.month" is the month that is shown.
 	ID string
 
-	Title string
-	Desc  string
+	Title       string
+	Description string
 
 	// Load returns the items whose dates are in [from, to): the days that the grid shows, the days of the weeks round the month too.
 	Load func(ctx context.Context, from, to time.Time) ([]any, error)

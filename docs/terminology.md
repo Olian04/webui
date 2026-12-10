@@ -21,6 +21,8 @@ This file says what the words are. [`design-decisions.md`](design-decisions.md) 
 | **view id** | A View's position in the page: `p` for the page's View, `p.0` for the first in a `Stack`, `p.1.0` for the first in the second. Stable. | the form field `_view`, the header `X-Webui-View`, `data-view`, element ids that start with it | `_leaf`, `X-Webui-Leaf`, `data-leaf`, "leaf address" |
 | **view state** | What a View keeps in the address: a table's sort, filters and offset, a list's limit, a calendar's month, the selected tab. Named by the View's `ID`, or by its title as a slug when it has none, then `.sort`, `.limit`, `.month`, `.tab`. | `devices.sort=name`, `tabs.tab=raw-events` | |
 
+A panel's `Title` is its heading and its `Description` is the text in the popover beside it. A sort's direction is `Descending`. No exported name is `Desc`.
+
 A page's View is a panel or a layout. There is no other kind, so a new kind of View is one or the other.
 
 ### What a View holds

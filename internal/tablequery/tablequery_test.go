@@ -64,7 +64,7 @@ func TestTextSortsWithoutRegardToCaseAndNumbersAsNumbers(t *testing.T) {
 	if want := []string{"cherry", "banana", "Apple", "apple"}; !slices.Equal(names(byCount), want) {
 		t.Fatalf("by count: %v, want %v", names(byCount), want)
 	}
-	desc, _ := Apply(rows(), cols, ir.Query{Sort: "count", Desc: true})
+	desc, _ := Apply(rows(), cols, ir.Query{Sort: "count", Descending: true})
 	if want := []string{"apple", "Apple", "banana", "cherry"}; !slices.Equal(names(desc), want) {
 		t.Fatalf("descending: %v, want %v", names(desc), want)
 	}
@@ -136,7 +136,7 @@ func TestAColumnTheTableDoesNotHaveIsIgnoredAndRowsAreNotChanged(t *testing.T) {
 	if total != 4 || len(got) != 4 {
 		t.Fatalf("got %v", names(got))
 	}
-	Apply(in, cols, ir.Query{Sort: "name", Desc: true})
+	Apply(in, cols, ir.Query{Sort: "name", Descending: true})
 	if !slices.Equal(names(in), []string{"banana", "Apple", "cherry", "apple"}) {
 		t.Fatalf("the input was reordered: %v", names(in))
 	}

@@ -66,9 +66,9 @@ var SitesCards = webui.Cards[SiteSummary]{
 
 // SitesTable is the list of sites. A panel is a value, so a page can hold the one another page has.
 var SitesTable = webui.Table[SiteSummary]{
-	Title:  "Sites",
-	Desc:   "An unpaged table. It only says what its rows are, and the library sorts and filters them.",
-	Loader: webui.RowsLoader[SiteSummary]{Load: func(context.Context) ([]SiteSummary, webui.Loaded) { return service.Sites(), webui.Ready() }},
+	Title:       "Sites",
+	Description: "An unpaged table. It only says what its rows are, and the library sorts and filters them.",
+	Loader:      webui.RowsLoader[SiteSummary]{Load: func(context.Context) ([]SiteSummary, webui.Loaded) { return service.Sites(), webui.Ready() }},
 	RowClick: webui.Link[SiteSummary, SiteArgs]{
 		Page: SiteDetail,
 		Args: func(_ context.Context, s SiteSummary) SiteArgs { return SiteArgs{Name: s.Name} },
@@ -95,7 +95,7 @@ var SiteDetail = webui.Page[SiteArgs]{
 	Search: webui.SearchRows(
 		func(context.Context) ([]SiteSummary, webui.Loaded) { return service.Sites(), webui.Ready() },
 		func(s SiteSummary) webui.Hit[SiteArgs] {
-			return webui.Hit[SiteArgs]{Args: SiteArgs{Name: s.Name}, Title: s.Name, Desc: s.Health()}
+			return webui.Hit[SiteArgs]{Args: SiteArgs{Name: s.Name}, Title: s.Name, Description: s.Health()}
 		},
 		SiteName, SiteHealth,
 	),

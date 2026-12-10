@@ -31,9 +31,9 @@ A table on the page that is sorted or paged keeps every element of both lists, s
 `
 
 var CompareDevices = webui.Table[Device]{
-	Title:    "Devices",
-	Desc:     "The devices that the address names.",
-	PageSize: 5,
+	Title:       "Devices",
+	Description: "The devices that the address names.",
+	PageSize:    5,
 	Loader: webui.RowsLoader[Device]{Load: func(ctx context.Context) ([]Device, webui.Loaded) {
 		args := webui.ArgsOf[CompareArgs](ctx)
 		var out []Device
@@ -64,10 +64,10 @@ var Compare = webui.Page[CompareArgs]{
 	Path: "/compare",
 	View: webui.Stack{
 		webui.Markdown[Handbook]{
-			Title:   "Compare devices",
-			Desc:    "Query parameters that repeat.",
-			Load:    func(context.Context) (Handbook, webui.Loaded) { return Handbook{Text: compareHelp}, webui.Ready() },
-			Content: HandbookText,
+			Title:       "Compare devices",
+			Description: "Query parameters that repeat.",
+			Load:        func(context.Context) (Handbook, webui.Loaded) { return Handbook{Text: compareHelp}, webui.Ready() },
+			Content:     HandbookText,
 		},
 		CompareDevices,
 	},

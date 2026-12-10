@@ -23,7 +23,7 @@ func queryOf(n *ir.Table, raw map[string]string) ir.Query {
 		// A feed has a cursor, and no offset or filters. It may be sorted, but only the page that
 		// the source handed out: the order of the rows in a window of the sequence.
 		q := ir.Query{Limit: n.PageSize, Start: 1}
-		q.Sort, q.Desc = sortOf(n, raw)
+		q.Sort, q.Descending = sortOf(n, raw)
 		if after := raw[args.ViewKey(n.ID, "after")]; after != "" && len(after) <= maxCursor {
 			q.After = after
 			// Past the first page, which row it starts at and the way back are what the
@@ -43,7 +43,7 @@ func queryOf(n *ir.Table, raw map[string]string) ir.Query {
 	}
 	q.Filters = filtersOf(n, raw)
 	q.Ranges = rangesOf(n, raw)
-	q.Sort, q.Desc = sortOf(n, raw)
+	q.Sort, q.Descending = sortOf(n, raw)
 	return q
 }
 

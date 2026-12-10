@@ -14,10 +14,10 @@ type Query struct {
 	// or 0 when the address does not say. Back is the pages the visitor came through,
 	// oldest first, as far as the address remembers. A feed's source is handed neither;
 	// they are what lets the table say which rows it shows and go back.
-	Start int
-	Back  []Mark
-	Sort  string // a column's Key; empty means the loader's order
-	Desc  bool
+	Start      int
+	Back       []Mark
+	Sort       string // a column's Key; empty means the loader's order
+	Descending bool
 
 	// Filters are the column filters in force, by the column's Key. A
 	// column with fixed options holds the chosen options; any other holds the
@@ -62,8 +62,8 @@ type Table struct {
 	At Pos
 	Headed
 
-	Title string
-	Desc  string
+	Title       string
+	Description string
 
 	// Load returns one window of the rows. Total is -1 when the loader does not
 	// know it, which disables "of N" and last-page detection.

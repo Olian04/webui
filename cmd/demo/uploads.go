@@ -134,7 +134,7 @@ var FirmwarePage = webui.Page[webui.NoArgs]{
 	Path: "/firmware",
 	View: webui.Stack{
 		webui.FileUpload[FirmwareChoice]{
-			Title: "Upload firmware", Desc: "A FileUpload: one file, of any size up to its MaxSize, handed to Receive as it arrives. The demo hashes it as it is read and keeps only what it was.",
+			Title: "Upload firmware", Description: "A FileUpload: one file, of any size up to its MaxSize, handed to Receive as it arrives. The demo hashes it as it is read and keeps only what it was.",
 			Help:    "The image to roll out to the collectors. It is hashed on the way in, and not kept.",
 			MaxSize: 2 << 30,
 			// With script, several files and folders can be chosen and are sent one after another, with a progress bar and a result for each.
@@ -188,7 +188,7 @@ var FirmwarePage = webui.Page[webui.NoArgs]{
 		},
 		// Every image that was uploaded, newest first: what was kept of each, and none of the file.
 		webui.Table[Firmware]{
-			Title: "Upload history", Desc: "Every image that was uploaded, newest first. Only what it was is kept: the file is hashed as it arrives and never held.",
+			Title: "Upload history", Description: "Every image that was uploaded, newest first. Only what it was is kept: the file is hashed as it arrives and never held.",
 			Loader: webui.RowsLoader[Firmware]{Load: func(context.Context) ([]Firmware, webui.Loaded) { return service.FirmwareHistory(), webui.Ready() }},
 			Columns: []webui.Accessor[Firmware]{
 				webui.String[Firmware]{Label: "File", Load: func(f Firmware) string { return f.Name }},

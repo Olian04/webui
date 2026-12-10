@@ -94,8 +94,8 @@ var ReleaseDay = webui.Page[ReleaseDayArgs]{
 // that the grid shows, and the month is in the address, as "calendar.month", with real links to the months either side. A day is a day in UTC, and what the calendar takes for today is
 // the demo's own, since its data is of one day.
 var ActivityCalendar = webui.Calendar[Release]{
-	Title: "Release calendar",
-	Desc:  "The same releases, by the day they were published. A day with a dot has one or more, and leads to a page that lists them. The arrows change the month, in the address.",
+	Title:       "Release calendar",
+	Description: "The same releases, by the day they were published. A day with a dot has one or more, and leads to a page that lists them. The arrows change the month, in the address.",
 	Load: func(_ context.Context, span webui.Span) ([]Release, webui.Loaded) {
 		return service.ReleasesBetween(span.From, span.To), webui.Ready()
 	},
@@ -148,9 +148,9 @@ var (
 // ActivityAlerts is the open alerts, newest first, each leading to the alert's own page: an Open is a Link, a real anchor, which is left out for an item whose page
 // refuses the visitor. The severity is a badge beside the headline, which says it in words as well as in colour.
 var ActivityAlerts = webui.List[Alert]{
-	Title:    "Open alerts",
-	Desc:     "The same alerts as the Alerts page's table, as a list: a headline, the device and how long ago, and a badge for how bad. Show more shows more.",
-	PageSize: 4,
+	Title:       "Open alerts",
+	Description: "The same alerts as the Alerts page's table, as a list: a headline, the device and how long ago, and a badge for how bad. Show more shows more.",
+	PageSize:    4,
 	Loader: webui.RowsLoader[Alert]{Load: func(context.Context) ([]Alert, webui.Loaded) {
 		return service.OpenAlerts(), webui.Ready()
 	}},

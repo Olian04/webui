@@ -84,7 +84,7 @@ func TestSearchResultsAreEscaped(t *testing.T) {
 	t.Parallel()
 
 	declared := webui.Page[detailsArgs]{Path: "/thing/{id}", View: webui.Stack{}, Search: func(context.Context, string, int) ([]webui.Hit[detailsArgs], error) {
-		return []webui.Hit[detailsArgs]{{Args: detailsArgs{Id: "a"}, Title: `<img src=x onerror=alert(1)>`, Desc: `<b>bold</b>`}}, nil
+		return []webui.Hit[detailsArgs]{{Args: detailsArgs{Id: "a"}, Title: `<img src=x onerror=alert(1)>`, Description: `<b>bold</b>`}}, nil
 	}}
 	h := webui.App{Pages: webui.Pages{declared}}.MustCompile("/admin")
 	for i, asked := range []http.Handler{searchBox(h), h} { // the box's list, which is a fragment, and the page of results, which has the one script that sets the theme

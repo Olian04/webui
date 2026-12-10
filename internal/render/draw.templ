@@ -207,7 +207,7 @@ templ Columns(children []templ.Component, weights []int) {
 // form, so a button anywhere in it posts the selection with it.
 templ (r *Renderer) Table(v LoadedTable) {
 	{{ cols := r.columns(v) }}
-	{{ frame := r.frame(v.Node.At, v.Node.Title, v.Node.Desc, v.Failed, v.Refusal, r.PageHref(v.Page, v.Path, v.Query)) }}
+	{{ frame := r.frame(v.Node.At, v.Node.Title, v.Node.Description, v.Failed, v.Refusal, r.PageHref(v.Page, v.Path, v.Query)) }}
 	{{ frame.Grows, frame.Footer = true, r.tableFooter(v) }}
 	@c.Panel(frame) {
 		if v.interactive() {
@@ -497,7 +497,7 @@ templ present(f ir.Field, text string, model any) {
 // Cancel sit in the footer, inside the <form>, so they submit it. When the
 // submit is refused (SubmitRefused) they are replaced by a Back button.
 templ (r *Renderer) Form(v LoadedForm) {
-	@c.Panel(r.frame(v.Node.At, v.Node.Title, v.Node.Desc, v.Failed, v.Refusal, r.PageHref(v.Page, v.Path, v.Query))) {
+	@c.Panel(r.frame(v.Node.At, v.Node.Title, v.Node.Description, v.Failed, v.Refusal, r.PageHref(v.Page, v.Path, v.Query))) {
 		@c.Form(r.postForm(v.Page, v.Path, v.Query, v.Node.At, v.formAttrs())) {
 			if v.Node.Editor != nil {
 				@r.editorBody(v)
@@ -863,10 +863,10 @@ templ (r *Renderer) toolbarForm(f *ir.Form, loaded ToolbarForm) {
 // with any other error has no panel.
 templ (r *Renderer) FileUpload(v LoadedFileUpload) {
 	if v.Failed {
-		@c.Panel(r.frame(v.Node.At, v.Node.Title, v.Node.Desc, true, v.Refusal, r.PageHref(v.Page, v.Path, v.Query))) {
+		@c.Panel(r.frame(v.Node.At, v.Node.Title, v.Node.Description, true, v.Refusal, r.PageHref(v.Page, v.Path, v.Query))) {
 		}
 	} else if v.Access.Drawn() {
-		@c.Panel(r.frame(v.Node.At, v.Node.Title, v.Node.Desc, false, nil, "")) {
+		@c.Panel(r.frame(v.Node.At, v.Node.Title, v.Node.Description, false, nil, "")) {
 			@c.Form(r.postForm(v.Page, v.Path, v.Query, v.Node.At, v.formAttrs())) {
 				<div class="panel-body pad">
 					for _, f := range v.Form.Node.Fields {
@@ -1050,7 +1050,7 @@ templ (r *Renderer) editorBody(v LoadedForm) {
 // the changes as a unified diff, which the server made, and the two texts apart for
 // Monaco, which replaces the diff with its own when script runs.
 templ (r *Renderer) Diff(v LoadedDiff) {
-	@c.Panel(r.frame(v.Node.At, v.Node.Title, v.Node.Desc, v.Failed, v.Refusal, v.Retry)) {
+	@c.Panel(r.frame(v.Node.At, v.Node.Title, v.Node.Description, v.Failed, v.Refusal, v.Retry)) {
 		<div class="panel-body code-body">
 			<div class="code-sides" aria-hidden="true">
 				<span>{ v.Node.Original.Label }</span>
@@ -1069,7 +1069,7 @@ templ (r *Renderer) Diff(v LoadedDiff) {
 // rendered by internal/markdown, which leaves nothing in it that could run, so it is
 // put in the page as it is.
 templ (r *Renderer) Markdown(v LoadedMarkdown) {
-	@c.Panel(r.frame(v.Node.At, v.Node.Title, v.Node.Desc, v.Failed, v.Refusal, v.Retry)) {
+	@c.Panel(r.frame(v.Node.At, v.Node.Title, v.Node.Description, v.Failed, v.Refusal, v.Retry)) {
 		<div class="panel-body pad">
 			<article class="md" aria-label={ v.Node.Content.Label }>
 				@templ.Raw(v.Result.HTML)
@@ -1081,7 +1081,7 @@ templ (r *Renderer) Markdown(v LoadedMarkdown) {
 // Items renders a list of items as one panel: a list's column or cards, each item a headline, a badge and a line of small facts, and a picture when it has
 // one, then Show more when the source had more. Each part is shown as its field says to show it, as it is in a cell of a table.
 templ (r *Renderer) Items(v LoadedItems) {
-	{{ frame := r.frame(v.Node.At, v.Node.Title, v.Node.Desc, v.Failed, v.Refusal, r.PageHref(v.Page, v.Path, v.Query)) }}
+	{{ frame := r.frame(v.Node.At, v.Node.Title, v.Node.Description, v.Failed, v.Refusal, r.PageHref(v.Page, v.Path, v.Query)) }}
 	{{ frame.Footer = r.itemsFoot(v) }}
 	@c.Panel(frame) {
 		<div class="panel-body items-body">
@@ -1172,7 +1172,7 @@ func (r *Renderer) item(v LoadedItems, i int, row any) c.ItemProps {
 // Calendar renders a month as one panel: a grid of days, each marked when it has items and a link when it leads somewhere, with links to the months either side. It is a table,
 // so that a reader who goes by the grid is told each day's weekday and date and how many items there are.
 templ (r *Renderer) Calendar(v LoadedCalendar) {
-	@c.Panel(r.frame(v.Node.At, v.Node.Title, v.Node.Desc, v.Failed, v.Refusal, r.PageHref(v.Page, v.Path, v.Query))) {
+	@c.Panel(r.frame(v.Node.At, v.Node.Title, v.Node.Description, v.Failed, v.Refusal, r.PageHref(v.Page, v.Path, v.Query))) {
 		<div class="panel-body cal-body">
 			if v.Node.Click.Posts() {
 				@c.Form(r.postForm(v.Page, v.Path, v.Query, v.Node.At, nil)) {

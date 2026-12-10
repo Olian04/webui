@@ -39,8 +39,8 @@ func formApp(form webui.Form[Device]) http.Handler {
 
 func okForm() webui.Form[Device] {
 	return webui.Form[Device]{
-		Title: "Configuration",
-		Desc:  "One device.",
+		Title:       "Configuration",
+		Description: "One device.",
 		Load: func(ctx context.Context) (Device, webui.Loaded) {
 			a := webui.ArgsOf[detailsArgs](ctx)
 			return Device{Id: a.Id, Ip: "10.0.0.1", Count: 7}, webui.Ready()

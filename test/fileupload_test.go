@@ -112,7 +112,7 @@ func TestAFileUploadIsAFormOfItsOwnWithTheViewIDBeforeTheFile(t *testing.T) {
 	t.Parallel()
 
 	s := newUploadShop(func(f *webui.FileUpload[struct{}]) {
-		f.Accept, f.MaxSize, f.Help, f.Desc = []webui.FileKind{webui.FilePNG, webui.FileJPEG}, 2<<30, "The image that the device shows.", "Sent to the bucket."
+		f.Accept, f.MaxSize, f.Help, f.Description = []webui.FileKind{webui.FilePNG, webui.FileJPEG}, 2<<30, "The image that the device shows.", "Sent to the bucket."
 		f.Receive.Label = "Send it"
 	})
 	body := serve(s.h, http.MethodGet, "/admin/up").Body.String()

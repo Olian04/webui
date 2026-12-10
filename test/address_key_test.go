@@ -37,7 +37,7 @@ func TestAColumnWithAnIDIsNamedByItWhateverItsLabelIs(t *testing.T) {
 		serve(h, http.MethodGet, "/admin/t?things.sort=seen&things.desc=true&things.min.seen=1791600000")
 		seen := webui.Time[queried]{Label: label, ID: "seen"}
 		assert.True(t, last.SortedBy(seen))
-		assert.True(t, last.Desc)
+		assert.True(t, last.Descending)
 		assert.Equal(t, last.SortedBy(qName), false)
 		got := seen.Filter(*last)
 		assert.Equal(t, got.Min.Unix(), int64(1791600000))

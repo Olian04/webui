@@ -148,12 +148,12 @@ func TestTableSortLinksCycleAndKeepWindowOut(t *testing.T) {
 	asc := pageOf(t, h, "/admin/device?devices.sort=id")
 	assert.True(t, last.SortedBy(tblID)) // Load asks by the accessor, not by the Label
 	assert.Equal(t, last.Limit, 10)
-	assert.Equal(t, last.Desc, false)
+	assert.Equal(t, last.Descending, false)
 	assert.Equal(t, column(t, asc, "Devices", "ID").Attr("aria-sort"), "ascending")
 	assert.True(t, hasLink(asc, "ID", "/admin/device?devices.desc=true&devices.sort=id"))
 
 	desc := pageOf(t, h, "/admin/device?devices.sort=id&devices.desc=true")
-	assert.Equal(t, last.Desc, true)
+	assert.Equal(t, last.Descending, true)
 	assert.Equal(t, column(t, desc, "Devices", "ID").Attr("aria-sort"), "descending")
 	assert.True(t, hasLink(desc, "ID", "/admin/device?devices.sort=id"))
 }
@@ -231,7 +231,7 @@ func TestTwoTablesKeepIndependentStateUnderTheirTitles(t *testing.T) {
 	assert.DeepEqual(t, seen[0], webui.PagedQuery{Offset: 10, Limit: 5})
 	assert.Equal(t, seen[1].Offset, 15)
 	assert.Equal(t, seen[1].Limit, 5)
-	assert.True(t, seen[1].SortedBy(tblID) && seen[1].Desc)
+	assert.True(t, seen[1].SortedBy(tblID) && seen[1].Descending)
 	assert.False(t, seen[0].SortedBy(tblID))
 
 	// Each table's links change only its own state and carry the other's along.
@@ -291,7 +291,7 @@ func TestEveryColumnIsSortableAndLoadReceivesItsLabel(t *testing.T) {
 
 	serve(h, http.MethodGet, "/admin/device?devices.sort=status&devices.desc=true")
 	assert.Equal(t, sortedColumn(*last), "Status")
-	assert.Equal(t, last.Desc, true)
+	assert.Equal(t, last.Descending, true)
 
 	serve(h, http.MethodGet, "/admin/device?devices.sort=id")
 	assert.Equal(t, sortedColumn(*last), "ID")
@@ -541,8 +541,8 @@ func TestATablesStateIsNamedByItsTitleAndAnUntitledOneIsTable(t *testing.T) {
 	h := webui.App{Pages: webui.Pages{page}}.MustCompile("")
 	serve(h, http.MethodGet, "/p?open-alerts.sort=id&table.sort=id&table.desc=true")
 
-	assert.True(t, a.SortedBy(tblID) && !a.Desc)
-	assert.True(t, b.SortedBy(tblID) && b.Desc)
+	assert.True(t, a.SortedBy(tblID) && !a.Descending)
+	assert.True(t, b.SortedBy(tblID) && b.Descending)
 	assert.Equal(t, a.Limit, 25)
 }
 

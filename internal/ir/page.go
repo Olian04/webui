@@ -44,9 +44,9 @@ type Page struct {
 // Hit is one result of a page's search: the arguments of this page that it leads to, and what
 // to say about it.
 type Hit struct {
-	Args  any
-	Title string
-	Desc  string
+	Args        any
+	Title       string
+	Description string
 }
 
 // ArgSpec is one field of a page's argument struct, resolved.

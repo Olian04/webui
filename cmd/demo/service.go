@@ -226,7 +226,7 @@ const (
 type Order struct {
 	Offset, Limit int
 	Sort          DeviceSort
-	Desc          bool
+	Descending    bool
 }
 
 // DeviceFilter is what a list of devices is narrowed by; the zero value keeps every device. The text fields keep the devices whose field contains it, ignoring case; the options keep
@@ -407,7 +407,7 @@ func (s *Service) Devices(f DeviceFilter, o Order) ([]Device, int) {
 	s.mu.Unlock()
 
 	all = slices.DeleteFunc(all, func(d Device) bool { return !f.keeps(d) })
-	all = sortedBy(all, o.Sort, o.Desc, deviceOrders)
+	all = sortedBy(all, o.Sort, o.Descending, deviceOrders)
 	lo := min(o.Offset, len(all))
 	hi := len(all)
 	if o.Limit > 0 {

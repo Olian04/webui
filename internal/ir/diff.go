@@ -8,8 +8,8 @@ type Diff struct {
 	At Pos
 	Headed
 
-	Title string
-	Desc  string
+	Title       string
+	Description string
 
 	// Load returns the model, as a Form's does.
 	Load func(ctx context.Context) (any, error)

@@ -214,7 +214,7 @@ func TestALoadTableShowsTheFormatAndIsHandedTheValuesSort(t *testing.T) {
 	body := serve(h, http.MethodGet, "/admin/l?loaded.sort=size&loaded.desc=true").Body.String()
 	assert.Contains(t, body, ">1 MiB<")
 	assert.True(t, asked.SortedBy(blobSize)) // the column, and it is the source that orders it by the number
-	assert.True(t, asked.Desc)
+	assert.True(t, asked.Descending)
 }
 
 func TestAFormatThatPanicsIsLoggedAndTheValueIsShownAsItIs(t *testing.T) {

@@ -161,7 +161,7 @@ func (l FeedLoader[M]) lowerLoader(columns []ir.Field) loading {
 		if q.Sort != "" {
 			// The source's order is the sequence's, so only the page in hand is ordered: the
 			// next page continues the sequence, and is ordered within itself.
-			items, _ = tablequery.Apply(items, columns, ir.Query{Sort: q.Sort, Desc: q.Desc})
+			items, _ = tablequery.Apply(items, columns, ir.Query{Sort: q.Sort, Descending: q.Descending})
 		}
 		return ir.Window{Rows: items, Total: -1, Next: next}, nil
 	}}

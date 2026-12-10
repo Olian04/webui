@@ -15,8 +15,8 @@ type Items struct {
 	// Cards says each item is a card, and Scroll that the cards are in a row that scrolls and not a grid that wraps.
 	Cards, Scroll bool
 
-	Title string
-	Desc  string
+	Title       string
+	Description string
 
 	// PageSize is how many items it shows at first, and how many more each Show more adds.
 	PageSize int

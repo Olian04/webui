@@ -55,7 +55,7 @@ into existence, and nothing is configured twice.
 | `Editor.Context` | What an editable editor's language service is given besides the text, as files the page names by address and the browser fetches |
 | `Markdown.TrustedOrigins` | The origins a picture in the text is drawn from, and the only ones the page's content security policy lets the browser fetch from; any other picture is a link |
 | `Table.Export` | *Export* with two small links, CSV and JSON, in the footer: every row the sort and the filters keep, not the page on screen |
-| `Form.Title` / `Table.Title`, `Desc` | The panel header text, and an information icon whose popover shows the description on hover and on focus |
+| `Form.Title` / `Table.Title`, `Description` | The panel header text, and an information icon whose popover shows the description on hover and on focus |
 | accessor (`String`, `Int`, `Float`) in a `Form` | A labelled input |
 | accessor in a `Table` | A column |
 | value kind | The input type and the column's alignment |
@@ -474,7 +474,7 @@ says; it is an `Action[NoArgs]`, with no subject. A `Link[NoArgs, B]` in a toolb
 leads to refuses the visitor. A toolbar with nothing left to draw is not drawn. A `Form` in a toolbar is a group (`role="group"`, named by its
 `Title`) of the values of the model it loads: each accessor's label (dim, with a colon) and the value as a read-only form field shows it (badges, a
 number with its `Format`, a link, a dash for nothing), with its `Help` in the popover beside the label. A `Store` on it does nothing, and there is
-no `Submit`, no `Desc` and no `Help` of the form itself. A form whose `Load` fails is its title and "Could not load" (or the refusal's words) in its place,
+no `Submit`, no `Description` and no `Help` of the form itself. A form whose `Load` fails is its title and "Could not load" (or the refusal's words) in its place,
 and the rest of the row stands. There are no inputs: the buttons post in one form, and a toolbar of links and values has no form at all.
 `Left` and `Right` are one row with a gap between the groups that takes what is left over; when there is not room for every control in a row, which
 script measures, the gap goes and the controls flow from the left in rows, as one group. A form that returns `RefreshAfter` puts
@@ -566,7 +566,7 @@ Four things in the original design mock were not expressible. Three are now clos
 one is deferred on purpose.
 
 1. **Panel titles and descriptions — closed.** Every panel (`Form`, `Table`,
-   `Editor`, `Diff`, `Markdown`, `List`, `Cards`, `Calendar`, `FileUpload`) carries `Title`, `Desc` and `HeadActions`. A panel's title is part of what the panel *is* — the name of the
+   `Editor`, `Diff`, `Markdown`, `List`, `Cards`, `Calendar`, `FileUpload`) carries `Title`, `Description` and `HeadActions`. A panel's title is part of what the panel *is* — the name of the
    thing being shown — and the alternative was that the runtime invents one.
 2. **Collapsible rows — deferred.** `Stack` is a slice type, so it cannot carry
    a `Label` without becoming a struct. A long page is scannable with `Tabs`
