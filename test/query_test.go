@@ -127,7 +127,7 @@ func TestAPagedTableOffersASortAndAFilterOnlyByTheColumnsItsSourceListed(t *test
 
 	serve(h, http.MethodGet, "/admin/t?things.sort=rate&things.desc=true&things.filter.mail=a&things.min.rate=1&things.filter.tags=a")
 	assert.False(t, last.SortedBy(qRate))
-	assert.Equal(t, last.Desc, false)
+	assert.Equal(t, last.Descending, false)
 	mail, ok := qMail.Filter(*last)
 	assert.False(t, ok)
 	assert.Equal(t, mail, "")

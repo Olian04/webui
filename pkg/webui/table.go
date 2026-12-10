@@ -37,9 +37,9 @@ type Table[M any] struct {
 	// has it (two panels of one Tabs may, as only one is on screen).
 	ID string
 
-	// Desc is a description, shown in a popover from an information icon beside
+	// Description is a description, shown in a popover from an information icon beside
 	// the title.
-	Desc string
+	Description string
 
 	// HeadActions are buttons and links in the panel's head, at the right of its title, for the panel as a whole: an [Action] or a [Link] of [NoArgs], as in a
 	// [Toolbar], and with the same Guard, Confirm and Role. They are not a menu: each is drawn, and an app that has more than a few has a Toolbar.
@@ -261,7 +261,7 @@ func (t Table[M]) lowerView(at ir.Pos) ir.Node {
 		}
 	}
 	out := &ir.Table{
-		At: at, ID: t.ID, Title: t.Title, Desc: t.Desc, PageSize: pageSizeOf(t.PageSize), Feed: loading.feed,
+		At: at, ID: t.ID, Title: t.Title, Description: t.Description, PageSize: pageSizeOf(t.PageSize), Feed: loading.feed,
 		Export: t.Export, InMemory: loading.inMemory,
 		Columns: columns,
 		Load:    loading.load,

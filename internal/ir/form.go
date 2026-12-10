@@ -11,8 +11,8 @@ type Form struct {
 	At Pos
 	Headed
 
-	Title string
-	Desc  string
+	Title       string
+	Description string
 
 	// Load returns the model. Its concrete type is known only to the closures
 	// pkg/webui built; downstream passes it back opaquely.

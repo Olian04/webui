@@ -230,7 +230,7 @@ func (p Page[A]) lowerPage() *ir.Page {
 			if err != nil {
 				return nil, err
 			}
-			return convert.Slice(found, func(h Hit[A]) ir.Hit { return ir.Hit{Args: h.Args, Title: h.Title, Desc: h.Desc} }), nil
+			return convert.Slice(found, func(h Hit[A]) ir.Hit { return ir.Hit{Args: h.Args, Title: h.Title, Description: h.Description} }), nil
 		}
 	}
 	page.Root = p.View.lowerView(ir.Pos{})

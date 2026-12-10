@@ -42,10 +42,10 @@ var System = webui.Page[webui.NoArgs]{
 
 // SystemStatus is the status page.
 var SystemStatus = webui.Form[SystemInfo]{
-	Title:  "Collector",
-	Desc:   "A Form with no Submit: read-only, nothing to save.",
-	Load:   func(context.Context) (SystemInfo, webui.Loaded) { return service.System(), webui.Ready() },
-	Fields: []webui.Accessor[SystemInfo]{webui.Group[SystemInfo]{Version, Health}, webui.Group[SystemInfo]{Uptime, Queue}, DiskUsed},
+	Title:       "Collector",
+	Description: "A Form with no Submit: read-only, nothing to save.",
+	Load:        func(context.Context) (SystemInfo, webui.Loaded) { return service.System(), webui.Ready() },
+	Fields:      []webui.Accessor[SystemInfo]{webui.Group[SystemInfo]{Version, Health}, webui.Group[SystemInfo]{Uptime, Queue}, DiskUsed},
 }
 
 var (
@@ -61,9 +61,9 @@ var Audit = webui.Page[webui.NoArgs]{
 	Path:  "/audit",
 	Guard: canEdit[webui.NoArgs],
 	View: webui.Table[AuditEntry]{
-		Title:    "Audit log",
-		Desc:     "A Feed: a source that pages by a cursor and hands out its rows newest first, in its own order. A cursor continues one sequence, so there are no filters, and a column sorts only the page on screen: the next page continues the sequence and is ordered within itself.",
-		PageSize: 8,
+		Title:       "Audit log",
+		Description: "A Feed: a source that pages by a cursor and hands out its rows newest first, in its own order. A cursor continues one sequence, so there are no filters, and a column sorts only the page on screen: the next page continues the sequence and is ordered within itself.",
+		PageSize:    8,
 		// A feed is exported from its first page to its last, whatever page is on screen.
 		Export: true,
 		Loader: webui.FeedLoader[AuditEntry]{Load: func(_ context.Context, after string, limit int) ([]AuditEntry, string, webui.Loaded) {

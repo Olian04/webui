@@ -124,7 +124,7 @@ func (r *Renderer) sortLink(v LoadedTable, key string) (string, c.SortDir) {
 	current := c.SortNone
 	if v.Q.Sort == key {
 		current = c.SortAsc
-		if v.Q.Desc {
+		if v.Q.Descending {
 			current = c.SortDesc
 		}
 	}

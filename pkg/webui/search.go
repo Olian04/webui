@@ -23,20 +23,20 @@ type Hit[A any] struct {
 	// in the middle of a word, and that is above one that has only its characters in order, with others between them.
 	Title string
 
-	// Desc is the line beneath it, such as the device's address and site. It may be empty. It orders the results too, for a little over
+	// Description is the line beneath it, such as the device's address and site. It may be empty. It orders the results too, for a little over
 	// half as much as the Title does.
-	Desc string
+	Description string
 }
 
 // SearchRows makes a [Page]'s Search from rows held in memory, so the library does the
 // matching: a row is a result when any of the fields, as they are shown, contains what the
-// visitor typed, ignoring case. The best matches of its hits, by Title and Desc, are the ones kept when there
+// visitor typed, ignoring case. The best matches of its hits, by Title and Description, are the ones kept when there
 // are more than the limit, and the global search orders every page's results the same way. rows is called on every search, and nothing is kept between
 // them. hit says what a row is as a result. rows is the Rows of a table as it is, so that one function serves both; a refresh that it says is for a panel, and a search does not ask for one.
 //
 //	Search: webui.SearchRows(loadAlerts,
 //		func(a Alert) webui.Hit[AlertArgs] {
-//			return webui.Hit[AlertArgs]{Args: AlertArgs{ID: a.ID}, Title: a.ID, Desc: a.Message}
+//			return webui.Hit[AlertArgs]{Args: AlertArgs{ID: a.ID}, Title: a.ID, Description: a.Message}
 //		},
 //		AlertID, AlertDevice, Message),
 func SearchRows[M, A any](rows func(ctx context.Context) ([]M, Loaded), hit func(M) Hit[A], fields ...Accessor[M]) func(ctx context.Context, query string, limit int) ([]Hit[A], error) {
@@ -57,7 +57,7 @@ func SearchRows[M, A any](rows func(ctx context.Context) ([]M, Loaded), hit func
 		found := tablequery.Find(ctx, convert.Any(all), fields, query, 0)
 		hits := convert.Slice(found, func(r any) Hit[A] { return hit(r.(M)) })
 		slices.SortStableFunc(hits, func(a, b Hit[A]) int {
-			return cmp.Compare(rank.Hit(query, b.Title, b.Desc), rank.Hit(query, a.Title, a.Desc))
+			return cmp.Compare(rank.Hit(query, b.Title, b.Description), rank.Hit(query, a.Title, a.Description))
 		})
 		if limit > 0 && len(hits) > limit {
 			hits = hits[:limit]

@@ -52,8 +52,8 @@ type FileUpload[M any] struct {
 	// Title is the panel's heading.
 	Title string
 
-	// Desc is a description, shown in a popover from an information icon beside the title.
-	Desc string
+	// Description is a description, shown in a popover from an information icon beside the title.
+	Description string
 
 	// HeadActions are buttons and links in the panel's head, at the right of its title, for the panel as a whole: an [Action] or a [Link] of [NoArgs], as in a
 	// [Toolbar], and with the same Guard, Confirm and Role. They are not a menu: each is drawn, and an app that has more than a few has a Toolbar.
@@ -179,7 +179,7 @@ func (f FileUpload[M]) lowerView(at ir.Pos) ir.Node {
 		load = func(context.Context) (M, Loaded) { var zero M; return zero, Ready() }
 	}
 	out := &ir.FileUpload{
-		At: at, Title: f.Title, Desc: f.Desc, Help: f.Help, Spec: spec, Multiple: f.Multiple,
+		At: at, Title: f.Title, Description: f.Description, Help: f.Help, Spec: spec, Multiple: f.Multiple,
 		Options: &ir.Form{At: at, Load: eraseLoad(load), Fields: lowerAccessors(f.Fields, "f"), Bind: bindFunc[M], Submit: &ir.Action{}},
 		Receive: lowerAction(a),
 		Subject: func(in ir.Incoming, options any, r io.Reader) any {

@@ -423,7 +423,7 @@
 // labels and values in a row, as a read-only form field or a table cell shows them (a [Select]
 // as its badges, a number with its Format, a [Bool] as Yes or No, a dash when there is nothing),
 // under its Title, which names the group. The accessors are the ones a form panel uses, and a
-// Store on one is ignored, as it is in a table. A Form in a toolbar has no Submit, Desc or
+// Store on one is ignored, as it is in a table. A Form in a toolbar has no Submit, Description or
 // Help, and no field that is multiline, secret or a file: a toolbar has no inputs, and a Form
 // panel is for editing. Several Forms of different models may share a toolbar, and a Form
 // whose Load fails says so in its place and leaves the rest of the toolbar as it was.
@@ -826,12 +826,12 @@
 // for each, with its own arguments.
 //
 // The results are ordered by how well they match what was typed, which the library
-// judges from each Hit's Title, and its Desc for a little over half as much: a title
+// judges from each Hit's Title, and its Description for a little over half as much: a title
 // that is what was typed comes first, then one that starts with it as a word, then one
 // that starts or ends with it, then one that has it as a word, then one that has it as
 // the start of a word, and then one that has it in the middle of a word. Below those
 // come results that have its characters in order with others between them, and last the
-// ones that match neither Title nor Desc. A query of several words that are all there,
+// ones that match neither Title nor Description. A query of several words that are all there,
 // but not together, ranks below the whole phrase. The best result of a page puts its
 // group first, and the best come first in each. A source that returns no more than the
 // limit it is given should return the best matches, as [SearchRows] does.

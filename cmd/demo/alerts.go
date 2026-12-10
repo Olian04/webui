@@ -54,8 +54,8 @@ const AlertsPath webui.PageID[webui.NoArgs] = "/alert"
 var Alerts = webui.Page[webui.NoArgs]{
 	Path: AlertsPath,
 	View: webui.Table[Alert]{
-		Title: "Alerts",
-		Desc:  "Bulk actions exist because the table declares them; the checkbox column is their consequence.",
+		Title:       "Alerts",
+		Description: "Bulk actions exist because the table declares them; the checkbox column is their consequence.",
 		// Rows is all it takes: the library filters, sorts and pages them by the columns, so
 		// there is no query code on this page.
 		// With Rows, an export is every row the sort and filters keep, with nothing to write.
@@ -89,7 +89,7 @@ var AlertDetails = webui.Page[AlertArgs]{
 	Search: webui.SearchRows(
 		func(context.Context) ([]Alert, webui.Loaded) { return service.OpenAlerts(), webui.Ready() },
 		func(a Alert) webui.Hit[AlertArgs] {
-			return webui.Hit[AlertArgs]{Args: AlertArgs{ID: a.ID}, Title: a.ID, Desc: string(a.Severity) + " · " + a.Message}
+			return webui.Hit[AlertArgs]{Args: AlertArgs{ID: a.ID}, Title: a.ID, Description: string(a.Severity) + " · " + a.Message}
 		},
 		AlertID, Severity, AlertDevice, Message,
 	),
@@ -107,8 +107,8 @@ var AlertDetails = webui.Page[AlertArgs]{
 // A form with no writable field: every accessor lacks a Store, so it only shows
 // the alert, and its Submit is what a person does about it.
 var AlertForm = webui.Form[Alert]{
-	Title: "Alert",
-	Desc:  "A Form whose fields are all read-only, with one action.",
+	Title:       "Alert",
+	Description: "A Form whose fields are all read-only, with one action.",
 	Load: func(ctx context.Context) (Alert, webui.Loaded) {
 		args := webui.ArgsOf[AlertArgs](ctx)
 		a, _ := service.Alert(args.ID)

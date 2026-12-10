@@ -38,7 +38,7 @@ import (
 //   - A [Form] shows the values of the model that its Load returns, read-only, as a read-only form field shows them: each field's Label and
 //     its value, in a row, under the Form's Title, which names the group (a [Select] as its badges, a number as a number, with its Format). It
 //     is for the state of something, such as the health of a service, and a Load that returns [Loaded.RefreshAfter] has the whole toolbar asked for
-//     again, as a panel is. A Form in a toolbar has no Submit, no Desc and no Help, and no field that is multiline, secret or a file: a toolbar
+//     again, as a panel is. A Form in a toolbar has no Submit, no Description and no Help, and no field that is multiline, secret or a file: a toolbar
 //     has no inputs, and a [Form] panel is for editing. Several Forms of different models may share a toolbar.
 //
 // A toolbar is not a panel: it has no frame, so it sits on the page, in a [Stack] with what it is for. One whose controls are all

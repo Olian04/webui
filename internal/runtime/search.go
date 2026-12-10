@@ -185,7 +185,7 @@ func (p *Program) searchPage(ctx context.Context, page *ir.Page, query string) [
 			continue // a result is only for what this visitor could open: the destination's Guard has the last word
 		}
 		title := cmp.Or(hit.Title, href)
-		hits = append(hits, searchHit{Group: group, Title: title, Desc: hit.Desc, Href: href, Score: rank.Hit(query, title, hit.Desc)})
+		hits = append(hits, searchHit{Group: group, Title: title, Desc: hit.Description, Href: href, Score: rank.Hit(query, title, hit.Description)})
 	}
 	return hits
 }

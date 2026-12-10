@@ -17,7 +17,7 @@ import (
 
 type searchResponse struct {
 	Results []struct {
-		Group, Title, Desc, Href string
+		Group, Title, Description, Href string
 	}
 }
 
@@ -28,11 +28,11 @@ func parseResults(t *testing.T, body string) searchResponse {
 	var out searchResponse
 	for _, g := range page.Parse(t, body).ByRole("group", "") {
 		for _, o := range g.ByRole("option", "") {
-			r := struct{ Group, Title, Desc, Href string }{Group: g.Name(), Href: o.Attr("href")}
+			r := struct{ Group, Title, Description, Href string }{Group: g.Name(), Href: o.Attr("href")}
 			if kids := o.Children(); len(kids) > 0 {
 				r.Title = kids[0].Text()
 				if len(kids) > 1 {
-					r.Desc = kids[1].Text()
+					r.Description = kids[1].Text()
 				}
 			}
 			out.Results = append(out.Results, r)
@@ -77,7 +77,7 @@ func searchDevices() []Device {
 
 // deviceHit is a device as a result of the page that shows one.
 func deviceHit(d Device) webui.Hit[detailsArgs] {
-	return webui.Hit[detailsArgs]{Args: detailsArgs{Id: d.Id}, Title: d.Id, Desc: d.Ip}
+	return webui.Hit[detailsArgs]{Args: detailsArgs{Id: d.Id}, Title: d.Id, Description: d.Ip}
 }
 
 // searchApp has a list page, and the detail page that finds the devices: its Search, and the Guard
@@ -108,7 +108,7 @@ func TestSearchRowsFindsRowsByAnyFieldIgnoringCaseAndLeadsToThePage(t *testing.T
 	got := search(t, h, "eth%200") // matches the ID
 	assert.Equal(t, len(got.Results), 1)
 	assert.Equal(t, got.Results[0].Title, "dev-eth 0")
-	assert.Equal(t, got.Results[0].Desc, "10.0.0.1")
+	assert.Equal(t, got.Results[0].Description, "10.0.0.1")
 	assert.Equal(t, got.Results[0].Href, "/admin/device/dev-eth%200") // the page with the hit's arguments: the mount prefix, escaped
 
 	// Not only the first field: an address, and a number, which is searched as it is shown.
@@ -334,7 +334,7 @@ func TestAPageWithPathArgumentsFindsThingsAcrossAllOfThem(t *testing.T) {
 			for _, bucket := range []string{"docs", "photos"} {
 				for _, name := range objects[bucket] {
 					if strings.Contains(name, q) {
-						hits = append(hits, webui.Hit[objectArgs]{Args: objectArgs{Bucket: bucket, Name: name}, Title: name, Desc: bucket})
+						hits = append(hits, webui.Hit[objectArgs]{Args: objectArgs{Bucket: bucket, Name: name}, Title: name, Description: bucket})
 					}
 				}
 			}

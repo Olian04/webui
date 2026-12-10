@@ -8,8 +8,8 @@ type FileUpload struct {
 	At Pos
 	Headed
 
-	Title, Desc string
-	Help        string
+	Title, Description string
+	Help               string
 
 	// Spec is what the panel takes: its Kinds and its Max. Only the kinds that the first bytes tell are allowed, since the file is read once, by the app.
 	Spec *FileSpec

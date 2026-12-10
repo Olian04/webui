@@ -28,7 +28,7 @@ func ExampleTable() {
 		Search: webui.SearchRows(
 			func(context.Context) ([]device, webui.Loaded) { return devices, webui.Ready() },
 			func(d device) webui.Hit[deviceArgs] {
-				return webui.Hit[deviceArgs]{Args: deviceArgs{ID: d.ID}, Title: d.ID, Desc: d.IP}
+				return webui.Hit[deviceArgs]{Args: deviceArgs{ID: d.ID}, Title: d.ID, Description: d.IP}
 			},
 			id, ip,
 		),

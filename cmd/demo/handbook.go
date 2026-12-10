@@ -57,8 +57,8 @@ func handbookPage(path webui.PageID[webui.NoArgs], file, desc string) webui.Page
 // handbookPanel is the text of a file of the handbook, in a Markdown that any page can hold.
 func handbookPanel(title, file, desc string) webui.Markdown[Handbook] {
 	return webui.Markdown[Handbook]{
-		Title: title,
-		Desc:  desc,
+		Title:       title,
+		Description: desc,
 		Load: func(context.Context) (Handbook, webui.Loaded) {
 			text, err := handbookFiles.ReadFile("handbook/" + file)
 			if err != nil {

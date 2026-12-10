@@ -112,9 +112,9 @@ var OverviewToolbar = webui.Toolbar{
 
 // OverviewDevices is the devices that need a look, as a table that pages, sorts and filters like the Devices page's, with fewer columns.
 var OverviewDevices = webui.Table[Device]{
-	Title:    "Devices",
-	Desc:     "The same table as the Devices page's, with fewer columns. Every header sorts and filters, and a row opens its device.",
-	PageSize: 9,
+	Title:       "Devices",
+	Description: "The same table as the Devices page's, with fewer columns. Every header sorts and filters, and a row opens its device.",
+	PageSize:    9,
 	Loader: webui.RowsLoader[Device]{Load: func(context.Context) ([]Device, webui.Loaded) {
 		devices, _ := service.Devices(DeviceFilter{}, Order{})
 		return devices, webui.Ready()
@@ -128,11 +128,11 @@ var OverviewDevices = webui.Table[Device]{
 
 // OverviewAlerts is the open alerts, with the button of a row that only an editor is offered, and that a critical alert shows disabled.
 var OverviewAlerts = webui.Table[Alert]{
-	Title:    "Open alerts",
-	Desc:     "A row opens the alert. Dismiss is for editors, and says why it is disabled for a critical alert.",
-	PageSize: 9,
-	Loader:   webui.RowsLoader[Alert]{Load: func(context.Context) ([]Alert, webui.Loaded) { return service.OpenAlerts(), webui.Ready() }},
-	Key:      func(a Alert) string { return a.ID },
+	Title:       "Open alerts",
+	Description: "A row opens the alert. Dismiss is for editors, and says why it is disabled for a critical alert.",
+	PageSize:    9,
+	Loader:      webui.RowsLoader[Alert]{Load: func(context.Context) ([]Alert, webui.Loaded) { return service.OpenAlerts(), webui.Ready() }},
+	Key:         func(a Alert) string { return a.ID },
 	RowClick: webui.Link[Alert, AlertArgs]{
 		Page: AlertDetails,
 		Args: func(_ context.Context, a Alert) AlertArgs { return AlertArgs{ID: a.ID} },
@@ -143,19 +143,19 @@ var OverviewAlerts = webui.Table[Alert]{
 
 // OverviewEvents is what the devices did in the last hour: a table of another model beside the others, which a Split does not mind.
 var OverviewEvents = webui.Table[Event]{
-	Title:    "Recent events",
-	Desc:     "What the devices did in the last hour. A table of its own kind of row, in the same Split as the others.",
-	PageSize: 8,
-	Loader:   webui.RowsLoader[Event]{Load: func(context.Context) ([]Event, webui.Loaded) { return service.Events(0), webui.Ready() }},
-	Columns:  []webui.Accessor[Event]{EventTime, EventKind, EventDetail},
+	Title:       "Recent events",
+	Description: "What the devices did in the last hour. A table of its own kind of row, in the same Split as the others.",
+	PageSize:    8,
+	Loader:      webui.RowsLoader[Event]{Load: func(context.Context) ([]Event, webui.Loaded) { return service.Events(0), webui.Ready() }},
+	Columns:     []webui.Accessor[Event]{EventTime, EventKind, EventDetail},
 }
 
 // OverviewSettings is a handful of the collector's settings, each its own kind of input, in the form that the Ingest page has them all in.
 var OverviewSettings = webui.Form[Settings]{
-	Title:  "Collector settings",
-	Desc:   "A few of the Ingest page's fields: a number with a slider, a choice of yes, no or neither, an email, a phone number with its country, a web address, a date and a colour.",
-	Load:   func(context.Context) (Settings, webui.Loaded) { return service.Settings(), webui.Ready() },
-	Submit: webui.Action[Settings]{Label: "Save", Guard: canEdit[Settings], Run: SaveIngest.Run},
+	Title:       "Collector settings",
+	Description: "A few of the Ingest page's fields: a number with a slider, a choice of yes, no or neither, an email, a phone number with its country, a web address, a date and a colour.",
+	Load:        func(context.Context) (Settings, webui.Loaded) { return service.Settings(), webui.Ready() },
+	Submit:      webui.Action[Settings]{Label: "Save", Guard: canEdit[Settings], Run: SaveIngest.Run},
 	Fields: []webui.Accessor[Settings]{
 		webui.Group[Settings]{SampleRate, MaxLoad},
 		webui.Group[Settings]{Paused, Contact},

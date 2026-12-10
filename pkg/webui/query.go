@@ -12,7 +12,7 @@ import (
 // PagedQuery is what the address asks of a table: a window, a direction, and, through the columns, an order and filters. A source does not look up a column by its name: it asks the
 // query about the accessors that it declared the columns with, so a column that is renamed, or misspelt, is a compile error and not a control that silently does nothing.
 //
-//	if q.SortedBy(LastSeen) { /* order by it; q.Desc says which way */ }
+//	if q.SortedBy(LastSeen) { /* order by it; q.Descending says which way */ }
 //	if from := LastSeen.Filter(q).Min; from != nil { /* only the rows seen since *from */ }
 //	if status := Status.Filter(q); len(status) > 0 { /* only the options chosen */ }
 //
@@ -25,8 +25,8 @@ type PagedQuery struct {
 	// Limit is how many rows the page shows: the table's PageSize.
 	Limit int
 
-	// Desc sorts descending: it says which way to order by the column that [PagedQuery.SortedBy] names.
-	Desc bool
+	// Descending sorts descending: it says which way to order by the column that [PagedQuery.SortedBy] names.
+	Descending bool
 
 	// sort is the key the address names the sorted column by, or empty for the source's own order; filters and ranges are the column filters in force, by the same key.
 	sort    string
@@ -40,7 +40,7 @@ type ColumnRef interface {
 	meta() accessorMeta
 }
 
-// SortedBy is whether the table is sorted by the column, which is the accessor the column was declared with. The direction is [PagedQuery.Desc]. A table that is not sorted is sorted
+// SortedBy is whether the table is sorted by the column, which is the accessor the column was declared with. The direction is [PagedQuery.Descending]. A table that is not sorted is sorted
 // by no column, and the source then uses its own order.
 func (q PagedQuery) SortedBy(c ColumnRef) bool {
 	k := keyOf(c)
@@ -68,7 +68,7 @@ func keyOf(c ColumnRef) string {
 
 // queryOf is the IR's query as the source of a table is asked it.
 func queryOf(q ir.Query) PagedQuery {
-	return PagedQuery{Offset: q.Offset, Limit: q.Limit, Desc: q.Desc, sort: q.Sort, filters: q.Filters, ranges: q.Ranges}
+	return PagedQuery{Offset: q.Offset, Limit: q.Limit, Descending: q.Descending, sort: q.Sort, filters: q.Filters, ranges: q.Ranges}
 }
 
 // text is the one text typed into the column's filter, trimmed and never empty.

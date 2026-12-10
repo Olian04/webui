@@ -71,9 +71,9 @@ func wait(ctx context.Context, d time.Duration) {
 // it was read, so that a panel that was read again can be told from one that was not.
 func checks(title, group, desc string, d time.Duration) webui.Table[Check] {
 	return webui.Table[Check]{
-		Title:   title,
-		Desc:    desc,
-		Columns: []webui.Accessor[Check]{CheckName, CheckStatus, CheckTook, CheckDetail, CheckAt},
+		Title:       title,
+		Description: desc,
+		Columns:     []webui.Accessor[Check]{CheckName, CheckStatus, CheckTook, CheckDetail, CheckAt},
 		Loader: webui.RowsLoader[Check]{Load: func(ctx context.Context) ([]Check, webui.Loaded) {
 			wait(ctx, d)
 			now := time.Now().Format("15:04:05.000")

@@ -164,9 +164,9 @@ var (
 var Ingest = webui.Page[webui.NoArgs]{
 	Path: "/settings",
 	View: webui.Form[Settings]{
-		Title: "Ingest",
-		Desc:  "Every constraint below is declared as data and rendered as an HTML attribute.",
-		Load:  func(context.Context) (Settings, webui.Loaded) { return service.Settings(), webui.Ready() },
+		Title:       "Ingest",
+		Description: "Every constraint below is declared as data and rendered as an HTML attribute.",
+		Load:        func(context.Context) (Settings, webui.Loaded) { return service.Settings(), webui.Ready() },
 		Fields: []webui.Accessor[Settings]{
 			webui.Group[Settings]{CollectorName, Port},
 			webui.Group[Settings]{SampleRate, MaxLoad},

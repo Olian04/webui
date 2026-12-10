@@ -311,7 +311,7 @@ func TestEveryColumnOfTheDevicesThatCanBeSortedOrdersTheRows(t *testing.T) {
 func TestTheDevicesSortByWhenTheyWereLastSeen(t *testing.T) {
 	service = newService()
 	asc, _ := service.Devices(DeviceFilter{}, Order{Sort: SortLastSeen, Limit: 1000})
-	desc, _ := service.Devices(DeviceFilter{}, Order{Sort: SortLastSeen, Desc: true, Limit: 1000})
+	desc, _ := service.Devices(DeviceFilter{}, Order{Sort: SortLastSeen, Descending: true, Limit: 1000})
 	assert.True(t, len(asc) > 1)
 	for i := 1; i < len(asc); i++ {
 		assert.True(t, !asc[i].LastSeen.Before(asc[i-1].LastSeen))

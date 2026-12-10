@@ -87,7 +87,7 @@ func TestAnAddressCannotAskForWhatAColumnLeftOut(t *testing.T) {
 
 	serve(h, http.MethodGet, "/admin/d?devices.sort=ip&devices.desc=true")
 	assert.False(t, last.SortedBy(loIP))
-	assert.Equal(t, last.Desc, false)
+	assert.Equal(t, last.Descending, false)
 	serve(h, http.MethodGet, "/admin/d?devices.sort=status")
 	assert.False(t, last.SortedBy(loStatus))
 	serve(h, http.MethodGet, "/admin/d?devices.sort=occurrences")
