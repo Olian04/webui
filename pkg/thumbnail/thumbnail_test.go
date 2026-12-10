@@ -24,8 +24,20 @@ func solidImage(w, h int) *image.NRGBA {
 	return img
 }
 
-func uploadOf(kind webui.FileKind, data []byte) *webui.Upload {
-	return &webui.Upload{Kind: kind, Size: int64(len(data)), Data: data}
+// upload is a file that a test makes a thumbnail of: its kind, and the bytes that it has.
+type upload struct {
+	Kind webui.FileKind
+	Data []byte
+}
+
+func uploadOf(kind webui.FileKind, data []byte) *upload { return &upload{Kind: kind, Data: data} }
+
+// makeOf makes the thumbnail of an upload; a nil one is no file, which is no reader.
+func makeOf(up *upload, size int) ([]byte, error) {
+	if up == nil || up.Data == nil {
+		return thumbnail.Make(webui.FileAny, nil, size)
+	}
+	return thumbnail.Make(up.Kind, bytes.NewReader(up.Data), size)
 }
 
 func sizeOf(t *testing.T, data []byte) image.Point {
@@ -45,14 +57,14 @@ func TestAThumbnailKeepsTheProportionsAndTheLongestSideIsTheSize(t *testing.T) {
 
 	for _, c := range []struct {
 		name string
-		up   *webui.Upload
+		up   *upload
 		want image.Point
 	}{
 		{"a wide png", uploadOf(webui.FilePNG, p.Bytes()), image.Point{X: 64, Y: 32}},
 		{"a tall jpeg", uploadOf(webui.FileJPEG, j.Bytes()), image.Point{X: 32, Y: 64}},
 		{"a gif", uploadOf(webui.FileGIF, g.Bytes()), image.Point{X: 64, Y: 21}},
 	} {
-		got, err := thumbnail.Make(c.up, 64)
+		got, err := makeOf(c.up, 64)
 		assert.NoError(t, err)
 		assert.Equal(t, sizeOf(t, got), c.want)
 	}
@@ -64,7 +76,7 @@ func TestAThumbnailNeverEnlargesAndIsMuchSmallerThanTheImage(t *testing.T) {
 
 	var small, big bytes.Buffer
 	assert.NoError(t, png.Encode(&small, solidImage(20, 10)))
-	got, err := thumbnail.Make(uploadOf(webui.FilePNG, small.Bytes()), 64)
+	got, err := makeOf(uploadOf(webui.FilePNG, small.Bytes()), 64)
 	assert.NoError(t, err)
 	assert.Equal(t, sizeOf(t, got), image.Point{X: 20, Y: 10})
 
@@ -76,7 +88,7 @@ func TestAThumbnailNeverEnlargesAndIsMuchSmallerThanTheImage(t *testing.T) {
 		noise.Pix[i] = byte(rng.Uint32() & 0xff) // the low eight bits, which is what noise needs
 	}
 	assert.NoError(t, png.Encode(&big, noise))
-	got, err = thumbnail.Make(uploadOf(webui.FilePNG, big.Bytes()), 64)
+	got, err = makeOf(uploadOf(webui.FilePNG, big.Bytes()), 64)
 	assert.NoError(t, err)
 	assert.True(t, len(got) < big.Len()/100)
 	assert.Equal(t, sizeOf(t, got), image.Point{X: 64, Y: 43})
@@ -87,7 +99,7 @@ func TestAThumbnailIsNotMadeOfWhatItDoesNotRead(t *testing.T) {
 
 	var p bytes.Buffer
 	assert.NoError(t, png.Encode(&p, solidImage(10, 10)))
-	for _, up := range map[string]*webui.Upload{
+	for _, up := range map[string]*upload{
 		"a nil upload":      nil,
 		"no data":           {Kind: webui.FilePNG},
 		"a webp":            uploadOf(webui.FileWebP, p.Bytes()),
@@ -96,10 +108,10 @@ func TestAThumbnailIsNotMadeOfWhatItDoesNotRead(t *testing.T) {
 		"damaged":           uploadOf(webui.FilePNG, p.Bytes()[:30]),
 		"a jpeg that isn't": uploadOf(webui.FileJPEG, p.Bytes()),
 	} {
-		_, err := thumbnail.Make(up, 64)
+		_, err := makeOf(up, 64)
 		assert.True(t, errors.Is(err, thumbnail.ErrUnavailable))
 	}
-	_, err := thumbnail.Make(uploadOf(webui.FilePNG, p.Bytes()), 0)
+	_, err := makeOf(uploadOf(webui.FilePNG, p.Bytes()), 0)
 	assert.True(t, errors.Is(err, thumbnail.ErrUnavailable))
 }
 
@@ -110,12 +122,12 @@ func TestAThumbnailIsNotMadeOfAPictureOfMoreThan25MillionPixels(t *testing.T) {
 	var buf bytes.Buffer
 	assert.NoError(t, png.Encode(&buf, image.NewGray(image.Rect(0, 0, 5100, 5100)))) // 26 million pixels, and a file of a few kilobytes
 	assert.True(t, buf.Len() < 200_000)
-	_, err := thumbnail.Make(uploadOf(webui.FilePNG, buf.Bytes()), 64)
+	_, err := makeOf(uploadOf(webui.FilePNG, buf.Bytes()), 64)
 	assert.True(t, errors.Is(err, thumbnail.ErrUnavailable))
 
 	buf.Reset()
 	assert.NoError(t, png.Encode(&buf, image.NewGray(image.Rect(0, 0, 4000, 4000)))) // 4k, and more, is fine
-	got, err := thumbnail.Make(uploadOf(webui.FilePNG, buf.Bytes()), 64)
+	got, err := makeOf(uploadOf(webui.FilePNG, buf.Bytes()), 64)
 	assert.NoError(t, err)
 	assert.Equal(t, sizeOf(t, got), image.Point{X: 64, Y: 64})
 }

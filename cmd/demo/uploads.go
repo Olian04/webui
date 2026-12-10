@@ -15,7 +15,7 @@ import (
 	"github.com/Olian04/webui/pkg/webui"
 )
 
-// The library keeps no uploaded file: Store is handed an Upload to copy where the app keeps them, and Load says what is kept. Here
+// The library keeps no uploaded file: Store is handed a FileHandle to copy where the app keeps them, and Load says what is kept. Here
 // they are kept in memory, in the service, and served from /uploads/ below, which is the app's own address: a File names it as the
 // URL of what it holds.
 
@@ -40,19 +40,20 @@ func held(b *Blob, name string) *webui.FileInfo {
 // keep copies an upload into where the app holds it. An upload is only held until the action has run, so it is copied here, within the
 // limit that the field set, which the library has checked and the copy is held to again. A nil upload is a file that the visitor asked to
 // remove.
-func keep(dst **Blob, up *webui.Upload, limit int64) {
-	if up == nil {
+func keep(dst **Blob, f *webui.FileHandle[Settings], limit int64) {
+	if f == nil {
 		*dst = nil
 		return
 	}
-	if int64(len(up.Data)) > limit {
+	data, err := io.ReadAll(io.LimitReader(f.Reader, limit+1))
+	if err != nil || int64(len(data)) > limit {
 		return // what was held stays
 	}
-	blob := &Blob{Name: up.Name, Type: up.ContentType, Data: bytes.Clone(up.Data)}
+	blob := &Blob{Name: f.Name, Type: f.ContentType, Data: data}
 	// An image gets a small picture of itself when it is kept, twice the 32 pixels that a page shows it at, so that the page is not sent
 	// the whole of it to show a thumbnail; the full image is fetched only when the visitor opens it. Thumbnail reads PNG, JPEG and GIF: for
 	// a WebP there is none, and the page shows the name alone, which is what an app that does not scale a kind of image gets.
-	if thumb, err := thumbnail.Make(up, 64); err == nil {
+	if thumb, err := thumbnail.Make(f.Kind, bytes.NewReader(data), 64); err == nil {
 		blob.Thumb = thumb
 	}
 	*dst = blob
@@ -64,13 +65,13 @@ var (
 		Label: "Report logo", Accept: []webui.FileKind{webui.FileImage}, MaxSize: maxLogo,
 		Help:  "The image at the top of each report: a PNG, JPEG, GIF or WebP file.",
 		Load:  func(s Settings) *webui.FileInfo { return held(s.Logo, "logo") },
-		Store: func(s *Settings, up *webui.Upload) { keep(&s.Logo, up, maxLogo) },
+		Store: func(s *Settings, f *webui.FileHandle[Settings]) { keep(&s.Logo, f, maxLogo) },
 	}
 	// A file that may be removed, and not only replaced: a checkbox beside it stores nil.
 	Certificate = webui.File[Settings]{
 		Label: "Certificate (PDF)", Accept: []webui.FileKind{webui.FilePDF}, MaxSize: maxCertificate, Removable: true,
 		Load:  func(s Settings) *webui.FileInfo { return held(s.CertFile, "certificate") },
-		Store: func(s *Settings, up *webui.Upload) { keep(&s.CertFile, up, maxCertificate) },
+		Store: func(s *Settings, f *webui.FileHandle[Settings]) { keep(&s.CertFile, f, maxCertificate) },
 	}
 )
 

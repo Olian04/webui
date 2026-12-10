@@ -266,23 +266,23 @@
 // A file that a visitor sends is a [File]: an input of a form, a native file chooser,
 // with the file that is stored shown above it, and in a table or a read-only form that
 // file's name, as a link when the app serves it. The library keeps no files: a file is
-// held in memory, in [Upload.Data], until the request is answered, and never written to
+// held in memory until the request is answered, and never written to
 // disk, so a File is for a file that the app can hold for each visitor that sends one at
-// once, with a MaxSize to match. Store is handed the [Upload] to copy where the app
-// keeps files, Load says what is kept, and where it is served from is the app's own
+// once, with a MaxSize to match. Store is handed the [FileHandle] to copy where the app
+// keeps files, from its Reader, Load says what is kept, and where it is served from is the app's own
 // address.
 //
 //	webui.File[Device]{
 //		Label: "Logo", Accept: []webui.FileKind{webui.FileImage}, MaxSize: 1 << 20,
 //		Load:  func(d Device) *webui.FileInfo { return d.LogoInfo() },
-//		Store: func(d *Device, up *webui.Upload) { d.SetLogo(up) },
+//		Store: func(d *Device, f *webui.FileHandle[Device]) { d.SetLogo(f) },
 //	}
 //
 // A file is of a kind by what it holds, which the library reads: the first bytes of an
 // image or a PDF, and the whole of JSON, CSV and text. What it is called, and the type
 // that the browser says it has, are the visitor's to choose and are not trusted; the
 // words of the field name the kinds it takes ("Choose a PNG or JPEG file."), and the
-// [Upload] says which it was: its Kind, for what to do with it, and its ContentType, a
+// [FileHandle] says which it was: its Kind, for what to do with it, and its ContentType, a
 // media type, for what to serve it as. There is no kind for SVG, which a browser runs
 // as a page: an app that takes it says [FileAny] and owns what follows. A file has a
 // size limit, 5 MiB unless said, which is checked with the kind before Store sees the
@@ -315,7 +315,7 @@
 // WebP, which the standard library does not decode; an app that takes more has its own
 // scaler.
 //
-// A File's MaxSize is 5 MiB unless it says, and as large as the app says: the library sets no ceiling, and the body of a page's submission is limited to the sum of its files' MaxSize and a megabyte. thumbnail.Make makes the small picture from an [Upload] and returns
+// A File's MaxSize is 5 MiB unless it says, and as large as the app says: the library sets no ceiling, and the body of a page's submission is limited to the sum of its files' MaxSize and a megabyte. thumbnail.Make makes the small picture from a [FileHandle] and returns
 // thumbnail.ErrUnavailable for a kind that it does not read (anything but PNG, JPEG and GIF), a
 // damaged file, or a picture of more than 25 million pixels, which is held whole in
 // memory to be scaled.
@@ -375,7 +375,7 @@
 // [FileUpload].
 //
 // What the app serves it should serve as a download: Content-Disposition: attachment,
-// X-Content-Type-Options: nosniff, and the content type that the [Upload] was found to
+// X-Content-Type-Options: nosniff, and the content type that the [FileHandle] was found to
 // have. A visitor's file sent inline from the app's origin is a page of the app's. A
 // page that has a File reads a multipart body of as much as its files may be, in the
 // order that it is sent in, and runs the page's Guard first, so a visitor it refuses has

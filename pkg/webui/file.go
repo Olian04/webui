@@ -1,7 +1,9 @@
 package webui
 
 import (
+	"bytes"
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/Olian04/webui/internal/ir"
@@ -75,48 +77,63 @@ type FileInfo struct {
 	// Thumbnail is where the app serves a small picture of the file, if it is an image: a path on this site, which is shown beside
 	// the name, at 32 pixels, and, when the file has a URL too, opens it at its full size in a dialog when it is clicked. The library never shows the
 	// file itself as a thumbnail, which would send the visitor the whole of an image to see a few pixels of it, so without a Thumbnail
-	// there is no picture. thumbnail.Make, in [github.com/Olian04/webui/pkg/thumbnail], makes one from an [Upload].
+	// there is no picture. thumbnail.Make, in [github.com/Olian04/webui/pkg/thumbnail], makes one from a [FileHandle].
 	Thumbnail string
 }
 
-// Upload is a file that a visitor sent. It is held in memory, in Data, until the request is answered, and then it is gone: a Run that is
-// to keep the file copies it where the app keeps files, and a Store that only notes the Upload for Run to use has not kept it. It is
-// never written to disk by the library.
-type Upload struct {
-	// Name is what the visitor's file was called, as a base name: never a path, with the control characters taken out and at
-	// most 255 characters. It is the visitor's, so it is not to be used as a name on disk.
+// FileHandle is a file that a visitor sent, as a [File] of a [Form] and a [FileUpload] hand it to the app. For a File it is the subject of Store, and for a FileUpload the subject of
+// Receive. M is the model of the form or the options of the panel: what the visitor chose beside the file.
+//
+// The library keeps no file. A FileUpload's file is read as it arrives, by the app, from Reader, and a File's is held in memory until the request is answered, up to the field's
+// MaxSize, and then it is gone: Store or Run that is to keep the file copies it where the app keeps files, and one that only notes the handle has not kept it.
+type FileHandle[M any] struct {
+	// Options is what the visitor chose beside the file, bound to a copy of what Load returned and checked by the rules of the fields. It is the visitor's word, and Run checks
+	// what it must not trust. When the panel is only being drawn it is what Load returned. For a File it is a copy of the form's model as it has been bound, which is
+	// what the model that Store is handed holds before Store changes it, so it repeats it.
+	Options M
+
+	// Name is what the visitor's file was called, as a base name: never a path, with the control characters taken out and at most 255
+	// characters. It is the visitor's, so it is not to be used as a name on disk.
 	Name string
 
-	// Size is how many bytes it has.
-	Size int64
+	// Path is the folder that the file was sent in when the visitor chose a folder to send ("photos/2024" for "photos/2024/a.jpg"), made safe: both kinds of slash separate
+	// it, empty elements and "." and ".." are dropped (a ".." is not followed, so "a/../b" is "a/b"), control characters are taken out, an element has at most 255
+	// characters and there are at most 32. It never has a slash at either end, and is "" for a file that was not sent in a folder, which is every file of a [File]. It is the
+	// visitor's, and is for the app to use as the folder of the object it makes, never to open on a disk as it is.
+	Path string
 
-	// ContentType is what the file was found to hold (see [FileKind]), and not what the browser said it was. It is a media
-	// type, as a Content-Type header has it, which is what to serve the file as.
+	// RawName is the file's name exactly as the browser sent it, with its path and anything that Name has taken out of it. It is the visitor's and not safe, and is not to be
+	// used as a name: it is for telling the visitor that their file's name was changed, by comparing it with Name and Path.
+	RawName string
+
+	// ContentType is the media type that the library found the file to hold, and not what the browser said it was: it is what to serve the file as. A [FileUpload] reads
+	// the first 512 bytes to tell it, and a [File] of a text kind ([FileJSON], [FileCSV] or [FileText]) has read all of it, and says the type of that kind.
 	ContentType string
 
-	// Kind is which of the kinds the file was found to be, to tell what arrived from a field that takes several: [FilePNG],
-	// [FileJPEG], [FileGIF], [FileWebP], [FilePDF], [FileJSON], [FileCSV] or [FileText], and never [FileImage], which is
-	// four of them. It is [FileAny] for a file that is none of those, which only a field that takes any file lets in. A field that
-	// takes any file finds the kind of an image or a PDF from its first bytes, and of nothing else, since the text kinds are
-	// read through to be told, which is not done for a file that nothing asked to be one. A file can be more than one of the kinds
-	// that a field takes (JSON is also text, and a number alone is JSON and CSV), and the Kind is the most specific of them,
+	// DeclaredType is the media type that the browser said the file has (from its extension, usually), without its parameters, or "" when it said none. It is the visitor's, and
+	// is what to prefer for a name that the visitor chose, for a stored object's type, where the first 512 bytes say "text/plain" of a JSON file: it is not what the file holds.
+	DeclaredType string
+
+	// Kind is the kind that the file was found to be: [FilePNG], [FileJPEG], [FileGIF], [FileWebP] or [FilePDF] from its first bytes, and for a File that takes a text kind,
+	// [FileJSON], [FileCSV] or [FileText] from all of it. It is never [FileImage], which is four of them. It is [FileAny] for a file that is none of those, which only a field that takes
+	// any file lets in. A file can be more than one of the kinds that a field takes (JSON is also text, and a number alone is JSON and CSV), and the Kind is the most specific of them,
 	// whatever order Accept lists them in: the images and the PDF, which exclude one another, then JSON, then CSV, then text.
 	Kind FileKind
 
-	// Data is the whole of the file. It is held in memory, up to the field's MaxSize, so a field that takes a large file has a MaxSize that
-	// the app can afford to hold for each visitor that is sending one at the same time.
-	Data []byte
+	// Reader reads the file from its first byte to its last. A FileUpload's fails past its MaxSize; a File's reads what is held. It is nil when a FileUpload's panel is being
+	// drawn, to ask the Guard whether it is for the visitor, and must not be read by a Guard.
+	Reader io.Reader
 }
 
 // File projects a file of M that a visitor can send, and the one that the app holds. It is an input of a form: a native file
 // chooser, with the file that is stored shown above it. In a table, or where it is only read, it is the stored file's name,
 // which is a link when Load gives it a URL.
 //
-// The library keeps no files. A file is a value of the form, and is held in memory for as long as the request is: Store is handed an
-// [Upload], with the whole of the file in its Data, which the app copies where it keeps files (by Run, or by Store itself), and Load says
+// The library keeps no files. A file is a value of the form, and is held in memory for as long as the request is: Store is handed a
+// [FileHandle], whose Reader has the whole of the file, which the app copies where it keeps files (by Run, or by Store itself), and Load says
 // what is kept; where the app serves it from is the app's own address. Nothing is written to disk, so a File is for a file that the app can
 // hold in memory for each visitor that sends one at the same time, with a MaxSize to match: a few megabytes, an image or a document. A file that is too large for that is a [FileUpload]. A file that the app serves should be sent with
-// Content-Disposition: attachment, with X-Content-Type-Options: nosniff and with the content type that the Upload has, and
+// Content-Disposition: attachment, with X-Content-Type-Options: nosniff and with the content type that the FileHandle has, and
 // never from the page's own origin as the page it is inline in: what a visitor sent is theirs, and an HTML or SVG file that a
 // browser opens is a script that runs as the app.
 //
@@ -149,7 +166,7 @@ type File[M any] struct {
 
 	// Store is handed a file that the visitor sent, or nil for one that they asked to remove (see Removable). Without it the
 	// field is read-only.
-	Store func(*M, *Upload)
+	Store func(*M, *FileHandle[M])
 
 	// Accept lists the kinds of file that the field takes. Left empty it takes any file.
 	Accept []FileKind
@@ -252,7 +269,11 @@ func lowerFile[M any](name string, a File[M]) ir.Field {
 				a.Store(m.(*M), nil)
 				return
 			}
-			a.Store(m.(*M), &Upload{Name: up.Name, Size: up.Size, ContentType: up.ContentType, Kind: fileKindOf(up.Kind), Data: up.Data})
+			model := m.(*M)
+			a.Store(model, &FileHandle[M]{
+				Options: *model, Name: up.Name, RawName: up.RawName, ContentType: up.ContentType, DeclaredType: up.DeclaredType,
+				Kind: fileKindOf(up.Kind), Reader: bytes.NewReader(up.Data),
+			})
 		}
 	}
 	f.File = spec
