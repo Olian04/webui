@@ -7,6 +7,7 @@ import (
 
 	"github.com/Olian04/webui/internal/args"
 	"github.com/Olian04/webui/internal/convert"
+	"github.com/Olian04/webui/internal/icon"
 	"github.com/Olian04/webui/internal/ir"
 )
 
@@ -117,8 +118,8 @@ func (c *navCheck) icon(at string, i Icon) {
 		c.bad(ErrInvalid, at, "has an Icon whose Symbol panicked", "An Icon's Symbol gives its drawing, and nothing else: it must not fail.")
 		return
 	}
-	if detail := checkSymbol(sym); detail != "" {
-		c.bad(ErrInvalid, at, "Icon "+detail, "Give the Symbol an ID such as \"fa-house\", a ViewBox of a size above zero, and a Path of SVG path data; or use an icon of a set, such as fontawesome.House.")
+	if detail := icon.Check(sym); detail != "" {
+		c.bad(ErrInvalid, at, "Icon "+detail, "Use an icon of a set, such as fontawesome.House.")
 		return
 	}
 	if first, dup := c.icons[sym.ID]; dup && first.sym != sym {
@@ -129,7 +130,7 @@ func (c *navCheck) icon(at string, i Icon) {
 }
 
 // symbolOf is an icon's Symbol, or false if asking for it panicked: an Icon is the program's own code, but a compile is not where it should take the program down.
-func symbolOf(i Icon) (sym Symbol, ok bool) {
+func symbolOf(i Icon) (sym icon.Symbol, ok bool) {
 	defer func() {
 		if recover() != nil {
 			ok = false
@@ -139,7 +140,7 @@ func symbolOf(i Icon) (sym Symbol, ok bool) {
 }
 
 type iconSeen struct {
-	sym Symbol
+	sym icon.Symbol
 	at  string
 }
 

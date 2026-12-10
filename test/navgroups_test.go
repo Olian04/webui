@@ -3,6 +3,7 @@ package webui_test
 import (
 	"context"
 	"errors"
+	drawing "github.com/Olian04/webui/internal/icon"
 	"net/http"
 	"strings"
 	"testing"
@@ -144,7 +145,7 @@ func TestAGroupIsCheckedWhenTheAppCompiles(t *testing.T) {
 	item := webui.NavPage{Page: a, Label: "A"}
 	refuses(t, errorsOf(webui.NavGroup{Items: []webui.NavItem{item}}), "App.Navigation[0]", "Label")
 	refuses(t, errorsOf(webui.NavGroup{Label: "Fleet"}), "App.Navigation[0]", "Items")
-	refuses(t, errorsOf(webui.NavGroup{Label: "Fleet", Icon: drawn{ID: "Rocket Ship", ViewBox: webui.ViewBox{Width: 1, Height: 1}, Path: "M0 0z"}, Items: []webui.NavItem{item}}), "App.Navigation[0]", `"Rocket Ship"`, "Icon")
+	refuses(t, errorsOf(webui.NavGroup{Label: "Fleet", Icon: drawn{ID: "Rocket Ship", ViewBox: drawing.ViewBox{Width: 1, Height: 1}, SVGPath: "M0 0z"}, Items: []webui.NavItem{item}}), "App.Navigation[0]", `"Rocket Ship"`, "Icon")
 	refuses(t, errorsOf(webui.NavGroup{Label: "Outer", Items: []webui.NavItem{webui.NavGroup{Label: "Inner", Items: []webui.NavItem{item}}}}), "App.Navigation[0].Items[0]", "group")
 	refuses(t, errorsOf(item, webui.NavGroup{Label: "Fleet", Items: []webui.NavItem{item}}), "App.Navigation[1].Items[0]", `"/a"`) // a page is listed once
 	refuses(t, errorsOf(webui.NavURL{Label: "Out", URL: "javascript:alert(1)"}), "App.Navigation[0]", "URL")

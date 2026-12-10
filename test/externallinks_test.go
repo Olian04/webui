@@ -2,6 +2,7 @@ package webui_test
 
 import (
 	"context"
+	drawing "github.com/Olian04/webui/internal/icon"
 	"net/http"
 	"testing"
 
@@ -82,7 +83,7 @@ func TestAMenuItemMustHaveALabelAndAnAddressThatIsNotAScript(t *testing.T) {
 	}
 	refuses(t, errorsOf(webui.NavURL{URL: "/x"}), "App.Menu[0]", "Label")
 	badIcon := item("x", "/x")
-	badIcon.Icon = drawn{ID: "Rocket Ship", ViewBox: webui.ViewBox{Width: 1, Height: 1}, Path: "M0 0z"}
+	badIcon.Icon = drawn{ID: "Rocket Ship", ViewBox: drawing.ViewBox{Width: 1, Height: 1}, SVGPath: "M0 0z"}
 	refuses(t, errorsOf(badIcon), "App.Menu[0]", `"Rocket Ship"`, "Icon")
 	for _, evil := range []string{"", "javascript:alert(1)", "//evil.example/", `/\evil.example`, "data:text/html,x", "ftp://example.com", "relative/path", "https://"} {
 		refuses(t, errorsOf(item("x", evil)), "App.Menu[0]", "URL")
