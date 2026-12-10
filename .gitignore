@@ -55,6 +55,7 @@ tools/fontawesome/node_modules/
 /demo
 tools/e2e/node_modules/
 tools/e2e/demo
+tools/e2e/demo.log
 tools/e2e/test-results/
 tools/e2e/playwright-report/
 
