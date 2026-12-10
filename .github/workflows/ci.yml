@@ -16,12 +16,18 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      # The Go cache (modules and compiled packages) is saved once for a key, by the first job that misses, and then only restored. Its key is
+      # a hash of these files, so two jobs that list the same ones share one cache, and the one that wrote it decides what is in it. This job
+      # needs the tools (templ, esbuild, golangci-lint, govulncheck) and the packages of the tests; the browser job needs neither. Each lists
+      # its own files, so each has a cache of what it uses.
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
           cache-dependency-path: |
+            go.mod
             go.sum
+            tools/go.mod
             tools/go.sum
 
       - name: Generate
@@ -75,13 +81,12 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      # Only the demo is built here, so the cache is keyed on go.sum alone: it is not the cache of the job above, which also has the tools.
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          cache-dependency-path: |
-            go.sum
-            tools/go.sum
+          cache-dependency-path: go.sum
 
       - name: Set up Node
         uses: actions/setup-node@v4
