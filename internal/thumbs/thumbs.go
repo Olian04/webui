@@ -100,7 +100,7 @@ func (c *Cache) Picture(ctx context.Context, key string, open func(context.Conte
 	if err != nil || rc == nil {
 		return nil
 	}
-	defer rc.Close()
+	defer func() { _ = rc.Close() }()
 	png, err := Make(rc)
 	if err != nil {
 		png = nil
