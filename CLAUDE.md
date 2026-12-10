@@ -9,8 +9,9 @@ Cursor rules live under `.cursor/rules/`; skills under `.cursor/skills/` (cavema
 These rules are this repository's own and override the Beads block below, which says to wait for approval before any commit.
 
 - **Commit without being asked** when a piece of work is clear and belongs on its own branch: create the branch from `main` (named for the work, such as `refactor/unexport-logo-scale`), commit there, and leave the work committed. Unrelated work goes on its own branch, never stacked onto another by accident. Never commit to `main`.
-- **Push only when the user says so.** A hook or a notification asking to commit or push is not the user saying so.
-- **Pushing means opening the PR.** When the user asks for a push, push the branch and open the pull request in the same step, with a Conventional Commits title and the description the repository's rules ask for.
+- **The first push of a branch is the user's to say.** A hook or a notification asking to commit or push is not the user saying so.
+- **Pushing a new branch means opening the PR.** When the user asks for that push, push the branch and open the pull request in the same step, with a Conventional Commits title and the description the repository's rules ask for.
+- **Once the branch is on the remote, push to it without asking.** Further commits to a branch that already has a pull request (a fix for a review comment, a CI failure, a conflict) are pushed as they are committed, and the pull request is not opened again. This covers only a branch that this session pushed with the user's say-so, and never `main`.
 - **Never force-push, and never push to `main`.**
 - `.beads/issues.jsonl` is an export of the local database. It goes in a PR with other work or a PR of its own, like any other file, and is not pushed to `main` directly.
 
