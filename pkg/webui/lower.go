@@ -75,7 +75,7 @@ func lowerBrand(b Brand) (ir.Brand, error) {
 		for _, size := range []int{32, 180} { // the tab icon, and the one a phone puts on its home screen
 			data, err := favicon.PNG(b.Logo, size)
 			if err != nil {
-				return out, fmt.Errorf("webui: Brand.Logo: %w to %d px: %w", ErrLogoScale, size, err)
+				return out, fmt.Errorf("webui: Brand.Logo: %w to %d px: %w", errLogoScale, size, err)
 			}
 			out.Favicons = append(out.Favicons, ir.Favicon{Size: size, PNG: data})
 		}
