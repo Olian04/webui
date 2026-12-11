@@ -5,13 +5,17 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"image"
+	_ "image/gif" // the formats that image.Decode reads
+	_ "image/jpeg"
+	"image/png"
 	"io"
 	"mime"
 	"net/http"
 	"strconv"
 	"time"
 
-	"github.com/Olian04/webui/pkg/thumbnail"
+	"github.com/Olian04/webui/internal/favicon"
 	"github.com/Olian04/webui/pkg/webui"
 )
 
@@ -37,6 +41,24 @@ func held(b *Blob, name string) *webui.FileInfo {
 	return info
 }
 
+// thumbnail is a PNG of an image that fits inside 64 pixels, nil for a file that is no image that the standard library reads, or is too
+// large a picture to hold whole in memory to scale (more than 25 million pixels).
+func thumbnail(data []byte) []byte {
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width*cfg.Height > 25_000_000 {
+		return nil
+	}
+	img, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil
+	}
+	var out bytes.Buffer
+	if png.Encode(&out, favicon.Fit(img, 64)) != nil {
+		return nil
+	}
+	return out.Bytes()
+}
+
 // keep copies an upload into where the app holds it. An upload is only held until the action has run, so it is copied here, within the
 // limit that the field set, which the library has checked and the copy is held to again. A nil upload is a file that the visitor asked to
 // remove.
@@ -51,11 +73,10 @@ func keep(dst **Blob, f *webui.FileHandle[struct{}], limit int64) {
 	}
 	blob := &Blob{Name: f.Name, Type: f.ContentType, Data: data}
 	// An image gets a small picture of itself when it is kept, twice the 32 pixels that a page shows it at, so that the page is not sent
-	// the whole of it to show a thumbnail; the full image is fetched only when the visitor opens it. Thumbnail reads PNG, JPEG and GIF: for
-	// a WebP there is none, and the page shows the name alone, which is what an app that does not scale a kind of image gets.
-	if thumb, err := thumbnail.Make(f.Kind, bytes.NewReader(data), 64); err == nil {
-		blob.Thumb = thumb
-	}
+	// the whole of it to show a thumbnail; the full image is fetched only when the visitor opens it. The library makes none: this is the
+	// app's, with the standard library's PNG, JPEG and GIF readers and the scaler that makes the favicons. A WebP, which they do not
+	// read, has none, and the page shows the name alone.
+	blob.Thumb = thumbnail(data)
 	*dst = blob
 }
 
