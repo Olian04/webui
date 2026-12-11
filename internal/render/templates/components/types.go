@@ -6,7 +6,8 @@
 //   - A component takes one props struct, named <Component>Props, whose ZERO
 //     VALUE is the default. Go has no optional arguments; a props struct is the
 //     closest thing, and it lets fields be added without touching call sites.
-//   - Choices that will grow are typed string constants, never booleans. Tone
+//   - Choices that will grow are typed constants, never booleans: a uint8 for a
+//     closed set such as Tone, a string for a vocabulary that is open. Tone
 //     can gain a sixth meaning; `isWarning bool` cannot.
 //   - The main content of a component is { children... }. Anything else that
 //     takes markup is a templ.Component field — a slot. Make the common
@@ -24,15 +25,17 @@ package components
 
 // Tone is the semantic meaning a component carries. There are five, matching
 // the five in the design language. A sixth would mean the design has grown a
-// meaning it has no colour for.
-type Tone string
+// meaning it has no colour for. It is a closed set, so a uint8; the first four
+// have the values of the public Tone, which are converted to it, and
+// TonePrimary, which the public set has not, comes after them.
+type Tone uint8
 
 const (
-	ToneNeutral  Tone = ""
-	TonePrimary  Tone = "primary"
-	ToneOK       Tone = "ok"
-	ToneWarning  Tone = "warn"
-	ToneCritical Tone = "bad"
+	ToneNeutral Tone = iota
+	ToneOK
+	ToneWarning
+	ToneCritical
+	TonePrimary
 )
 
 func (t Tone) badge() string {

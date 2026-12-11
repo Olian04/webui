@@ -431,7 +431,7 @@ func TestAListOrCardsThatCannotBeDrawnIsACompileError(t *testing.T) {
 		"a bad origin":          {webui.List[story]{Loader: load, Headline: pTitle, Image: func(story) string { return "" }, TrustedOrigins: []string{"http://x.example"}}, []string{"\"http://x.example\"", "List.TrustedOrigins[0]"}},
 		"origins and no image":  {webui.List[story]{Loader: load, Headline: pTitle, TrustedOrigins: []string{"https://x.example"}}, []string{"List", "TrustedOrigins", "Image"}},
 		"cards, no load":        {webui.Cards[story]{Headline: pTitle}, []string{"Cards", "Load"}},
-		"an unknown layout":     {webui.Cards[story]{Loader: load, Headline: pTitle, Layout: "carousel"}, []string{"\"carousel\"", "Cards.Layout"}},
+		"an unknown layout":     {webui.Cards[story]{Loader: load, Headline: pTitle, Layout: webui.CardLayout(7)}, []string{"CardLayout(7)", "Cards.Layout"}},
 		"cards, a bad headline": {webui.Cards[story]{Loader: load}, []string{"Cards.Headline"}},
 	} {
 		t.Run(name, func(t *testing.T) {

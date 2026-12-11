@@ -74,15 +74,15 @@ type List[M any] struct {
 	TrustedOrigins []string
 }
 
-// CardLayout is how the cards of a [Cards] are laid out.
-type CardLayout string
+// CardLayout is how the cards of a [Cards] are laid out: a closed set, with CardsGrid as the zero value.
+type CardLayout uint8
 
 const (
 	// CardsGrid wraps the cards into rows, as many to a row as there is room for. It is the default.
-	CardsGrid CardLayout = ""
+	CardsGrid CardLayout = iota
 
 	// CardsScroll puts the cards in one row that scrolls sideways, with each card snapping into place. It can be reached and moved by the keyboard.
-	CardsScroll CardLayout = "scroll"
+	CardsScroll
 )
 
 // Cards is a [List] whose items are cards: a picture over a headline, a badge and the line of small facts, in a grid that wraps or a row that scrolls. It has the same
@@ -208,7 +208,7 @@ func (s itemsSpec[M]) validate(v *viewValidator) {
 	switch s.layout {
 	case CardsGrid, CardsScroll:
 	default:
-		v.add(ErrInvalid, fmt.Sprintf("Cards.Layout is the unknown %q", string(s.layout)), "Use CardsGrid, which wraps, or CardsScroll, a row that scrolls.")
+		v.add(ErrInvalid, fmt.Sprintf("Cards.Layout is the unknown CardLayout(%d)", s.layout), "Use CardsGrid, which wraps, or CardsScroll, a row that scrolls.")
 	}
 }
 

@@ -529,22 +529,22 @@ func (a Bool[M]) meta() accessorMeta {
 	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
 }
 
-// Tone is the semantic meaning of a badge.
-type Tone string
+// Tone is the semantic meaning of a badge: a closed set, with ToneNeutral as the zero value.
+type Tone uint8
 
 // The tones. There are four because the design has a colour for each.
 const (
-	// ToneNeutral is a value with no particular meaning, in grey.
-	ToneNeutral Tone = ""
+	// ToneNeutral is a value with no particular meaning, in grey. It is the default.
+	ToneNeutral Tone = iota
 
 	// ToneOK is healthy or done, in green.
-	ToneOK Tone = "ok"
+	ToneOK
 
 	// ToneWarning is degraded or needing a look, in amber.
-	ToneWarning Tone = "warn"
+	ToneWarning
 
 	// ToneCritical is failed or urgent, in red.
-	ToneCritical Tone = "bad"
+	ToneCritical
 )
 
 // ASSERT: accessors implement Accessor
