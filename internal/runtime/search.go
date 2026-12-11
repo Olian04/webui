@@ -52,7 +52,7 @@ func (p *Program) search(w http.ResponseWriter, r *http.Request) {
 
 	var groups []render.SearchGroup
 	if query != "" {
-		defer p.m.Search(time.Now())
+		defer p.m.Search(r.Context())()
 		groups = searchGroups(ranked(p.searchAll(r.Context(), query)))
 	}
 
@@ -61,7 +61,7 @@ func (p *Program) search(w http.ResponseWriter, r *http.Request) {
 	if r.Header.Get(ViewHeader) == searchView {
 		// The box's own list, which script asks for with the header that a request for one panel carries, and not with a parameter of the address.
 		if err := writeHTML(r.Context(), w, http.StatusOK, render.SearchFragment(groups)); err != nil {
-			p.log.Error("webui: render failed", "path", r.URL.Path, "err", err)
+			p.log.ErrorContext(r.Context(), "webui: render failed", "path", r.URL.Path, "err", err)
 			_ = writeHTML(r.Context(), w, http.StatusInternalServerError, render.SearchFailed())
 		}
 		return
@@ -90,7 +90,7 @@ func (p *Program) searchAll(parent context.Context, query string) []searchHit {
 		go func() {
 			defer func() {
 				if v := recover(); v != nil { // a panic here would end the process: the page is left out
-					p.log.Error("webui: a search panicked, so its page is left out", "page", page.PathTemplate, "panic", v)
+					p.log.ErrorContext(ctx, "webui: a search panicked, so its page is left out", "page", page.PathTemplate, "panic", v)
 					slot <- nil
 				}
 			}()
@@ -159,17 +159,17 @@ func (p *Program) searchPage(ctx context.Context, page *ir.Page, query string) [
 	}
 	ctx = p.reqCtx(ctx, args, raw)
 
+	done := p.m.SearchPage(ctx, page.PathTemplate)
 	found, err := guarded("search", func() ([]ir.Hit, error) { return page.Search(ctx, query, searchPerPage) })
 	if err != nil {
-		if ctx.Err() == nil || errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			p.m.SearchFailed(page.PathTemplate)
-		}
+		done(partFailure(ctx, err))
 		if ctx.Err() == nil {
-			p.log.Error("webui: search failed", "page", page.PathTemplate, "err", err)
+			p.log.ErrorContext(ctx, "webui: search failed", "page", page.PathTemplate, "err", err)
 		}
 		return nil
 	}
 
+	done(nil)
 	group := p.searchGroup(page)
 	var hits []searchHit
 	for i, hit := range found {
@@ -178,7 +178,7 @@ func (p *Program) searchPage(ctx context.Context, page *ir.Page, query string) [
 		}
 		href, err := p.open(page.PathTemplate, hit.Args, "")
 		if err != nil {
-			p.log.Error("webui: search result dropped: its link cannot be built", "page", page.PathTemplate, "err", err)
+			p.log.ErrorContext(ctx, "webui: search result dropped: its link cannot be built", "page", page.PathTemplate, "err", err)
 			continue
 		}
 		if !p.mayOpen(ctx, href) {
@@ -271,4 +271,13 @@ func (w *verdictWriter) WriteHeader(code int) {
 func (w *verdictWriter) Write(b []byte) (int, error) {
 	w.WriteHeader(http.StatusOK)
 	return len(b), nil
+}
+
+// partFailure is what is told of a page's part (its Search, its NavEntries) that failed: the error, or [context.Canceled] when the visitor left, which is not the page's fault and
+// which an Observer that counts failures leaves out.
+func partFailure(ctx context.Context, err error) error {
+	if cerr := ctx.Err(); cerr != nil && !errors.Is(cerr, context.DeadlineExceeded) {
+		return cerr
+	}
+	return err
 }

@@ -1018,7 +1018,7 @@ func shown[T any](label string, plain func(any) string, format func(T) string, v
 	return func(ctx context.Context, m any) (text string) {
 		defer func() {
 			if r := recover(); r != nil {
-				ir.LoggerFrom(ctx).Error("webui: a Format panicked, so the value is shown as it is", "column", label, "panic", r)
+				ir.LoggerFrom(ctx).ErrorContext(ctx, "webui: a Format panicked, so the value is shown as it is", "column", label, "panic", r)
 				text = plain(m)
 			}
 		}()

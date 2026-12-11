@@ -72,7 +72,7 @@ func (p *Program) stream(w http.ResponseWriter, r *http.Request, page *ir.Page, 
 	h.Set("X-Accel-Buffering", "no") // a reverse proxy that buffers a response would hold the page back
 	w.WriteHeader(http.StatusOK)
 	if err := p.render.Document(doc).Render(ctx, &flushWriter{w: w, rc: http.NewResponseController(w)}); err != nil && ctx.Err() == nil {
-		p.log.Error("webui: render failed", "path", r.URL.Path, "err", err)
+		p.log.ErrorContext(ctx, "webui: render failed", "path", r.URL.Path, "err", err)
 	}
 }
 

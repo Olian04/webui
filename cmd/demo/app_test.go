@@ -10,6 +10,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
+	"github.com/Olian04/webui/pkg/observe"
 	"github.com/Olian04/webui/pkg/prom"
 	"github.com/Olian04/webui/pkg/webui"
 	"github.com/Olian04/webui/test/util/assert"
@@ -146,7 +147,7 @@ func TestTheAppsMetricsAreCollectedForTheHostToServeAndAreNotServedByTheApp(t *t
 	a := app
 	observer, err := prom.New(reg)
 	assert.NoError(t, err)
-	a.Observer = observer
+	a.Observers = []observe.Observer{observer}
 	compiled, err := a.Compile("/admin")
 	assert.NoError(t, err)
 	h := routes(compiled)

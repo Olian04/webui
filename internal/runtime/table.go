@@ -168,10 +168,10 @@ func bound(s string) *float64 {
 func (p *Program) table(ctx context.Context, req *Request, page *ir.Page, n *ir.Table) templ.Component {
 	// A select column that reads its options has them as they are for this request: its filter offers them, and
 	// keeps only them from the address. A source that fails fails the panel.
-	resolved, err := resolve(p, page, n, func() (*ir.Table, error) { return n.Resolved(ctx) })
+	resolved, err := resolve(p, ctx, page, n.ReadsOptions(), func() (*ir.Table, error) { return n.Resolved(ctx) })
 	if err != nil {
 		if ctx.Err() == nil {
-			p.log.Error("webui: the options of a table could not be read", "page", page.PathTemplate, "view", render.ViewID(n.At), "err", err)
+			p.log.ErrorContext(ctx, "webui: the options of a table could not be read", "page", page.PathTemplate, "view", render.ViewID(n.At), "err", err)
 		}
 		view := render.LoadedTable{Node: n, Page: page, Failed: true}
 		view.Path, view.Query = req.encode(page)
@@ -181,7 +181,7 @@ func (p *Program) table(ctx context.Context, req *Request, page *ir.Page, n *ir.
 	view := render.LoadedTable{Node: n, Page: page, Q: queryOf(n, req.Raw)}
 	view.Path, view.Query = req.encode(page)
 
-	window, ok, refusal := loaded(p, ctx, page, "table", "table", n.At, func() (ir.Window, error) { return n.Load(ctx, view.Q) })
+	window, ok, refusal := loaded(p, ctx, page, ir.LoadTable, "table", n.At, func() (ir.Window, error) { return n.Load(ctx, view.Q) })
 	if !ok {
 		view.Failed, view.Refusal = true, refusal
 		return p.render.Table(view)
@@ -189,7 +189,7 @@ func (p *Program) table(ctx context.Context, req *Request, page *ir.Page, n *ir.
 	rows := window.Rows
 	view.Rows, view.Total, view.Options = rows, window.Total, window.Options
 	if len(window.Next) > maxCursor {
-		p.log.Error("webui: a feed's cursor is too long for the address, so there is no next page", "page", page.PathTemplate, "length", len(window.Next))
+		p.log.ErrorContext(ctx, "webui: a feed's cursor is too long for the address, so there is no next page", "page", page.PathTemplate, "length", len(window.Next))
 	} else {
 		view.Next = window.Next
 	}
@@ -234,7 +234,7 @@ func (p *Program) linkHrefs(ctx context.Context, req *Request, page *ir.Page, li
 	for i, row := range rows {
 		href, err := p.open(link.Dest, link.Args(ctx, row), req.Address)
 		if err != nil {
-			p.log.Error("webui: row link failed", "page", page.PathTemplate, "dest", link.Dest, "err", err)
+			p.log.ErrorContext(ctx, "webui: row link failed", "page", page.PathTemplate, "dest", link.Dest, "err", err)
 			continue
 		}
 		if p.mayFollow(ctx, page, link, href) {
@@ -252,7 +252,7 @@ func (p *Program) clickRefused(ctx context.Context, page *ir.Page, click *ir.Con
 	}
 	refused := make([]bool, len(subjects))
 	for i, subject := range subjects {
-		refused[i] = !p.accessOf(page, "the click on "+what, func() error { return click.Action.Guard(ctx, subject) }).Open()
+		refused[i] = !p.accessOf(ctx, page, "the click on "+what, func() error { return click.Action.Guard(ctx, subject) }).Open()
 	}
 	return refused
 }
@@ -282,7 +282,7 @@ func (p *Program) rowControls(ctx context.Context, req *Request, page *ir.Page, 
 		if act := control.Action; act != nil {
 			for i, row := range rows {
 				if act.Guard != nil {
-					access[i][a] = p.accessOf(page, "the action "+strconv.Quote(act.Label), func() error { return act.Guard(ctx, row) })
+					access[i][a] = p.accessOf(ctx, page, "the action "+strconv.Quote(act.Label), func() error { return act.Guard(ctx, row) })
 				}
 			}
 			continue
@@ -309,7 +309,7 @@ func (p *Program) bulkGates(ctx context.Context, page *ir.Page, n *ir.Table, row
 		for _, row := range rows {
 			var g render.Access
 			if act.Guard != nil {
-				g = p.accessOf(page, "the bulk action "+strconv.Quote(act.Label), func() error { return act.Guard(ctx, []any{row}) })
+				g = p.accessOf(ctx, page, "the bulk action "+strconv.Quote(act.Label), func() error { return act.Guard(ctx, []any{row}) })
 			}
 			if g.Open() {
 				access[b] = g

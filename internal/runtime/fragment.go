@@ -21,6 +21,6 @@ func (p *Program) writeResult(w http.ResponseWriter, r *http.Request, status int
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	if err := render.Result(tone, text, next).Render(r.Context(), w); err != nil {
-		p.log.Error("webui: a result could not be written", "path", r.URL.Path, "err", err)
+		p.log.ErrorContext(r.Context(), "webui: a result could not be written", "path", r.URL.Path, "err", err)
 	}
 }

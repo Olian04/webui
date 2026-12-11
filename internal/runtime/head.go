@@ -22,11 +22,11 @@ func (p *Program) controls(ctx context.Context, req *Request, page *ir.Page, ite
 		switch {
 		case it.Action != nil && it.Action.Guard != nil:
 			// The same Guard that will refuse the POST decides the button.
-			access[i] = p.accessOf(page, "the action "+strconv.Quote(it.Label), func() error { return it.Action.Guard(ctx, nil) })
+			access[i] = p.accessOf(ctx, page, "the action "+strconv.Quote(it.Label), func() error { return it.Action.Guard(ctx, nil) })
 		case it.Link != nil:
 			href, err := p.open(it.Link.Dest, it.Link.Args(ctx, nil), req.Address)
 			if err != nil {
-				p.log.Error("webui: a link of a toolbar or of a panel's head failed", "page", page.PathTemplate, "dest", it.Link.Dest, "err", err)
+				p.log.ErrorContext(ctx, "webui: a link of a toolbar or of a panel's head failed", "page", page.PathTemplate, "dest", it.Link.Dest, "err", err)
 				access[i] = render.Access{Hidden: true}
 				continue
 			}

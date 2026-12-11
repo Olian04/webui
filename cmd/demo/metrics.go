@@ -9,7 +9,7 @@ import (
 )
 
 // The app counts what it does (the requests each page answers, how long its Load functions
-// take, what its actions come to) as Prometheus metrics, and serves none of it: App.Observer is the
+// take, what its actions come to) as Prometheus metrics, and serves none of it: App.Observers has the
 // prom.Observer that puts them in a registry. This program is the host, so it has a registry of its own, with
 // the metrics a Go program usually has, and serves it where it likes; a real one would protect
 // that address as it does the rest of its operations.

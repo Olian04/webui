@@ -94,7 +94,7 @@ func (p *Program) write(w http.ResponseWriter, r *http.Request, status int, doc 
 func (p *Program) writeWith(w http.ResponseWriter, r *http.Request, status int, doc render.Doc, shell *shellInputs) {
 	doc = p.finish(w, r, doc, shell)
 	if err := writeHTML(r.Context(), w, status, p.render.Document(doc)); err != nil {
-		p.log.Error("webui: render failed", "path", r.URL.Path, "err", err)
+		p.log.ErrorContext(r.Context(), "webui: render failed", "path", r.URL.Path, "err", err)
 		plainFailure(w, r)
 	}
 }
@@ -191,7 +191,7 @@ func (p *Program) hiddenNav(ctx context.Context) map[string]bool {
 			return nil // the visitor went away: nothing to draw for
 		}
 		if pe := (*panicError)(nil); errors.As(err, &pe) {
-			p.log.Error("webui: a page's Guard panicked, so its sidebar entry is hidden", "page", page.PathTemplate, "err", err)
+			p.log.ErrorContext(ctx, "webui: a page's Guard panicked, so its sidebar entry is hidden", "page", page.PathTemplate, "err", err)
 		}
 		if hide == nil {
 			hide = map[string]bool{}
@@ -259,16 +259,18 @@ func (p *Program) pageNavLinks(ctx context.Context, page *ir.Page, here render.H
 	if err != nil {
 		return nil
 	}
+	done := p.m.NavEntries(ctx, page.PathTemplate)
 	entries, err := guarded("NavEntries", func() ([]ir.NavEntry, error) { return page.NavEntries(p.reqCtx(ctx, zero, raw)) })
 	if err != nil {
+		done(partFailure(ctx, err))
 		if ctx.Err() == nil || errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			p.m.NavFailed(page.PathTemplate)
-			p.log.Error("webui: a page's navigation entries failed, so it has none", "page", page.PathTemplate, "err", err)
+			p.log.ErrorContext(ctx, "webui: a page's navigation entries failed, so it has none", "page", page.PathTemplate, "err", err)
 		}
 		return nil
 	}
+	done(nil)
 	if len(entries) > maxNavEntries {
-		p.log.Warn("webui: a page has more navigation entries than are shown", "page", page.PathTemplate, "entries", len(entries), "shown", maxNavEntries)
+		p.log.WarnContext(ctx, "webui: a page has more navigation entries than are shown", "page", page.PathTemplate, "entries", len(entries), "shown", maxNavEntries)
 		entries = entries[:maxNavEntries]
 	}
 
@@ -280,7 +282,7 @@ func (p *Program) pageNavLinks(ctx context.Context, page *ir.Page, here render.H
 		}
 		path, query, err := page.Encode(e.Args)
 		if err != nil {
-			p.log.Error("webui: a sidebar entry is dropped: its address cannot be built", "page", page.PathTemplate, "label", e.Label, "err", err)
+			p.log.ErrorContext(ctx, "webui: a sidebar entry is dropped: its address cannot be built", "page", page.PathTemplate, "label", e.Label, "err", err)
 			continue
 		}
 		// The Guard of the address the entry leads to, which a link or the page itself may have asked already in this request: see verdict.go.

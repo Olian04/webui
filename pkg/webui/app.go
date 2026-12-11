@@ -6,6 +6,7 @@ import (
 	"reflect"
 
 	"github.com/Olian04/webui/internal/ir"
+	"github.com/Olian04/webui/pkg/observe"
 )
 
 // App is the declaration of an admin UI. Compile produces the runtime handler.
@@ -38,17 +39,18 @@ type App struct {
 	// same entries, a [NavURL], a [NavPage] and a [NavGroup] of them, where a group is a caption above its entries. With none, there is no button.
 	Menu []NavItem
 
-	// Observer is told what the app does, so that the program can count it: the requests each page answers and how long they take, how long the application's Load
-	// functions take and how often they fail, what actions come to, searches, exports, and the sidebar entries of pages that list several. It is an [Observer], which the
-	// [github.com/Olian04/webui/pkg/prom] package makes of a Prometheus registry, and the program can write one of its own for any other kind. Left nil, the app counts nothing.
+	// Observers are told what the app does, each of them of every event, so that the program can count it or keep a record of it: the requests each page answers and how long they take,
+	// how long the application's Load functions take and how often they fail, what actions come to, searches, exports, and the sidebar entries of pages that list several. An
+	// [observe.Observer] takes the events it cares about and ignores the rest, so one program can have a counter and a log, side by side. The
+	// [github.com/Olian04/webui/pkg/prom] package makes one of a Prometheus registry, [observe.Logger] one of a [log/slog.Logger] that writes a line for each event, and the program can write one of its own for any other kind. Left empty, the app counts nothing.
 	//
 	// The app serves none of it. The program serves what it collects where it serves the rest of its own, so what is exposed, where, and to whom stay its decisions:
 	//
 	//	reg := prometheus.NewRegistry()
 	//	observer, err := prom.New(reg)
-	//	handler := webui.App{Observer: observer, Pages: pages}.MustCompile("/admin")
+	//	handler := webui.App{Observers: []observe.Observer{observer, observe.Logger(slog.Default())}, Pages: pages}.MustCompile("/admin")
 	//	http.Handle("/metrics", promhttp.HandlerFor(reg, promhttp.HandlerOpts{}))
-	Observer Observer
+	Observers []observe.Observer
 
 	// Logger is where the app says what went wrong that it could not tell the visitor: a Load that
 	// failed, a panic in the application's code, a table export that was cut. It is a
@@ -59,8 +61,8 @@ type App struct {
 	//	handler := webui.App{Logger: slog.Default(), Pages: pages}.MustCompile("/admin")
 	//
 	// Every message begins with "webui:", and names the page by its path template where it is about
-	// one. An error's cause is in the log and never on the page, since it may name what the visitor
-	// should not see.
+	// one, and a line that is about a request has its "correlation_id", the one that [observe.CorrelationID] reads in the application's own code. An error's cause is in the log and never on the page, since it may name what the visitor
+	// should not see. What the app did, as opposed to what went wrong in it, is told to [App.Observers], and [observe.Logger] writes that to a logger.
 	Logger *slog.Logger
 
 	// Secret keys the addresses of an [Editor]'s Context files. They are served from addresses

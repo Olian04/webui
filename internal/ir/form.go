@@ -58,6 +58,9 @@ func (f *Form) Pos() Pos { return f.At }
 
 func (f *Form) Children() []Node { return nil }
 
+// ReadsOptions is whether a select of it reads its options from the application, so that [Form.Resolved] calls it.
+func (f *Form) ReadsOptions() bool { return ReadsChoices(f.Fields) }
+
 // Resolved is the form with the choices of its selects read, for the request being answered: a copy when a select
 // reads them, and the form itself when none does.
 func (f *Form) Resolved(ctx context.Context) (*Form, error) {

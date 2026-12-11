@@ -10,11 +10,11 @@ import (
 	"cmp"
 	"crypto/rand"
 	"fmt"
+	"github.com/Olian04/webui/internal/correlation"
 	"log/slog"
 	"net/http"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/Olian04/webui/internal/assetserve"
 	"github.com/Olian04/webui/internal/ir"
@@ -91,6 +91,7 @@ func NewProgram(app *ir.App, prefix string) (*Program, error) {
 	if log == nil {
 		log = ir.Discard() // an app that was not given a logger says nothing
 	}
+	log = slog.New(correlation.Handler(log.Handler())) // a line that is logged for a request says which
 	p := &Program{
 		Prefix: prefix, App: app, render: r, log: log, pageCSP: withScript(r.ScriptHash()),
 		mux: http.NewServeMux(), fw: http.NewServeMux(), gate: http.NewServeMux(), allow: map[string]string{}, cross: http.NewCrossOriginProtection(),
@@ -166,7 +167,7 @@ func (p *Program) handle(mux *http.ServeMux, method, path, page, policy string, 
 	if method != "" {
 		pattern = method + " " + path
 	}
-	mux.Handle(pattern, p.metered(page, securedFor(policy, p.log, p.render.WithIcons, compressed(p.recovered(h)))))
+	mux.Handle(pattern, correlated(p.metered(page, securedFor(policy, p.log, p.render.WithIcons, compressed(p.recovered(h))))))
 }
 
 // metered counts a request and its time, under the page that answers it. The status is what
@@ -176,11 +177,19 @@ func (p *Program) metered(page string, next http.Handler) http.Handler {
 		return next
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		started := time.Now()
-		done := p.m.Begin()
+		done := p.m.Begin(r.Context(), page, r.Method)
 		sw := &statusWriter{ResponseWriter: w}
-		defer func() { done(page, r.Method, cmp.Or(sw.status, http.StatusOK), started) }() // none written is a 200
+		defer func() { done(cmp.Or(sw.status, http.StatusOK)) }() // none written is a 200
 		next.ServeHTTP(sw, r)
+	})
+}
+
+// correlated gives a request the identifier that it is told by: the events about it carry it, a line of the log that is about it carries it, and the application's own code reads it from the
+// context it is handed, to use as a trace identifier toward the services that it calls. The library makes its own and does not take one from the request, since a visitor who chose it could make
+// two requests one, or fill a log with a value that is not what the line is about.
+func correlated(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		next.ServeHTTP(w, r.WithContext(correlation.With(r.Context(), correlation.New())))
 	})
 }
 
