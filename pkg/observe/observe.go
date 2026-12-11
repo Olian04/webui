@@ -50,26 +50,37 @@ type Observer interface {
 // It is the library's own: the app does not take one from a header of the request, since a visitor who chose it could make two requests one.
 func CorrelationID(ctx context.Context) string { return correlation.From(ctx) }
 
-// Event is something that the app did and tells its [Observer]: a [RequestStarted], a [RequestFinished], a [LoadFinished], an [ActionFinished], an [ExportFinished], a [SearchFinished], a [SearchFailed] or a
-// [NavEntriesFailed]. Only the library makes them, so an Observer is only ever handed one of these.
+// Event is something that the app did and tells its [Observer]. Only the library makes them, so an Observer is only ever handed one of these.
 //
-// Every event is named <Subject><Outcome>, and nothing else. The Subject is one of the app's operations: Request, Load, Action, Export, Search or NavEntries. The Outcome is one of three words:
+// Every event is named <Subject><Outcome>, and nothing else. The Subject is one of the app's operations: Request, Load, Action, Export, Search, SearchPage (one page's Search) or NavEntries
+// (one page's). The Outcome is one of three words, which mean the same for every Subject:
 //
-//   - Started: it began. Only a Request has one, since it is what counts the requests that are in flight.
-//   - Finished: it ran to its end, whatever it came to. What it came to is a field of the event (Status, Err, Result, Format), and never a different name.
-//   - Failed: a page's part of a whole that was left out of it (its Search, its NavEntries), told once for each page, in the request whose answer is without it. It has the Page.
+//   - Started: the operation began. Every operation has one, and it says which operation it is (Page, Kind, Format).
+//   - Finished: it ran to its end. What it came to is a field of the event (Status, Result), and never a different name.
+//   - Failed: it ended in an error of the application's: it carries the Err. A visitor who left makes it fail with [context.Canceled], which is not the application's fault. A Request and a
+//     Search have none: a request is answered whatever its status, and a search is answered with the pages that did not fail left out.
 //
-// So an event that is added is one of these words after one of these subjects, which a test of this package enforces.
+// An operation has a SpanID, which its Started, and the one Finished or Failed that follows it, all carry, and each of those two also carries Started, the time that its Started was told.
+// CorrelationID says which request every event is of, and SpanID which operation, so a log is joined by the one and the pairs by the other. A test of this package enforces
+// the names and the fields, so an event that is added is one of these words after one of these subjects.
 type Event interface {
 	event()
 }
 
-// RequestStarted is a request to a page that was received, before it is answered, which is what counts the requests that are in flight. It is told for every request to a page, and
-// not for the assets.
+// RequestStarted is a request to a page that was received, before it is answered, which is what counts the requests that are in flight. It is told for every request to a page, and not for the assets.
 type RequestStarted struct {
 	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
 	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
 	CorrelationID string
+
+	// SpanID identifies this operation: a UUID that is made for it, and that its Finished or its Failed carries too, so that the two are joined in a log.
+	SpanID string
+
+	// Page is the page that answers, by its path template.
+	Page string
+
+	// Method is the request's HTTP method.
+	Method string
 }
 
 // RequestFinished is a request to a page that has been answered.
@@ -77,6 +88,9 @@ type RequestFinished struct {
 	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
 	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
 	CorrelationID string
+
+	// SpanID is the SpanID of the Started event that this ends, so that the pair is joined in a log.
+	SpanID string
 
 	// Page is the page that answered, by its path template.
 	Page string
@@ -87,15 +101,34 @@ type RequestFinished struct {
 	// Status is what the handler wrote, 200 for a handler that wrote none.
 	Status int
 
-	// Started is when the request was received.
+	// Started is when the matching Started event was told.
 	Started time.Time
 }
 
-// LoadFinished is one of the application's own Load functions that has run to its end, whether it returned an error or not (Err).
+// LoadStarted is one of the application's own Load functions that is about to run.
+type LoadStarted struct {
+	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
+	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
+	CorrelationID string
+
+	// SpanID identifies this operation: a UUID that is made for it, and that its Finished or its Failed carries too, so that the two are joined in a log.
+	SpanID string
+
+	// Page is the page it is on, by its path template.
+	Page string
+
+	// Kind is what it loaded.
+	Kind LoadKind
+}
+
+// LoadFinished is one of the application's own Load functions that has returned.
 type LoadFinished struct {
 	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
 	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
 	CorrelationID string
+
+	// SpanID is the SpanID of the Started event that this ends, so that the pair is joined in a log.
+	SpanID string
 
 	// Page is the page it is on, by its path template.
 	Page string
@@ -103,77 +136,278 @@ type LoadFinished struct {
 	// Kind is what it loaded.
 	Kind LoadKind
 
-	// Started is when the Load was started.
+	// Started is when the matching Started event was told.
+	Started time.Time
+}
+
+// LoadFailed is one of the application's own Load functions that returned an error.
+type LoadFailed struct {
+	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
+	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
+	CorrelationID string
+
+	// SpanID is the SpanID of the Started event that this ends, so that the pair is joined in a log.
+	SpanID string
+
+	// Page is the page it is on, by its path template.
+	Page string
+
+	// Kind is what it loaded.
+	Kind LoadKind
+
+	// Started is when the matching Started event was told.
 	Started time.Time
 
-	// Err is the error that it ended with, nil for none. A visitor who left makes a Load fail with [context.Canceled], which is not the application's fault.
+	// Err is the error that it ended with.
 	Err error
 }
 
-// ActionFinished is an action that has been answered, with what it came to (Result).
+// ActionStarted is an action that is about to be answered: its Guard and its Run, or the rules of its fields.
+type ActionStarted struct {
+	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
+	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
+	CorrelationID string
+
+	// SpanID identifies this operation: a UUID that is made for it, and that its Finished or its Failed carries too, so that the two are joined in a log.
+	SpanID string
+
+	// Page is the page it is on, by its path template.
+	Page string
+}
+
+// ActionFinished is an action that has been answered, with what it came to.
 type ActionFinished struct {
 	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
 	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
 	CorrelationID string
+
+	// SpanID is the SpanID of the Started event that this ends, so that the pair is joined in a log.
+	SpanID string
 
 	// Page is the page it is on, by its path template.
 	Page string
 
 	// Result is what it came to.
 	Result ActionResult
+
+	// Started is when the matching Started event was told.
+	Started time.Time
 }
 
-// ExportFinished is a table that has been exported, as the Format says.
+// ActionFailed is an action whose Run returned an error.
+type ActionFailed struct {
+	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
+	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
+	CorrelationID string
+
+	// SpanID is the SpanID of the Started event that this ends, so that the pair is joined in a log.
+	SpanID string
+
+	// Page is the page it is on, by its path template.
+	Page string
+
+	// Started is when the matching Started event was told.
+	Started time.Time
+
+	// Err is the error that it ended with.
+	Err error
+}
+
+// ExportStarted is a table that is about to be exported.
+type ExportStarted struct {
+	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
+	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
+	CorrelationID string
+
+	// SpanID identifies this operation: a UUID that is made for it, and that its Finished or its Failed carries too, so that the two are joined in a log.
+	SpanID string
+
+	// Page is the page it is on, by its path template.
+	Page string
+
+	// Format is what it is exported as.
+	Format ExportFormat
+}
+
+// ExportFinished is a table that has been exported.
 type ExportFinished struct {
 	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
 	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
 	CorrelationID string
 
+	// SpanID is the SpanID of the Started event that this ends, so that the pair is joined in a log.
+	SpanID string
+
 	// Page is the page it is on, by its path template.
 	Page string
 
-	// Format is what it was exported as.
+	// Format is what it is exported as.
 	Format ExportFormat
+
+	// Started is when the matching Started event was told.
+	Started time.Time
 }
 
-// SearchFinished is a search that has been answered, across every page that is searched. A page whose part of it failed is a [SearchFailed], and the search is finished all the same.
+// ExportFailed is a table whose export was stopped by an error: of its options, or of the Load that reads its rows.
+type ExportFailed struct {
+	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
+	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
+	CorrelationID string
+
+	// SpanID is the SpanID of the Started event that this ends, so that the pair is joined in a log.
+	SpanID string
+
+	// Page is the page it is on, by its path template.
+	Page string
+
+	// Format is what it is exported as.
+	Format ExportFormat
+
+	// Started is when the matching Started event was told.
+	Started time.Time
+
+	// Err is the error that it ended with.
+	Err error
+}
+
+// SearchStarted is a search that is about to ask the pages that are searched.
+type SearchStarted struct {
+	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
+	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
+	CorrelationID string
+
+	// SpanID identifies this operation: a UUID that is made for it, and that its Finished or its Failed carries too, so that the two are joined in a log.
+	SpanID string
+}
+
+// SearchFinished is a search that has been answered, across every page that is searched. A page whose part of it failed is a [SearchPageFailed], and the search is finished all the same.
 type SearchFinished struct {
 	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
 	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
 	CorrelationID string
 
-	// Started is when it was started.
+	// SpanID is the SpanID of the Started event that this ends, so that the pair is joined in a log.
+	SpanID string
+
+	// Started is when the matching Started event was told.
 	Started time.Time
 }
 
-// SearchFailed is a page whose Search failed or timed out, and is left out of the results.
-type SearchFailed struct {
+// SearchPageStarted is one page's Search that is about to run, for a search.
+type SearchPageStarted struct {
 	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
 	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
 	CorrelationID string
 
-	// Page is the page, by its path template.
+	// SpanID identifies this operation: a UUID that is made for it, and that its Finished or its Failed carries too, so that the two are joined in a log.
+	SpanID string
+
+	// Page is the page it is on, by its path template.
 	Page string
 }
 
-// NavEntriesFailed is a page whose NavEntries failed or timed out, and is left out of the sidebar.
+// SearchPageFinished is one page's Search that has returned.
+type SearchPageFinished struct {
+	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
+	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
+	CorrelationID string
+
+	// SpanID is the SpanID of the Started event that this ends, so that the pair is joined in a log.
+	SpanID string
+
+	// Page is the page it is on, by its path template.
+	Page string
+
+	// Started is when the matching Started event was told.
+	Started time.Time
+}
+
+// SearchPageFailed is one page's Search that failed or timed out, and is left out of the results.
+type SearchPageFailed struct {
+	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
+	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
+	CorrelationID string
+
+	// SpanID is the SpanID of the Started event that this ends, so that the pair is joined in a log.
+	SpanID string
+
+	// Page is the page it is on, by its path template.
+	Page string
+
+	// Started is when the matching Started event was told.
+	Started time.Time
+
+	// Err is the error that it ended with.
+	Err error
+}
+
+// NavEntriesStarted is one page's NavEntries that is about to run, for the sidebar.
+type NavEntriesStarted struct {
+	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
+	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
+	CorrelationID string
+
+	// SpanID identifies this operation: a UUID that is made for it, and that its Finished or its Failed carries too, so that the two are joined in a log.
+	SpanID string
+
+	// Page is the page it is on, by its path template.
+	Page string
+}
+
+// NavEntriesFinished is one page's NavEntries that has returned.
+type NavEntriesFinished struct {
+	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
+	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
+	CorrelationID string
+
+	// SpanID is the SpanID of the Started event that this ends, so that the pair is joined in a log.
+	SpanID string
+
+	// Page is the page it is on, by its path template.
+	Page string
+
+	// Started is when the matching Started event was told.
+	Started time.Time
+}
+
+// NavEntriesFailed is one page's NavEntries that failed or timed out, and is left out of the sidebar.
 type NavEntriesFailed struct {
 	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
 	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
 	CorrelationID string
 
-	// Page is the page, by its path template.
+	// SpanID is the SpanID of the Started event that this ends, so that the pair is joined in a log.
+	SpanID string
+
+	// Page is the page it is on, by its path template.
 	Page string
+
+	// Started is when the matching Started event was told.
+	Started time.Time
+
+	// Err is the error that it ended with.
+	Err error
 }
 
-func (RequestStarted) event()   {}
-func (RequestFinished) event()  {}
-func (LoadFinished) event()     {}
-func (ActionFinished) event()   {}
-func (ExportFinished) event()   {}
-func (SearchFinished) event()   {}
-func (SearchFailed) event()     {}
-func (NavEntriesFailed) event() {}
+func (RequestStarted) event()     {}
+func (RequestFinished) event()    {}
+func (LoadStarted) event()        {}
+func (LoadFinished) event()       {}
+func (LoadFailed) event()         {}
+func (ActionStarted) event()      {}
+func (ActionFinished) event()     {}
+func (ActionFailed) event()       {}
+func (ExportStarted) event()      {}
+func (ExportFinished) event()     {}
+func (ExportFailed) event()       {}
+func (SearchStarted) event()      {}
+func (SearchFinished) event()     {}
+func (SearchPageStarted) event()  {}
+func (SearchPageFinished) event() {}
+func (SearchPageFailed) event()   {}
+func (NavEntriesStarted) event()  {}
+func (NavEntriesFinished) event() {}
+func (NavEntriesFailed) event()   {}
 
 // LoadKind is what a [LoadFinished] event is a Load of: a closed set, with a name for each that String says.
 type LoadKind uint8
@@ -228,12 +462,9 @@ const (
 
 	// ActionDenied is an action that its Guard refused the visitor.
 	ActionDenied
-
-	// ActionError is an action whose Run failed.
-	ActionError
 )
 
-var actionResultNames = [...]string{"success", "warning", "failure", "reject", "invalid", "denied", "error"}
+var actionResultNames = [...]string{"success", "warning", "failure", "reject", "invalid", "denied"}
 
 // String is the result's name, as a metric labels it: "success", "denied".
 func (r ActionResult) String() string {

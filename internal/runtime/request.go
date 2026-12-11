@@ -3,7 +3,6 @@ package runtime
 import (
 	"context"
 	"errors"
-	"time"
 
 	"github.com/Olian04/webui/internal/args"
 	"github.com/Olian04/webui/internal/ir"
@@ -103,21 +102,22 @@ func (r *Request) encode(page *ir.Page) (path, query map[string]string) {
 // timed runs an application's Load, and counts and times it in the metrics, under the page and the kind
 // of panel it is for.
 func timed[T any](p *Program, ctx context.Context, page *ir.Page, kind string, load func() (T, error)) (T, error) {
-	started := time.Now()
+	done := p.m.Load(ctx, page.PathTemplate, kind)
 	v, err := load()
-	p.m.Load(ctx, page.PathTemplate, kind, started, err)
+	done(err)
 	return v, err
 }
 
 // resolve reads the options of the selects of a form or a table, for the request that is being answered, and counts and times
-// it as a load of the kind "options" when there was something to read: a node that has no select that reads its options is
+// it as a load of the kind "options" when there is something to read (reads): a node that has no select that reads its options is
 // returned as it is, and nothing is counted.
-func resolve[T any](p *Program, ctx context.Context, page *ir.Page, node *T, read func() (*T, error)) (*T, error) {
-	started := time.Now()
-	out, err := read()
-	if err != nil || out != node {
-		p.m.Load(ctx, page.PathTemplate, ir.LoadOptions, started, err)
+func resolve[T any](p *Program, ctx context.Context, page *ir.Page, reads bool, read func() (*T, error)) (*T, error) {
+	if !reads {
+		return read()
 	}
+	done := p.m.Load(ctx, page.PathTemplate, ir.LoadOptions)
+	out, err := read()
+	done(err)
 	return out, err
 }
 

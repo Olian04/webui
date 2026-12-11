@@ -15,7 +15,6 @@ import (
 	"net/http"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/Olian04/webui/internal/assetserve"
 	"github.com/Olian04/webui/internal/ir"
@@ -178,10 +177,9 @@ func (p *Program) metered(page string, next http.Handler) http.Handler {
 		return next
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		started := time.Now()
-		done := p.m.Begin(r.Context())
+		done := p.m.Begin(r.Context(), page, r.Method)
 		sw := &statusWriter{ResponseWriter: w}
-		defer func() { done(page, r.Method, cmp.Or(sw.status, http.StatusOK), started) }() // none written is a 200
+		defer func() { done(cmp.Or(sw.status, http.StatusOK)) }() // none written is a 200
 		next.ServeHTTP(sw, r)
 	})
 }

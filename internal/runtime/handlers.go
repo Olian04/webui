@@ -259,14 +259,16 @@ func (p *Program) pageNavLinks(ctx context.Context, page *ir.Page, here render.H
 	if err != nil {
 		return nil
 	}
+	done := p.m.NavEntries(ctx, page.PathTemplate)
 	entries, err := guarded("NavEntries", func() ([]ir.NavEntry, error) { return page.NavEntries(p.reqCtx(ctx, zero, raw)) })
 	if err != nil {
+		done(partFailure(ctx, err))
 		if ctx.Err() == nil || errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			p.m.NavEntriesFailed(ctx, page.PathTemplate)
 			p.log.ErrorContext(ctx, "webui: a page's navigation entries failed, so it has none", "page", page.PathTemplate, "err", err)
 		}
 		return nil
 	}
+	done(nil)
 	if len(entries) > maxNavEntries {
 		p.log.WarnContext(ctx, "webui: a page has more navigation entries than are shown", "page", page.PathTemplate, "entries", len(entries), "shown", maxNavEntries)
 		entries = entries[:maxNavEntries]

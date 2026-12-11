@@ -71,15 +71,18 @@ func (p *Program) export(w http.ResponseWriter, r *http.Request, page *ir.Page, 
 	ctx, cancel := context.WithTimeout(r.Context(), exportTimeout)
 	defer cancel()
 
-	started := time.Now()
-	n, err := resolve(p, ctx, page, n, func() (*ir.Table, error) { return n.Resolved(ctx) }) // a filter by a select is held to the options it has now, and a cell says what its value says
+	done := p.m.Export(ctx, page.PathTemplate, format)
+	n, err := resolve(p, ctx, page, n.ReadsOptions(), func() (*ir.Table, error) { return n.Resolved(ctx) }) // a filter by a select is held to the options it has now, and a cell says what its value says
 	if err != nil {
+		done(err)
 		p.fail(w, r, page, req, fmt.Errorf("table options: %w", err))
 		return
 	}
+	endLoad := p.m.Load(ctx, page.PathTemplate, ir.LoadExport)
 	rows, truncated, err := p.exportRows(ctx, n, queryOf(n, req.Raw))
-	p.m.Load(ctx, page.PathTemplate, ir.LoadExport, started, err)
+	endLoad(err)
 	if err != nil {
+		done(err)
 		p.fail(w, r, page, req, fmt.Errorf("table export: %w", err))
 		return
 	}
@@ -87,7 +90,7 @@ func (p *Program) export(w http.ResponseWriter, r *http.Request, page *ir.Page, 
 		p.log.WarnContext(ctx, "webui: a table export was cut", "page", page.PathTemplate, "table", n.ID, "rows", len(rows))
 	}
 
-	p.m.Export(ctx, page.PathTemplate, format)
+	done(nil)
 	kind := exportFormats[format]
 	h := w.Header()
 	h.Set("Content-Type", kind.contentType)

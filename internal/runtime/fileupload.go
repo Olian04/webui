@@ -25,7 +25,7 @@ import (
 func (p *Program) fileUpload(ctx context.Context, req *Request, page *ir.Page, n *ir.FileUpload) templ.Component {
 	view := render.LoadedFileUpload{Node: n, Page: page}
 	view.Path, view.Query = req.encode(page)
-	resolved, err := resolve(p, ctx, page, n.Options, func() (*ir.Form, error) { return n.Options.Resolved(ctx) })
+	resolved, err := resolve(p, ctx, page, n.Options.ReadsOptions(), func() (*ir.Form, error) { return n.Options.Resolved(ctx) })
 	if err != nil {
 		if ctx.Err() == nil {
 			p.log.ErrorContext(ctx, "webui: the options of a file upload could not be read", "page", page.PathTemplate, "view", render.ViewID(n.At), "err", err)
@@ -113,14 +113,14 @@ func (p *Program) uploadAct(w http.ResponseWriter, r *http.Request, page *ir.Pag
 		p.fail(w, r, page, req, fmt.Errorf("file upload options load: %w", err))
 		return
 	}
-	resolved, err := resolve(p, ctx, page, n.Options, func() (*ir.Form, error) { return n.Options.Resolved(ctx) })
+	resolved, err := resolve(p, ctx, page, n.Options.ReadsOptions(), func() (*ir.Form, error) { return n.Options.Resolved(ctx) })
 	if err != nil {
 		p.fail(w, r, page, req, fmt.Errorf("file upload options: %w", err))
 		return
 	}
 	options, errs := n.Options.Bind(resolved.Fields, base, formValues(posted, resolved.Fields), nil)
 	if len(errs) > 0 {
-		p.m.Action(ctx, page.PathTemplate, ir.ResultInvalid)
+		p.m.Action(ctx, page.PathTemplate)(ir.ResultInvalid, nil)
 		messages := make([]string, len(errs))
 		for i, e := range errs {
 			messages[i] = e.Label + ": " + e.Message

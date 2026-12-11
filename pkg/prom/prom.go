@@ -153,7 +153,7 @@ func version() string {
 }
 
 // Observe counts what the app did: a request as in flight while it is answered and, when it has been, by the page, the method and the status; an application's Load, by the page
-// and the kind of panel, with how long it took and whether it failed; an action by what came of it; a table export; a search; and the pages whose Search or NavEntries failed. An event
+// and the kind of panel, with how long it took and whether it failed; an action by what came of it; a table export; a search; and the pages whose Search or NavEntries failed (a visitor who left is not counted). An event
 // of a kind that a later version of the library adds, and that this one does not know, is not counted.
 func (r *Observer) Observe(e observe.Event) {
 	switch e := e.(type) {
@@ -164,20 +164,28 @@ func (r *Observer) Observe(e observe.Event) {
 		r.requests.WithLabelValues(e.Page, e.Method, strconv.Itoa(e.Status)).Inc()
 		r.duration.WithLabelValues(e.Page, e.Method).Observe(time.Since(e.Started).Seconds())
 	case observe.LoadFinished:
+		r.loads.WithLabelValues(e.Page, e.Kind.String()).Observe(time.Since(e.Started).Seconds())
+	case observe.LoadFailed:
 		kind := e.Kind.String()
 		r.loads.WithLabelValues(e.Page, kind).Observe(time.Since(e.Started).Seconds())
-		if e.Err != nil && !errors.Is(e.Err, context.Canceled) { // a visitor who left did not break the Load
+		if !errors.Is(e.Err, context.Canceled) { // a visitor who left did not break the Load
 			r.loadErrors.WithLabelValues(e.Page, kind).Inc()
 		}
 	case observe.ActionFinished:
 		r.actions.WithLabelValues(e.Page, e.Result.String()).Inc()
+	case observe.ActionFailed:
+		r.actions.WithLabelValues(e.Page, "error").Inc()
 	case observe.ExportFinished:
 		r.exports.WithLabelValues(e.Page, e.Format.String()).Inc()
 	case observe.SearchFinished:
 		r.search.Observe(time.Since(e.Started).Seconds())
-	case observe.SearchFailed:
-		r.searchFails.WithLabelValues(e.Page).Inc()
+	case observe.SearchPageFailed:
+		if !errors.Is(e.Err, context.Canceled) {
+			r.searchFails.WithLabelValues(e.Page).Inc()
+		}
 	case observe.NavEntriesFailed:
-		r.navFails.WithLabelValues(e.Page).Inc()
+		if !errors.Is(e.Err, context.Canceled) {
+			r.navFails.WithLabelValues(e.Page).Inc()
+		}
 	}
 }

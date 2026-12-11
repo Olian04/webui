@@ -21,7 +21,7 @@ var loadKinds = map[string]observe.LoadKind{
 // actionResults is the result that the runtime's name stands for.
 var actionResults = map[string]observe.ActionResult{
 	ir.ResultSuccess: observe.ActionSuccess, ir.ResultWarning: observe.ActionWarning, ir.ResultFailure: observe.ActionFailure, ir.ResultReject: observe.ActionReject,
-	ir.ResultInvalid: observe.ActionInvalid, ir.ResultDenied: observe.ActionDenied, ir.ResultError: observe.ActionError,
+	ir.ResultInvalid: observe.ActionInvalid, ir.ResultDenied: observe.ActionDenied,
 }
 
 // observing is the [observe.Observer]s as the runtime is told: the runtime says what happened in plain values, and this makes of each the [observe.Event] that every Observer is handed. The names that
@@ -55,42 +55,89 @@ func (v observing) tell(ctx context.Context, e observe.Event) {
 	}
 }
 
-func (v observing) Begin(ctx context.Context) func(page, method string, status int, started time.Time) {
-	id := correlation.From(ctx)
-	v.tell(ctx, observe.RequestStarted{CorrelationID: id})
-	return func(page, method string, status int, started time.Time) {
-		v.tell(ctx, observe.RequestFinished{CorrelationID: id, Page: page, Method: method, Status: status, Started: started})
+// exportFormats is the format that the runtime's name stands for.
+var exportFormats = map[string]observe.ExportFormat{ir.FormatCSV: observe.ExportCSV, ir.FormatJSON: observe.ExportJSON}
+
+func (v observing) Begin(ctx context.Context, page, method string) func(status int) {
+	id, op, started := correlation.From(ctx), correlation.New(), time.Now()
+	v.tell(ctx, observe.RequestStarted{CorrelationID: id, SpanID: op, Page: page, Method: method})
+	return func(status int) {
+		v.tell(ctx, observe.RequestFinished{CorrelationID: id, SpanID: op, Page: page, Method: method, Status: status, Started: started})
 	}
 }
 
-func (v observing) Load(ctx context.Context, page, kind string, started time.Time, err error) {
-	if k, ok := loadKinds[kind]; ok {
-		v.tell(ctx, observe.LoadFinished{CorrelationID: correlation.From(ctx), Page: page, Kind: k, Started: started, Err: err})
+func (v observing) Load(ctx context.Context, page, kind string) func(err error) {
+	k, ok := loadKinds[kind]
+	if !ok {
+		return func(error) {}
+	}
+	id, op, started := correlation.From(ctx), correlation.New(), time.Now()
+	v.tell(ctx, observe.LoadStarted{CorrelationID: id, SpanID: op, Page: page, Kind: k})
+	return func(err error) {
+		if err != nil {
+			v.tell(ctx, observe.LoadFailed{CorrelationID: id, SpanID: op, Page: page, Kind: k, Started: started, Err: err})
+			return
+		}
+		v.tell(ctx, observe.LoadFinished{CorrelationID: id, SpanID: op, Page: page, Kind: k, Started: started})
 	}
 }
 
-func (v observing) Action(ctx context.Context, page, result string) {
-	if r, ok := actionResults[result]; ok {
-		v.tell(ctx, observe.ActionFinished{CorrelationID: correlation.From(ctx), Page: page, Result: r})
+func (v observing) Action(ctx context.Context, page string) func(result string, err error) {
+	id, op, started := correlation.From(ctx), correlation.New(), time.Now()
+	v.tell(ctx, observe.ActionStarted{CorrelationID: id, SpanID: op, Page: page})
+	return func(result string, err error) {
+		if err != nil {
+			v.tell(ctx, observe.ActionFailed{CorrelationID: id, SpanID: op, Page: page, Started: started, Err: err})
+			return
+		}
+		if r, ok := actionResults[result]; ok {
+			v.tell(ctx, observe.ActionFinished{CorrelationID: id, SpanID: op, Page: page, Result: r, Started: started})
+		}
 	}
 }
 
-func (v observing) Export(ctx context.Context, page, format string) {
-	id := correlation.From(ctx)
-	switch format {
-	case ir.FormatCSV:
-		v.tell(ctx, observe.ExportFinished{CorrelationID: id, Page: page, Format: observe.ExportCSV})
-	case ir.FormatJSON:
-		v.tell(ctx, observe.ExportFinished{CorrelationID: id, Page: page, Format: observe.ExportJSON})
+func (v observing) Export(ctx context.Context, page, format string) func(err error) {
+	f, ok := exportFormats[format]
+	if !ok {
+		return func(error) {}
+	}
+	id, op, started := correlation.From(ctx), correlation.New(), time.Now()
+	v.tell(ctx, observe.ExportStarted{CorrelationID: id, SpanID: op, Page: page, Format: f})
+	return func(err error) {
+		if err != nil {
+			v.tell(ctx, observe.ExportFailed{CorrelationID: id, SpanID: op, Page: page, Format: f, Started: started, Err: err})
+			return
+		}
+		v.tell(ctx, observe.ExportFinished{CorrelationID: id, SpanID: op, Page: page, Format: f, Started: started})
 	}
 }
 
-func (v observing) Search(ctx context.Context, started time.Time) {
-	v.tell(ctx, observe.SearchFinished{CorrelationID: correlation.From(ctx), Started: started})
+func (v observing) Search(ctx context.Context) func() {
+	id, op, started := correlation.From(ctx), correlation.New(), time.Now()
+	v.tell(ctx, observe.SearchStarted{CorrelationID: id, SpanID: op})
+	return func() { v.tell(ctx, observe.SearchFinished{CorrelationID: id, SpanID: op, Started: started}) }
 }
-func (v observing) SearchFailed(ctx context.Context, page string) {
-	v.tell(ctx, observe.SearchFailed{CorrelationID: correlation.From(ctx), Page: page})
+
+func (v observing) SearchPage(ctx context.Context, page string) func(err error) {
+	id, op, started := correlation.From(ctx), correlation.New(), time.Now()
+	v.tell(ctx, observe.SearchPageStarted{CorrelationID: id, SpanID: op, Page: page})
+	return func(err error) {
+		if err != nil {
+			v.tell(ctx, observe.SearchPageFailed{CorrelationID: id, SpanID: op, Page: page, Started: started, Err: err})
+			return
+		}
+		v.tell(ctx, observe.SearchPageFinished{CorrelationID: id, SpanID: op, Page: page, Started: started})
+	}
 }
-func (v observing) NavEntriesFailed(ctx context.Context, page string) {
-	v.tell(ctx, observe.NavEntriesFailed{CorrelationID: correlation.From(ctx), Page: page})
+
+func (v observing) NavEntries(ctx context.Context, page string) func(err error) {
+	id, op, started := correlation.From(ctx), correlation.New(), time.Now()
+	v.tell(ctx, observe.NavEntriesStarted{CorrelationID: id, SpanID: op, Page: page})
+	return func(err error) {
+		if err != nil {
+			v.tell(ctx, observe.NavEntriesFailed{CorrelationID: id, SpanID: op, Page: page, Started: started, Err: err})
+			return
+		}
+		v.tell(ctx, observe.NavEntriesFinished{CorrelationID: id, SpanID: op, Page: page, Started: started})
+	}
 }

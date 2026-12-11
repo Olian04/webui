@@ -52,7 +52,7 @@ func (p *Program) search(w http.ResponseWriter, r *http.Request) {
 
 	var groups []render.SearchGroup
 	if query != "" {
-		defer p.m.Search(r.Context(), time.Now())
+		defer p.m.Search(r.Context())()
 		groups = searchGroups(ranked(p.searchAll(r.Context(), query)))
 	}
 
@@ -159,17 +159,17 @@ func (p *Program) searchPage(ctx context.Context, page *ir.Page, query string) [
 	}
 	ctx = p.reqCtx(ctx, args, raw)
 
+	done := p.m.SearchPage(ctx, page.PathTemplate)
 	found, err := guarded("search", func() ([]ir.Hit, error) { return page.Search(ctx, query, searchPerPage) })
 	if err != nil {
-		if ctx.Err() == nil || errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			p.m.SearchFailed(ctx, page.PathTemplate)
-		}
+		done(partFailure(ctx, err))
 		if ctx.Err() == nil {
 			p.log.ErrorContext(ctx, "webui: search failed", "page", page.PathTemplate, "err", err)
 		}
 		return nil
 	}
 
+	done(nil)
 	group := p.searchGroup(page)
 	var hits []searchHit
 	for i, hit := range found {
@@ -271,4 +271,13 @@ func (w *verdictWriter) WriteHeader(code int) {
 func (w *verdictWriter) Write(b []byte) (int, error) {
 	w.WriteHeader(http.StatusOK)
 	return len(b), nil
+}
+
+// partFailure is what is told of a page's part (its Search, its NavEntries) that failed: the error, or [context.Canceled] when the visitor left, which is not the page's fault and
+// which an Observer that counts failures leaves out.
+func partFailure(ctx context.Context, err error) error {
+	if cerr := ctx.Err(); cerr != nil && !errors.Is(cerr, context.DeadlineExceeded) {
+		return cerr
+	}
+	return err
 }

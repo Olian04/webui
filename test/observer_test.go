@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os/exec"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -35,14 +36,18 @@ func (r *recorder) Observe(e observe.Event) {
 	case observe.RequestFinished:
 		r.note("request " + e.Method + " " + e.Page + " " + http.StatusText(e.Status))
 	case observe.LoadFinished:
-		r.note("load " + e.Kind.String() + " " + e.Page + " failed=" + http.StatusText(map[bool]int{true: 500, false: 200}[e.Err != nil]))
+		r.note("load " + e.Kind.String() + " " + e.Page + " failed=OK")
+	case observe.LoadFailed:
+		r.note("load " + e.Kind.String() + " " + e.Page + " failed=" + http.StatusText(http.StatusInternalServerError))
 	case observe.ActionFinished:
 		r.note("action " + e.Page + " " + e.Result.String())
+	case observe.ActionFailed:
+		r.note("action " + e.Page + " error")
 	case observe.ExportFinished:
 		r.note("export " + e.Page + " " + e.Format.String())
 	case observe.SearchFinished:
 		r.note("search")
-	case observe.SearchFailed:
+	case observe.SearchPageFailed:
 		r.note("search failed " + e.Page)
 	case observe.NavEntriesFailed:
 		r.note("nav failed " + e.Page)
@@ -243,4 +248,64 @@ func TestAnAppWithNoObserverHasACorrelationIDToo(t *testing.T) {
 	}}}}.MustCompile("/admin")
 	assert.Equal(t, serve(h, http.MethodGet, "/admin/p").Code, http.StatusOK)
 	assert.Equal(t, len(got), 36)
+}
+
+// all keeps every event, to see how they pair.
+type all struct {
+	mu sync.Mutex
+	es []observe.Event
+}
+
+func (a *all) Observe(e observe.Event) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.es = append(a.es, e)
+}
+
+// Every Started that the runtime tells is ended by one Finished or Failed with the same SpanID and no other, whatever the request came to: nothing is left started.
+func TestEveryStartedTheRuntimeTellsIsEndedByOneFinishedOrFailedOfItsSpan(t *testing.T) {
+	t.Parallel()
+
+	var rec all
+	broken := webui.Page[webui.NoArgs]{Path: "/broken", View: webui.Form[thing]{
+		Load:   func(context.Context) (thing, webui.Loaded) { return thing{}, webui.Ready() },
+		Fields: []webui.Accessor[thing]{thingName},
+		Submit: webui.Action[thing]{Run: func(context.Context, thing) (webui.Outcome, error) { return webui.Outcome{}, errors.New("db down") }},
+	}}
+	ok := webui.Page[webui.NoArgs]{Path: "/ok", View: webui.Form[thing]{
+		Load:   func(context.Context) (thing, webui.Loaded) { return thing{Name: "x"}, webui.Ready() },
+		Fields: []webui.Accessor[thing]{thingName},
+		Submit: webui.Action[thing]{
+			Guard: func(context.Context, thing) error { return errors.New("no") },
+			Run:   func(context.Context, thing) (webui.Outcome, error) { return webui.Success("done"), nil },
+		},
+	}}
+	h := webui.App{Observers: []observe.Observer{&rec}, Pages: webui.Pages{broken, ok}}.MustCompile("/admin")
+
+	serve(h, http.MethodGet, "/admin/ok")
+	post(h, "/admin/ok", formValues("_view", "ok", "f0", "y"))         // refused by its Guard
+	post(h, "/admin/broken", formValues("_view", "broken", "f0", "y")) // its Run fails
+	post(h, "/admin/ok", formValues("_view", "ok", "f0", ""))
+	serve(h, http.MethodGet, "/admin/missing")
+
+	rec.mu.Lock()
+	defer rec.mu.Unlock()
+	started, ended := map[string]string{}, map[string]int{}
+	for _, e := range rec.es {
+		v := reflect.ValueOf(e)
+		name, span := v.Type().Name(), v.FieldByName("SpanID").String()
+		switch {
+		case strings.HasSuffix(name, "Started"):
+			assert.True(t, started[span] == "")
+			started[span] = strings.TrimSuffix(name, "Started")
+		default:
+			ended[span]++
+			subject := strings.TrimSuffix(strings.TrimSuffix(name, "Finished"), "Failed")
+			assert.Equal(t, started[span], subject) // the span's Started is of the same subject, and was told before
+		}
+	}
+	assert.True(t, len(started) > 6)
+	for span := range started {
+		assert.Equal(t, ended[span], 1)
+	}
 }

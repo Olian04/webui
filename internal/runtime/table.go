@@ -168,7 +168,7 @@ func bound(s string) *float64 {
 func (p *Program) table(ctx context.Context, req *Request, page *ir.Page, n *ir.Table) templ.Component {
 	// A select column that reads its options has them as they are for this request: its filter offers them, and
 	// keeps only them from the address. A source that fails fails the panel.
-	resolved, err := resolve(p, ctx, page, n, func() (*ir.Table, error) { return n.Resolved(ctx) })
+	resolved, err := resolve(p, ctx, page, n.ReadsOptions(), func() (*ir.Table, error) { return n.Resolved(ctx) })
 	if err != nil {
 		if ctx.Err() == nil {
 			p.log.ErrorContext(ctx, "webui: the options of a table could not be read", "page", page.PathTemplate, "view", render.ViewID(n.At), "err", err)

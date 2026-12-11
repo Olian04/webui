@@ -45,6 +45,16 @@ func (t *Toolbar) Values() []Field {
 	return out
 }
 
+// ReadsOptions is whether a form of one of its items reads the options of a select from the application, so that [Toolbar.Resolved] calls it.
+func (t *Toolbar) ReadsOptions() bool {
+	for _, it := range t.Items {
+		if it.Form != nil && it.Form.ReadsOptions() {
+			return true
+		}
+	}
+	return false
+}
+
 // Resolved is the toolbar with the choices of its forms' selects read, for the request being answered (what a badge says of a value): a
 // copy when a select reads them, and the toolbar itself when none does.
 func (t *Toolbar) Resolved(ctx context.Context) (*Toolbar, error) {

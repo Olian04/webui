@@ -102,6 +102,9 @@ func (t *Table) Pos() Pos { return t.At }
 
 func (t *Table) Children() []Node { return nil }
 
+// ReadsOptions is whether a select of it reads its options from the application, so that [Table.Resolved] calls it.
+func (t *Table) ReadsOptions() bool { return ReadsChoices(t.Columns) }
+
 // Resolved is the table with the choices of its columns read, for the request being answered: a copy when a column reads
 // them, and the table itself when none does.
 func (t *Table) Resolved(ctx context.Context) (*Table, error) {

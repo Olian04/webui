@@ -2,19 +2,26 @@ package ir
 
 import (
 	"context"
-	"time"
 )
 
-// Observer is told what the runtime does, so that the program can count it, in plain values: the public Observer is handed an event for each of these, which is made of them where the
-// app is lowered. The kinds, the results and the formats that it is told are the names below, which the runtime uses and the public types are checked against.
+// Observer is told what the runtime does, in plain values, so that the program can count it: the public observe.Observer is handed an event for each of these, which is made of them where the
+// app is lowered. Each operation is told when it starts and, by the function that it returns, when it ends, so that a Started is always followed by the Finished or the Failed that it is for.
+// The kinds, the results and the formats that it is told are the names below, which the runtime uses and the public types are checked against.
 type Observer interface {
-	Begin(ctx context.Context) func(page, method string, status int, started time.Time)
-	Load(ctx context.Context, page, kind string, started time.Time, err error)
-	Action(ctx context.Context, page, result string)
-	Export(ctx context.Context, page, format string)
-	Search(ctx context.Context, started time.Time)
-	SearchFailed(ctx context.Context, page string)
-	NavEntriesFailed(ctx context.Context, page string)
+	// Begin is a request to a page, which ends with the status that the handler wrote.
+	Begin(ctx context.Context, page, method string) func(status int)
+	// Load is one of the application's Load functions, which ends with the error it returned, nil for none.
+	Load(ctx context.Context, page, kind string) func(err error)
+	// Action is an action, which ends with what it came to (one of the Result names), or with the error that its Run returned.
+	Action(ctx context.Context, page string) func(result string, err error)
+	// Export is the download of a table in a format, which ends with the error that stopped it, nil for none.
+	Export(ctx context.Context, page, format string) func(err error)
+	// Search is a search across the pages, which ends when it is answered.
+	Search(ctx context.Context) func()
+	// SearchPage is one page's Search, which ends with the error that it returned, nil for none.
+	SearchPage(ctx context.Context, page string) func(err error)
+	// NavEntries is one page's NavEntries, which ends with the error that it returned, nil for none.
+	NavEntries(ctx context.Context, page string) func(err error)
 }
 
 // The kinds of Load that an Observer is told of.
@@ -45,11 +52,10 @@ const (
 	ResultReject  = "reject"
 	ResultInvalid = "invalid"
 	ResultDenied  = "denied"
-	ResultError   = "error"
 )
 
 // Results are all of them.
-var Results = []string{ResultSuccess, ResultWarning, ResultFailure, ResultReject, ResultInvalid, ResultDenied, ResultError}
+var Results = []string{ResultSuccess, ResultWarning, ResultFailure, ResultReject, ResultInvalid, ResultDenied}
 
 // The formats that a table is exported as, as an Observer is told.
 const (

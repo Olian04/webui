@@ -12,49 +12,61 @@ import (
 	"github.com/Olian04/webui/pkg/observe"
 )
 
-func TestLoggerWritesEveryEventWithItsCorrelationIDAtTheLevelItIsWorth(t *testing.T) {
+func TestLoggerWritesEveryEventWithItsIDsAtTheLevelItIsWorth(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
 	o := observe.Logger(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug})))
-	now := time.Now()
-	for _, e := range []observe.Event{
-		observe.RequestStarted{CorrelationID: "id1"},
-		observe.RequestFinished{CorrelationID: "id1", Page: "/p", Method: "GET", Status: 200, Started: now},
-		observe.RequestFinished{CorrelationID: "id1", Page: "/p", Method: "GET", Status: 502, Started: now},
-		observe.LoadFinished{CorrelationID: "id1", Page: "/p", Kind: observe.LoadForm, Started: now},
-		observe.LoadFinished{CorrelationID: "id1", Page: "/p", Kind: observe.LoadTable, Started: now, Err: errors.New("db down")},
-		observe.LoadFinished{CorrelationID: "id1", Page: "/p", Kind: observe.LoadList, Started: now, Err: context.Canceled},
-		observe.ActionFinished{CorrelationID: "id1", Page: "/p", Result: observe.ActionDenied},
-		observe.ExportFinished{CorrelationID: "id1", Page: "/p", Format: observe.ExportCSV},
-		observe.SearchFinished{CorrelationID: "id1", Started: now},
-		observe.SearchFailed{CorrelationID: "id1", Page: "/p"},
-		observe.NavEntriesFailed{CorrelationID: "id1", Page: "/p"},
+	now, c, s := time.Now(), "id1", "sp1"
+	down := errors.New("db down")
+	var levels []string
+	for _, e := range []struct {
+		e     observe.Event
+		level string
+	}{
+		{observe.RequestStarted{CorrelationID: c, SpanID: s}, "DEBUG"},
+		{observe.RequestFinished{CorrelationID: c, SpanID: s, Page: "/p", Method: "GET", Status: 200, Started: now}, "INFO"},
+		{observe.RequestFinished{CorrelationID: c, SpanID: s, Page: "/p", Method: "GET", Status: 502, Started: now}, "ERROR"},
+		{observe.LoadStarted{CorrelationID: c, SpanID: s}, "DEBUG"},
+		{observe.LoadFinished{CorrelationID: c, SpanID: s, Started: now}, "DEBUG"},
+		{observe.LoadFailed{CorrelationID: c, SpanID: s, Started: now, Err: down}, "ERROR"},
+		{observe.LoadFailed{CorrelationID: c, SpanID: s, Started: now, Err: context.Canceled}, "DEBUG"}, // a visitor who left
+		{observe.ActionStarted{CorrelationID: c, SpanID: s}, "DEBUG"},
+		{observe.ActionFinished{CorrelationID: c, SpanID: s, Result: observe.ActionDenied, Started: now}, "INFO"},
+		{observe.ActionFailed{CorrelationID: c, SpanID: s, Started: now, Err: down}, "ERROR"},
+		{observe.ExportStarted{CorrelationID: c, SpanID: s}, "DEBUG"},
+		{observe.ExportFinished{CorrelationID: c, SpanID: s, Started: now}, "INFO"},
+		{observe.ExportFailed{CorrelationID: c, SpanID: s, Started: now, Err: down}, "ERROR"},
+		{observe.SearchStarted{CorrelationID: c, SpanID: s}, "DEBUG"},
+		{observe.SearchFinished{CorrelationID: c, SpanID: s, Started: now}, "INFO"},
+		{observe.SearchPageStarted{CorrelationID: c, SpanID: s}, "DEBUG"},
+		{observe.SearchPageFinished{CorrelationID: c, SpanID: s, Started: now}, "DEBUG"},
+		{observe.SearchPageFailed{CorrelationID: c, SpanID: s, Started: now, Err: down}, "WARN"},
+		{observe.NavEntriesStarted{CorrelationID: c, SpanID: s}, "DEBUG"},
+		{observe.NavEntriesFinished{CorrelationID: c, SpanID: s, Started: now}, "DEBUG"},
+		{observe.NavEntriesFailed{CorrelationID: c, SpanID: s, Started: now, Err: down}, "WARN"},
 	} {
-		o.Observe(e)
+		o.Observe(e.e)
+		levels = append(levels, e.level)
 	}
 	lines := strings.Split(strings.TrimSpace(buf.String()), "\n")
-	if len(lines) != 11 {
-		t.Fatalf("want 11 lines, got %d:\n%s", len(lines), buf.String())
+	if len(lines) != 21 {
+		t.Fatalf("want 21 lines, got %d:\n%s", len(lines), buf.String())
 	}
-	for _, l := range lines {
-		if !strings.Contains(l, "correlation_id=id1") {
-			t.Errorf("no correlation id: %s", l)
-		}
-	}
-	want := []string{"DEBUG", "INFO", "ERROR", "DEBUG", "ERROR", "DEBUG", "INFO", "INFO", "INFO", "WARN", "WARN"}
 	for i, l := range lines {
-		if !strings.Contains(l, "level="+want[i]) {
-			t.Errorf("line %d: want %s: %s", i, want[i], l)
+		for _, want := range []string{"correlation_id=id1", "span_id=sp1", "level=" + levels[i]} {
+			if !strings.Contains(l, want) {
+				t.Errorf("line %d lacks %s: %s", i, want, l)
+			}
 		}
 	}
-	if !strings.Contains(lines[4], "err=\"db down\"") {
-		t.Errorf("no error: %s", lines[4])
+	if !strings.Contains(lines[5], `err="db down"`) {
+		t.Errorf("no error: %s", lines[5])
 	}
 }
 
 func TestLoggerOfNilIsTheDefaultLogger(t *testing.T) {
 	t.Parallel()
 
-	observe.Logger(nil).Observe(observe.NavEntriesFailed{}) // does not panic
+	observe.Logger(nil).Observe(observe.NavEntriesFinished{}) // does not panic
 }

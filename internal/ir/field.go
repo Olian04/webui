@@ -309,6 +309,16 @@ type Pattern struct {
 	Message string
 }
 
+// ReadsChoices is whether any of the fields reads its choices from the application, which is whether [ResolveChoices] has anything to call.
+func ReadsChoices(fields []Field) bool {
+	for _, f := range fields {
+		if f.ChoicesFor != nil || ReadsChoices(f.Group) {
+			return true
+		}
+	}
+	return false
+}
+
 // ResolveChoices returns the fields with the choices of each select that reads them, as they are now. It copies what it
 // changes, and returns fields itself when no field reads its choices, which is nearly always. A source that fails, or
 // that names a value that is empty, holds the separator or is named twice, fails the request: it is the app's.
