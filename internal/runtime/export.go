@@ -72,13 +72,13 @@ func (p *Program) export(w http.ResponseWriter, r *http.Request, page *ir.Page, 
 	defer cancel()
 
 	started := time.Now()
-	n, err := resolve(p, ctx, page, n, func() (*ir.Table, error) { return n.Resolved(ctx) }) // a filter by a select is held to the options it has now, and a cell says what its value says
+	n, err := resolve(p, page, n, func() (*ir.Table, error) { return n.Resolved(ctx) }) // a filter by a select is held to the options it has now, and a cell says what its value says
 	if err != nil {
 		p.fail(w, r, page, req, fmt.Errorf("table options: %w", err))
 		return
 	}
 	rows, truncated, err := p.exportRows(ctx, n, queryOf(n, req.Raw))
-	p.m.Load(ctx, page.PathTemplate, ir.LoadExport, started, err)
+	p.m.Load(page.PathTemplate, ir.LoadExport, started, err)
 	if err != nil {
 		p.fail(w, r, page, req, fmt.Errorf("table export: %w", err))
 		return
@@ -87,7 +87,7 @@ func (p *Program) export(w http.ResponseWriter, r *http.Request, page *ir.Page, 
 		p.log.Warn("webui: a table export was cut", "page", page.PathTemplate, "table", n.ID, "rows", len(rows))
 	}
 
-	p.m.Export(ctx, page.PathTemplate, format)
+	p.m.Export(page.PathTemplate, format)
 	kind := exportFormats[format]
 	h := w.Header()
 	h.Set("Content-Type", kind.contentType)

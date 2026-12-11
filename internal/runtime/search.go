@@ -52,7 +52,7 @@ func (p *Program) search(w http.ResponseWriter, r *http.Request) {
 
 	var groups []render.SearchGroup
 	if query != "" {
-		defer p.m.Search(r.Context(), time.Now())
+		defer p.m.Search(time.Now())
 		groups = searchGroups(ranked(p.searchAll(r.Context(), query)))
 	}
 
@@ -162,7 +162,7 @@ func (p *Program) searchPage(ctx context.Context, page *ir.Page, query string) [
 	found, err := guarded("search", func() ([]ir.Hit, error) { return page.Search(ctx, query, searchPerPage) })
 	if err != nil {
 		if ctx.Err() == nil || errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			p.m.SearchFailed(ctx, page.PathTemplate)
+			p.m.SearchFailed(page.PathTemplate)
 		}
 		if ctx.Err() == nil {
 			p.log.Error("webui: search failed", "page", page.PathTemplate, "err", err)

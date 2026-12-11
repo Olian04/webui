@@ -2,7 +2,6 @@ package webui
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"log/slog"
 	"strings"
@@ -17,7 +16,7 @@ import (
 // events is an Observer that keeps what it is told.
 type events struct{ got []observe.Event }
 
-func (e *events) Observe(_ context.Context, ev observe.Event) { e.got = append(e.got, ev) }
+func (e *events) Observe(ev observe.Event) { e.got = append(e.got, ev) }
 
 // Every name that the runtime tells an Observer is one that a public type has, and says as String: a kind, a result or a format that was
 // added to the runtime and not here would be left unobserved without a word.
@@ -39,18 +38,18 @@ func TestEveryNameTheRuntimeTellsAnObserverIsOneThatTheEventsHave(t *testing.T) 
 	var got events
 	o := observerOf([]observe.Observer{&got}, nil)
 	for _, name := range ir.LoadKinds {
-		o.Load(context.Background(), "/p", name, time.Time{}, nil)
+		o.Load("/p", name, time.Time{}, nil)
 	}
 	for _, name := range ir.Results {
-		o.Action(context.Background(), "/p", name)
+		o.Action("/p", name)
 	}
 	for _, name := range ir.Formats {
-		o.Export(context.Background(), "/p", name)
+		o.Export("/p", name)
 	}
 	assert.Equal(t, len(got.got), len(ir.LoadKinds)+len(ir.Results)+len(ir.Formats)) // none was dropped
 
 	// What a name is not one of is not told, and is not made into a kind it is not.
-	o.Load(context.Background(), "/p", "nothing", time.Time{}, nil)
+	o.Load("/p", "nothing", time.Time{}, nil)
 	assert.Equal(t, len(got.got), len(ir.LoadKinds)+len(ir.Results)+len(ir.Formats))
 }
 
@@ -67,8 +66,8 @@ func TestEveryObserverIsToldAndOneThatPanicsDoesNotStopTheRest(t *testing.T) {
 	var first, last events
 	var log bytes.Buffer
 	o := observerOf([]observe.Observer{&first, panicking{}, &last}, slog.New(slog.NewTextHandler(&log, nil)))
-	o.Action(context.Background(), "/p", ir.ResultDenied)
-	o.NavFailed(context.Background(), "/q")
+	o.Action("/p", ir.ResultDenied)
+	o.NavFailed("/q")
 	for _, got := range []*events{&first, &last} {
 		assert.Equal(t, len(got.got), 2)
 		assert.Equal(t, got.got[0].(observe.ActionAnswered).Result, observe.ActionDenied)
@@ -79,7 +78,7 @@ func TestEveryObserverIsToldAndOneThatPanicsDoesNotStopTheRest(t *testing.T) {
 
 type panicking struct{}
 
-func (panicking) Observe(context.Context, observe.Event) { panic("boom") }
+func (panicking) Observe(observe.Event) { panic("boom") }
 
 // A nil Observer is a declaration's mistake, found when the app is compiled.
 func TestANilObserverIsRefusedAtCompile(t *testing.T) {

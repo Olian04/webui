@@ -262,7 +262,7 @@ func (p *Program) pageNavLinks(ctx context.Context, page *ir.Page, here render.H
 	entries, err := guarded("NavEntries", func() ([]ir.NavEntry, error) { return page.NavEntries(p.reqCtx(ctx, zero, raw)) })
 	if err != nil {
 		if ctx.Err() == nil || errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			p.m.NavFailed(ctx, page.PathTemplate)
+			p.m.NavFailed(page.PathTemplate)
 			p.log.Error("webui: a page's navigation entries failed, so it has none", "page", page.PathTemplate, "err", err)
 		}
 		return nil

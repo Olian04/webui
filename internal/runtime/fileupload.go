@@ -25,7 +25,7 @@ import (
 func (p *Program) fileUpload(ctx context.Context, req *Request, page *ir.Page, n *ir.FileUpload) templ.Component {
 	view := render.LoadedFileUpload{Node: n, Page: page}
 	view.Path, view.Query = req.encode(page)
-	resolved, err := resolve(p, ctx, page, n.Options, func() (*ir.Form, error) { return n.Options.Resolved(ctx) })
+	resolved, err := resolve(p, page, n.Options, func() (*ir.Form, error) { return n.Options.Resolved(ctx) })
 	if err != nil {
 		if ctx.Err() == nil {
 			p.log.Error("webui: the options of a file upload could not be read", "page", page.PathTemplate, "view", render.ViewID(n.At), "err", err)
@@ -108,19 +108,19 @@ func (p *Program) uploadAct(w http.ResponseWriter, r *http.Request, page *ir.Pag
 	// What the visitor chose beside the file came before it, and is checked by the rules of its fields before any of the file is read: a choice that is
 	// refused refuses the upload, as the messages of a table action's refusal, and the file is not read.
 	ctx := r.Context()
-	base, err := timed(p, ctx, page, ir.LoadUpload, func() (any, error) { return n.Options.Load(ctx) })
+	base, err := timed(p, page, ir.LoadUpload, func() (any, error) { return n.Options.Load(ctx) })
 	if err != nil {
 		p.fail(w, r, page, req, fmt.Errorf("file upload options load: %w", err))
 		return
 	}
-	resolved, err := resolve(p, ctx, page, n.Options, func() (*ir.Form, error) { return n.Options.Resolved(ctx) })
+	resolved, err := resolve(p, page, n.Options, func() (*ir.Form, error) { return n.Options.Resolved(ctx) })
 	if err != nil {
 		p.fail(w, r, page, req, fmt.Errorf("file upload options: %w", err))
 		return
 	}
 	options, errs := n.Options.Bind(resolved.Fields, base, formValues(posted, resolved.Fields), nil)
 	if len(errs) > 0 {
-		p.m.Action(ctx, page.PathTemplate, ir.ResultInvalid)
+		p.m.Action(page.PathTemplate, ir.ResultInvalid)
 		messages := make([]string, len(errs))
 		for i, e := range errs {
 			messages[i] = e.Label + ": " + e.Message

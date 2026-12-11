@@ -1,7 +1,6 @@
 package webui
 
 import (
-	"context"
 	"fmt"
 	"log/slog"
 	"time"
@@ -38,7 +37,7 @@ func observerOf(os []observe.Observer, log *slog.Logger) ir.Observer {
 }
 
 // tell hands an event to each Observer, in order. One that panics is logged and the rest are told all the same: what counts is not a reason for a request to fail.
-func (v observing) tell(ctx context.Context, e observe.Event) {
+func (v observing) tell(e observe.Event) {
 	for _, o := range v.os {
 		func() {
 			defer func() {
@@ -46,45 +45,45 @@ func (v observing) tell(ctx context.Context, e observe.Event) {
 					v.log.Error("webui: an Observer panicked", "event", fmt.Sprintf("%T", e), "panic", r)
 				}
 			}()
-			o.Observe(ctx, e)
+			o.Observe(e)
 		}()
 	}
 }
 
-func (v observing) Begin(ctx context.Context) func(page, method string, status int, started time.Time) {
-	v.tell(ctx, observe.RequestStarted{})
+func (v observing) Begin() func(page, method string, status int, started time.Time) {
+	v.tell(observe.RequestStarted{})
 	return func(page, method string, status int, started time.Time) {
-		v.tell(ctx, observe.RequestFinished{Page: page, Method: method, Status: status, Started: started})
+		v.tell(observe.RequestFinished{Page: page, Method: method, Status: status, Started: started})
 	}
 }
 
-func (v observing) Load(ctx context.Context, page, kind string, started time.Time, err error) {
+func (v observing) Load(page, kind string, started time.Time, err error) {
 	if k, ok := loadKinds[kind]; ok {
-		v.tell(ctx, observe.PanelLoaded{Page: page, Kind: k, Started: started, Err: err})
+		v.tell(observe.PanelLoaded{Page: page, Kind: k, Started: started, Err: err})
 	}
 }
 
-func (v observing) Action(ctx context.Context, page, result string) {
+func (v observing) Action(page, result string) {
 	if r, ok := actionResults[result]; ok {
-		v.tell(ctx, observe.ActionAnswered{Page: page, Result: r})
+		v.tell(observe.ActionAnswered{Page: page, Result: r})
 	}
 }
 
-func (v observing) Export(ctx context.Context, page, format string) {
+func (v observing) Export(page, format string) {
 	switch format {
 	case "csv":
-		v.tell(ctx, observe.Exported{Page: page, Format: observe.ExportCSV})
+		v.tell(observe.Exported{Page: page, Format: observe.ExportCSV})
 	case "json":
-		v.tell(ctx, observe.Exported{Page: page, Format: observe.ExportJSON})
+		v.tell(observe.Exported{Page: page, Format: observe.ExportJSON})
 	}
 }
 
-func (v observing) Search(ctx context.Context, started time.Time) {
-	v.tell(ctx, observe.Searched{Started: started})
+func (v observing) Search(started time.Time) {
+	v.tell(observe.Searched{Started: started})
 }
-func (v observing) SearchFailed(ctx context.Context, page string) {
-	v.tell(ctx, observe.SearchFailed{Page: page})
+func (v observing) SearchFailed(page string) {
+	v.tell(observe.SearchFailed{Page: page})
 }
-func (v observing) NavFailed(ctx context.Context, page string) {
-	v.tell(ctx, observe.NavFailed{Page: page})
+func (v observing) NavFailed(page string) {
+	v.tell(observe.NavFailed{Page: page})
 }

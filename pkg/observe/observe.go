@@ -4,11 +4,10 @@
 //
 //	reg := prometheus.NewRegistry()
 //	counter, err := prom.New(reg)
-//	handler := webui.App{Observers: []observe.Observer{counter, auditLog}, Pages: pages}.MustCompile("/admin")
+//	handler := webui.App{Observers: []observe.Observer{counter, activityLog}, Pages: pages}.MustCompile("/admin")
 package observe
 
 import (
-	"context"
 	"fmt"
 	"time"
 )
@@ -20,7 +19,7 @@ import (
 //
 // What it is told is an [Event], one of a few small types that are listed below, and it tells them apart with a type switch:
 //
-//	func (o *counter) Observe(_ context.Context, e observe.Event) {
+//	func (o *counter) Observe(e observe.Event) {
 //		switch e := e.(type) {
 //		case observe.RequestFinished:
 //			o.requests.Add(e.Page, e.Status)
@@ -33,13 +32,12 @@ import (
 // one, changes nothing for an Observer that was written before it, which does not see the new event, and still builds. The release notes list what is new. That is also what lets
 // one program have several, each for what it cares about: a counter for the requests, a log for the actions.
 //
-// The context is the request's, which the program's own middleware has put what it knows of the request in: who the visitor is, say, for an Observer that keeps an audit log of
-// the actions. The events say what was done and where, and nothing of who did it, since the library does not know. The context is the request's, so it is cancelled when the visitor
-// leaves, and an Observer that keeps what it is told after Observe returns does not keep the context.
+// What an Observer is told is what each event says and nothing more: the library hands it no request, no context and nothing of the visitor, since an Observer is often written by
+// someone other than the program that runs it, and what is not in an event is not exposed to it.
 //
 // Every page is named by its path template, "/device/{id}", and never by the address that was asked for, so that what an Observer keys by does not grow with the data.
 type Observer interface {
-	Observe(ctx context.Context, e Event)
+	Observe(e Event)
 }
 
 // Event is something that the app did and tells its [Observer]: a [RequestStarted], a [RequestFinished], a [PanelLoaded], an [ActionAnswered], an [Exported], a [Searched], a [SearchFailed] or a

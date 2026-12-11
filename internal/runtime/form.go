@@ -22,7 +22,7 @@ type submission struct {
 func (p *Program) form(ctx context.Context, req *Request, page *ir.Page, n *ir.Form, sub *submission) templ.Component {
 	view := render.LoadedForm{Node: n, Page: page, Languages: req.Languages}
 	// A select that reads its options has them as they are for this request. A source that fails fails the panel.
-	resolved, err := resolve(p, ctx, page, n, func() (*ir.Form, error) { return n.Resolved(ctx) })
+	resolved, err := resolve(p, page, n, func() (*ir.Form, error) { return n.Resolved(ctx) })
 	if err != nil {
 		if ctx.Err() == nil {
 			p.log.Error("webui: the options of a form could not be read", "page", page.PathTemplate, "view", render.ViewID(n.At), "err", err)

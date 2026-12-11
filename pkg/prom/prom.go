@@ -155,7 +155,7 @@ func version() string {
 // Observe counts what the app did: a request as in flight while it is answered and, when it has been, by the page, the method and the status; an application's Load, by the page
 // and the kind of panel, with how long it took and whether it failed; an action by what came of it; a table export; a search; and the pages whose Search or NavEntries failed. An event
 // of a kind that a later version of the library adds, and that this one does not know, is not counted.
-func (r *Observer) Observe(_ context.Context, e observe.Event) {
+func (r *Observer) Observe(e observe.Event) {
 	switch e := e.(type) {
 	case observe.RequestStarted:
 		r.inFlight.Inc()
