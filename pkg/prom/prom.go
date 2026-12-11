@@ -25,6 +25,8 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
+
+	"github.com/Olian04/webui/pkg/webui"
 )
 
 // Namespace prefixes every metric.
@@ -150,47 +152,32 @@ func version() string {
 	return "unknown"
 }
 
-// Begin counts a request as in flight, and returns what ends it: call it with the page that
-// answered, the method and the status.
-func (r *Observer) Begin() func(page, method string, status int, started time.Time) {
-	r.inFlight.Inc()
-	return func(page, method string, status int, started time.Time) {
+// Observe counts what the app did: a request as in flight while it is answered and, when it has been, by the page, the method and the status; an application's Load, by the page
+// and the kind of panel, with how long it took and whether it failed; an action by what came of it; a table export; a search; and the pages whose Search or NavEntries failed. An event
+// of a kind that a later version of the library adds, and that this one does not know, is not counted.
+func (r *Observer) Observe(e webui.Event) {
+	switch e := e.(type) {
+	case webui.RequestStarted:
+		r.inFlight.Inc()
+	case webui.RequestFinished:
 		r.inFlight.Dec()
-		r.requests.WithLabelValues(page, method, strconv.Itoa(status)).Inc()
-		r.duration.WithLabelValues(page, method).Observe(time.Since(started).Seconds())
+		r.requests.WithLabelValues(e.Page, e.Method, strconv.Itoa(e.Status)).Inc()
+		r.duration.WithLabelValues(e.Page, e.Method).Observe(time.Since(e.Started).Seconds())
+	case webui.PanelLoaded:
+		kind := e.Kind.String()
+		r.loads.WithLabelValues(e.Page, kind).Observe(time.Since(e.Started).Seconds())
+		if e.Err != nil && !errors.Is(e.Err, context.Canceled) { // a visitor who left did not break the Load
+			r.loadErrors.WithLabelValues(e.Page, kind).Inc()
+		}
+	case webui.ActionAnswered:
+		r.actions.WithLabelValues(e.Page, e.Result.String()).Inc()
+	case webui.Exported:
+		r.exports.WithLabelValues(e.Page, e.Format.String()).Inc()
+	case webui.Searched:
+		r.search.Observe(time.Since(e.Started).Seconds())
+	case webui.SearchFailed:
+		r.searchFails.WithLabelValues(e.Page).Inc()
+	case webui.NavFailed:
+		r.navFails.WithLabelValues(e.Page).Inc()
 	}
-}
-
-// Load records one run of an application's Load: a panel of a kind (form, editor, table,
-// diff, markdown, or when, the condition of a When) on a page, how long it took, and whether it failed.
-func (r *Observer) Load(page, kind string, started time.Time, err error) {
-	r.loads.WithLabelValues(page, kind).Observe(time.Since(started).Seconds())
-	if err != nil && !errors.Is(err, context.Canceled) { // a visitor who left did not break the Load
-		r.loadErrors.WithLabelValues(page, kind).Inc()
-	}
-}
-
-// Action records an action's result on a page.
-func (r *Observer) Action(page, result string) {
-	r.actions.WithLabelValues(page, result).Inc()
-}
-
-// Export records a table export.
-func (r *Observer) Export(page, format string) {
-	r.exports.WithLabelValues(page, format).Inc()
-}
-
-// Search records the time a search took.
-func (r *Observer) Search(started time.Time) {
-	r.search.Observe(time.Since(started).Seconds())
-}
-
-// SearchFailed records a page whose Search failed.
-func (r *Observer) SearchFailed(page string) {
-	r.searchFails.WithLabelValues(page).Inc()
-}
-
-// NavFailed records a page whose NavEntries failed.
-func (r *Observer) NavFailed(page string) {
-	r.navFails.WithLabelValues(page).Inc()
 }

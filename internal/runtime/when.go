@@ -11,7 +11,7 @@ import (
 // whenShown is whether a When shows its child, decided by what its Load reads. ok is false when the Load failed: it is logged, and the
 // condition is not decided, which is not a condition that holds.
 func (p *Program) whenShown(ctx context.Context, page *ir.Page, n *ir.When) (shown, ok bool) {
-	model, ok, _ := loaded(p, ctx, page, "when", "a when", n.At, func() (any, error) { return n.Load(ctx) })
+	model, ok, _ := loaded(p, ctx, page, ir.LoadWhen, "a when", n.At, func() (any, error) { return n.Load(ctx) })
 	if !ok {
 		return false, false
 	}

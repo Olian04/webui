@@ -94,7 +94,7 @@ func (p *Program) returnHref(ctx context.Context, req *Request, page *ir.Page, p
 // whoever reads them.
 func formKind(n *ir.Form) string {
 	if n.Editor != nil {
-		return "editor"
+		return ir.LoadEditor
 	}
-	return "form"
+	return ir.LoadForm
 }

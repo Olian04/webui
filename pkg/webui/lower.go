@@ -44,7 +44,7 @@ func (a App) lower() (*ir.App, error) {
 		Theme:            lowerTheme(a.Theme),
 		Logger:           a.Logger,
 		Secret:           a.Secret,
-		Observer:         a.Observer,
+		Observer:         observerOf(a.Observer),
 		ByPath:           map[string]*ir.Page{},
 	}
 	for _, p := range a.Pages {

@@ -31,7 +31,7 @@ func (p *Program) toolbar(ctx context.Context, req *Request, page *ir.Page, n *i
 	view.Forms = make([]render.ToolbarForm, len(resolved.Items))
 	for i, it := range resolved.Items {
 		if it.Form != nil {
-			model, ok, refusal := loaded(p, ctx, page, "toolbar", "toolbar form", n.At, func() (any, error) { return it.Form.Load(ctx) })
+			model, ok, refusal := loaded(p, ctx, page, ir.LoadToolbar, "toolbar form", n.At, func() (any, error) { return it.Form.Load(ctx) })
 			view.Forms[i] = render.ToolbarForm{Model: model, Failed: !ok, Refusal: refusal}
 		}
 	}

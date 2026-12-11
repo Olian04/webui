@@ -224,7 +224,7 @@ func (p *Program) submit(w http.ResponseWriter, r *http.Request, page *ir.Page, 
 	}
 	model, errs := n.Bind(resolved.Fields, base, values, rec.filesFor(r, resolved.Fields))
 	if len(errs) > 0 {
-		p.m.Action(page.PathTemplate, "invalid") // the rules refused it before anything ran
+		p.m.Action(page.PathTemplate, ir.ResultInvalid) // the rules refused it before anything ran
 		p.returnToForm(w, r, page, req, n, model, values, errs, fieldsToast(len(errs)))
 		return
 	}
@@ -288,7 +288,7 @@ func (p *Program) perform(w http.ResponseWriter, r *http.Request, page *ir.Page,
 	ctx := r.Context()
 	if act.Guard != nil {
 		if err := act.Guard(ctx, subject); err != nil {
-			p.m.Action(page.PathTemplate, "denied")
+			p.m.Action(page.PathTemplate, ir.ResultDenied)
 			message := cmp.Or(err.Error(), "Not allowed.")
 			if wantsFragment(r) {
 				p.writeResult(w, r, http.StatusForbidden, render.ToastError, message, "") // the visitor may not, which is not that what they sent was refused
@@ -300,7 +300,7 @@ func (p *Program) perform(w http.ResponseWriter, r *http.Request, page *ir.Page,
 	}
 	outcome, err := act.Run(ctx, subject)
 	if err != nil {
-		p.m.Action(page.PathTemplate, "error")
+		p.m.Action(page.PathTemplate, ir.ResultError)
 		p.fail(w, r, page, req, fmt.Errorf("%s: %w", what, err))
 		return ir.Outcome{}, false
 	}
@@ -474,7 +474,7 @@ func (p *Program) tableAct(w http.ResponseWriter, r *http.Request, page *ir.Page
 		p.fail(w, r, page, req, fmt.Errorf("table options: %w", err))
 		return
 	}
-	window, err := timed(p, page, "table", func() (ir.Window, error) { return n.Load(ctx, queryOf(resolved, req.Raw)) })
+	window, err := timed(p, page, ir.LoadTable, func() (ir.Window, error) { return n.Load(ctx, queryOf(resolved, req.Raw)) })
 	rows := window.Rows
 	if err != nil {
 		p.fail(w, r, page, req, fmt.Errorf("table load: %w", err))
@@ -542,7 +542,7 @@ func (p *Program) itemsAct(w http.ResponseWriter, r *http.Request, page *ir.Page
 		p.refuse(w, r, notUnderstood)
 		return
 	}
-	rows, err := timed(p, page, "list", func() ([]any, error) { return firstItems(ctx, n, maxItems+1) })
+	rows, err := timed(p, page, ir.LoadList, func() ([]any, error) { return firstItems(ctx, n, maxItems+1) })
 	if err != nil {
 		p.fail(w, r, page, req, fmt.Errorf("list load: %w", err))
 		return
@@ -579,7 +579,7 @@ func (p *Program) calendarAct(w http.ResponseWriter, r *http.Request, page *ir.P
 		p.refuse(w, r, "That day is not in the calendar.")
 		return
 	}
-	rows, err := timed(p, page, "calendar", func() ([]any, error) { return n.Load(ctx, from, to) })
+	rows, err := timed(p, page, ir.LoadCalendar, func() ([]any, error) { return n.Load(ctx, from, to) })
 	if err != nil {
 		p.fail(w, r, page, req, fmt.Errorf("calendar load: %w", err))
 		return
@@ -645,12 +645,12 @@ func hasEditor(panels map[string]ir.Node) bool {
 func resultOf(o ir.Outcome) string {
 	switch o.Kind {
 	case ir.OutcomeFailure:
-		return "failure"
+		return ir.ResultFailure
 	case ir.OutcomeReject:
-		return "reject"
+		return ir.ResultReject
 	case ir.OutcomeWarning:
-		return "warning"
+		return ir.ResultWarning
 	case ir.OutcomeSuccess:
 	}
-	return "success"
+	return ir.ResultSuccess
 }

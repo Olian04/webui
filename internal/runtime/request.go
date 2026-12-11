@@ -116,7 +116,7 @@ func resolve[T any](p *Program, page *ir.Page, node *T, read func() (*T, error))
 	started := time.Now()
 	out, err := read()
 	if err != nil || out != node {
-		p.m.Load(page.PathTemplate, "options", started, err)
+		p.m.Load(page.PathTemplate, ir.LoadOptions, started, err)
 	}
 	return out, err
 }

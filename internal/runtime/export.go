@@ -40,8 +40,8 @@ var exportFormats = map[string]struct {
 	ext, contentType string
 	encode           func(columns []ir.Field, rows []any) []byte
 }{
-	"csv":  {".csv", "text/csv; charset=utf-8", exportCSV},
-	"json": {".json", "application/json", exportJSON},
+	ir.FormatCSV:  {".csv", "text/csv; charset=utf-8", exportCSV},
+	ir.FormatJSON: {".json", "application/json", exportJSON},
 }
 
 // exportOf is the table a request asks to download, and as what, if it does. A table that
@@ -78,7 +78,7 @@ func (p *Program) export(w http.ResponseWriter, r *http.Request, page *ir.Page, 
 		return
 	}
 	rows, truncated, err := p.exportRows(ctx, n, queryOf(n, req.Raw))
-	p.m.Load(page.PathTemplate, "export", started, err)
+	p.m.Load(page.PathTemplate, ir.LoadExport, started, err)
 	if err != nil {
 		p.fail(w, r, page, req, fmt.Errorf("table export: %w", err))
 		return

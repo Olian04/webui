@@ -7,7 +7,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/Olian04/webui/pkg/webui"
 	"github.com/Olian04/webui/test/util/assert"
@@ -25,19 +24,26 @@ func (r *recorder) note(s string) {
 	r.calls = append(r.calls, s)
 }
 
-func (r *recorder) Begin() func(page, method string, status int, started time.Time) {
-	return func(page, method string, status int, _ time.Time) {
-		r.note("request " + method + " " + page + " " + http.StatusText(status))
+func (r *recorder) Observe(e webui.Event) {
+	switch e := e.(type) {
+	case webui.RequestStarted:
+		r.note("request started")
+	case webui.RequestFinished:
+		r.note("request " + e.Method + " " + e.Page + " " + http.StatusText(e.Status))
+	case webui.PanelLoaded:
+		r.note("load " + e.Kind.String() + " " + e.Page + " failed=" + http.StatusText(map[bool]int{true: 500, false: 200}[e.Err != nil]))
+	case webui.ActionAnswered:
+		r.note("action " + e.Page + " " + e.Result.String())
+	case webui.Exported:
+		r.note("export " + e.Page + " " + e.Format.String())
+	case webui.Searched:
+		r.note("search")
+	case webui.SearchFailed:
+		r.note("search failed " + e.Page)
+	case webui.NavFailed:
+		r.note("nav failed " + e.Page)
 	}
 }
-func (r *recorder) Load(page, kind string, _ time.Time, err error) {
-	r.note("load " + kind + " " + page + " failed=" + http.StatusText(map[bool]int{true: 500, false: 200}[err != nil]))
-}
-func (r *recorder) Action(page, result string) { r.note("action " + page + " " + result) }
-func (r *recorder) Export(page, format string) { r.note("export " + page + " " + format) }
-func (r *recorder) Search(time.Time)           { r.note("search") }
-func (r *recorder) SearchFailed(page string)   { r.note("search failed " + page) }
-func (r *recorder) NavFailed(page string)      { r.note("nav failed " + page) }
 func (r *recorder) told() string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -59,6 +65,7 @@ func TestAnAppTellsAnObserverOfTheProgramsOwnWhatItDoes(t *testing.T) {
 	assert.Equal(t, post(h, "/admin/p", formValues("_view", "p", "f0", "y")).Code, http.StatusSeeOther)
 
 	told := rec.told()
+	assert.Contains(t, told, "request started")
 	assert.Contains(t, told, "load form /p failed=OK")
 	assert.Contains(t, told, "request GET /p OK")
 	assert.Contains(t, told, "action /p success")

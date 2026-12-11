@@ -33,7 +33,7 @@ func (p *Program) fileUpload(ctx context.Context, req *Request, page *ir.Page, n
 		view.Failed = true
 		return p.render.FileUpload(view)
 	}
-	model, ok, refusal := loaded(p, ctx, page, "upload", "file upload", n.At, func() (any, error) { return n.Options.Load(ctx) })
+	model, ok, refusal := loaded(p, ctx, page, ir.LoadUpload, "file upload", n.At, func() (any, error) { return n.Options.Load(ctx) })
 	if !ok {
 		view.Failed, view.Refusal = true, refusal
 		return p.render.FileUpload(view)
@@ -108,7 +108,7 @@ func (p *Program) uploadAct(w http.ResponseWriter, r *http.Request, page *ir.Pag
 	// What the visitor chose beside the file came before it, and is checked by the rules of its fields before any of the file is read: a choice that is
 	// refused refuses the upload, as the messages of a table action's refusal, and the file is not read.
 	ctx := r.Context()
-	base, err := timed(p, page, "upload", func() (any, error) { return n.Options.Load(ctx) })
+	base, err := timed(p, page, ir.LoadUpload, func() (any, error) { return n.Options.Load(ctx) })
 	if err != nil {
 		p.fail(w, r, page, req, fmt.Errorf("file upload options load: %w", err))
 		return
@@ -120,7 +120,7 @@ func (p *Program) uploadAct(w http.ResponseWriter, r *http.Request, page *ir.Pag
 	}
 	options, errs := n.Options.Bind(resolved.Fields, base, formValues(posted, resolved.Fields), nil)
 	if len(errs) > 0 {
-		p.m.Action(page.PathTemplate, "invalid")
+		p.m.Action(page.PathTemplate, ir.ResultInvalid)
 		messages := make([]string, len(errs))
 		for i, e := range errs {
 			messages[i] = e.Label + ": " + e.Message

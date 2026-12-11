@@ -28,7 +28,7 @@ func (p *Program) calendar(ctx context.Context, req *Request, page *ir.Page, n *
 	view.Path, view.Query = req.encode(page)
 
 	from, to := calendar.Span(month, n.SundayFirst)
-	rows, ok, refusal := loaded(p, ctx, page, "calendar", "calendar", n.At, func() ([]any, error) { return n.Load(ctx, from, to) })
+	rows, ok, refusal := loaded(p, ctx, page, ir.LoadCalendar, "calendar", n.At, func() ([]any, error) { return n.Load(ctx, from, to) })
 	if !ok {
 		view.Failed, view.Refusal = true, refusal
 		return p.render.Calendar(view)
