@@ -35,7 +35,7 @@ func (p *Program) panel(w http.ResponseWriter, r *http.Request, page *ir.Page, r
 	w.Header().Set("Cache-Control", "no-store")
 	built, took := timing(w, r)
 	if err := writeHTML(r.Context(), w, http.StatusOK, templ.Join(body, render.StatusUpdate(built, took))); err != nil {
-		p.log.Error("webui: render failed", "path", r.URL.Path, "view", r.Header.Get(ViewHeader), "err", err)
+		p.log.ErrorContext(r.Context(), "webui: render failed", "path", r.URL.Path, "view", r.Header.Get(ViewHeader), "err", err)
 	}
 }
 

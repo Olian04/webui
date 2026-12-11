@@ -61,7 +61,7 @@ type App struct {
 	//	handler := webui.App{Logger: slog.Default(), Pages: pages}.MustCompile("/admin")
 	//
 	// Every message begins with "webui:", and names the page by its path template where it is about
-	// one. An error's cause is in the log and never on the page, since it may name what the visitor
+	// one, and a line that is about a request has its "correlation_id", the one that [observe.CorrelationID] reads in the application's own code. An error's cause is in the log and never on the page, since it may name what the visitor
 	// should not see. What the app did, as opposed to what went wrong in it, is told to [App.Observers], and [observe.Logger] writes that to a logger.
 	Logger *slog.Logger
 

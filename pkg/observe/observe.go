@@ -43,8 +43,11 @@ type Observer interface {
 	Observe(e Event)
 }
 
-// CorrelationID is the identifier of the request that ctx belongs to, the one that the request's events carry in their CorrelationID field. It is "" for a context that is not a request's, and for an app with
-// no [Observer], which makes none. The application's own code reads it to put the same identifier in its own logs.
+// CorrelationID is the identifier of the request that ctx belongs to: a UUID that the library makes when it receives the request, which every context that the application's own code is handed
+// carries (a Load, a Run, a Guard, a Format), that the request's events carry in their CorrelationID, and that the lines of the log that are about it carry as "correlation_id". Use it as the
+// trace identifier of the calls that the request makes to other services, so that what they log can be joined to what this app logged. It is "" for a context that is not a request's.
+//
+// It is the library's own: the app does not take one from a header of the request, since a visitor who chose it could make two requests one.
 func CorrelationID(ctx context.Context) string { return correlation.From(ctx) }
 
 // Event is something that the app did and tells its [Observer]: a [RequestStarted], a [RequestFinished], a [PanelLoaded], an [ActionAnswered], an [Exported], a [SearchSucceeded], a [SearchFailed] or a

@@ -79,9 +79,9 @@ func (pt *part) Render(ctx context.Context, w io.Writer) error {
 // failed draws a part that could not be built, in the page that is being sent, and logs the cause.
 func (pt *part) failed(ctx context.Context, w io.Writer) error {
 	if pt.caught != nil {
-		pt.log.Error("webui: a part panicked after the page began to be sent", "page", pt.page, "panic", pt.caught.value, "stack", string(pt.caught.stack))
+		pt.log.ErrorContext(ctx, "webui: a part panicked after the page began to be sent", "page", pt.page, "panic", pt.caught.value, "stack", string(pt.caught.stack))
 	} else {
-		pt.log.Error("webui: a part could not be built after the page began to be sent", "page", pt.page, "err", pt.err)
+		pt.log.ErrorContext(ctx, "webui: a part could not be built after the page began to be sent", "page", pt.page, "err", pt.err)
 	}
 	return render.PanelFailed(pt.title).Render(ctx, w) //nolint:wrapcheck // a component's own error
 }

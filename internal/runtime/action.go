@@ -360,7 +360,7 @@ func (p *Program) returnToForm(w http.ResponseWriter, r *http.Request, page *ir.
 			return
 		}
 		if err := writeHTML(ctx, w, http.StatusUnprocessableEntity, body); err != nil {
-			p.log.Error("webui: render failed", "path", r.URL.Path, "view", r.Header.Get(ViewHeader), "err", err)
+			p.log.ErrorContext(ctx, "webui: render failed", "path", r.URL.Path, "view", r.Header.Get(ViewHeader), "err", err)
 		}
 		return
 	}

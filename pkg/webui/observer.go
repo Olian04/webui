@@ -35,16 +35,19 @@ func observerOf(os []observe.Observer, log *slog.Logger) ir.Observer {
 	if len(os) == 0 {
 		return nil
 	}
+	if log != nil {
+		log = slog.New(correlation.Handler(log.Handler()))
+	}
 	return observing{os, log}
 }
 
 // tell hands an event to each Observer, in order. One that panics is logged and the rest are told all the same: what counts is not a reason for a request to fail.
-func (v observing) tell(e observe.Event) {
+func (v observing) tell(ctx context.Context, e observe.Event) {
 	for _, o := range v.os {
 		func() {
 			defer func() {
 				if r := recover(); r != nil && v.log != nil {
-					v.log.Error("webui: an Observer panicked", "event", fmt.Sprintf("%T", e), "panic", r)
+					v.log.ErrorContext(ctx, "webui: an Observer panicked", "event", fmt.Sprintf("%T", e), "panic", r)
 				}
 			}()
 			o.Observe(e)
@@ -54,21 +57,21 @@ func (v observing) tell(e observe.Event) {
 
 func (v observing) Begin(ctx context.Context) func(page, method string, status int, started time.Time) {
 	id := correlation.From(ctx)
-	v.tell(observe.RequestStarted{CorrelationID: id})
+	v.tell(ctx, observe.RequestStarted{CorrelationID: id})
 	return func(page, method string, status int, started time.Time) {
-		v.tell(observe.RequestFinished{CorrelationID: id, Page: page, Method: method, Status: status, Started: started})
+		v.tell(ctx, observe.RequestFinished{CorrelationID: id, Page: page, Method: method, Status: status, Started: started})
 	}
 }
 
 func (v observing) Load(ctx context.Context, page, kind string, started time.Time, err error) {
 	if k, ok := loadKinds[kind]; ok {
-		v.tell(observe.PanelLoaded{CorrelationID: correlation.From(ctx), Page: page, Kind: k, Started: started, Err: err})
+		v.tell(ctx, observe.PanelLoaded{CorrelationID: correlation.From(ctx), Page: page, Kind: k, Started: started, Err: err})
 	}
 }
 
 func (v observing) Action(ctx context.Context, page, result string) {
 	if r, ok := actionResults[result]; ok {
-		v.tell(observe.ActionAnswered{CorrelationID: correlation.From(ctx), Page: page, Result: r})
+		v.tell(ctx, observe.ActionAnswered{CorrelationID: correlation.From(ctx), Page: page, Result: r})
 	}
 }
 
@@ -76,18 +79,18 @@ func (v observing) Export(ctx context.Context, page, format string) {
 	id := correlation.From(ctx)
 	switch format {
 	case ir.FormatCSV:
-		v.tell(observe.Exported{CorrelationID: id, Page: page, Format: observe.ExportCSV})
+		v.tell(ctx, observe.Exported{CorrelationID: id, Page: page, Format: observe.ExportCSV})
 	case ir.FormatJSON:
-		v.tell(observe.Exported{CorrelationID: id, Page: page, Format: observe.ExportJSON})
+		v.tell(ctx, observe.Exported{CorrelationID: id, Page: page, Format: observe.ExportJSON})
 	}
 }
 
 func (v observing) Search(ctx context.Context, started time.Time) {
-	v.tell(observe.SearchSucceeded{CorrelationID: correlation.From(ctx), Started: started})
+	v.tell(ctx, observe.SearchSucceeded{CorrelationID: correlation.From(ctx), Started: started})
 }
 func (v observing) SearchFailed(ctx context.Context, page string) {
-	v.tell(observe.SearchFailed{CorrelationID: correlation.From(ctx), Page: page})
+	v.tell(ctx, observe.SearchFailed{CorrelationID: correlation.From(ctx), Page: page})
 }
 func (v observing) NavFailed(ctx context.Context, page string) {
-	v.tell(observe.NavFailed{CorrelationID: correlation.From(ctx), Page: page})
+	v.tell(ctx, observe.NavFailed{CorrelationID: correlation.From(ctx), Page: page})
 }

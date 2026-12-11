@@ -65,7 +65,7 @@ func (p *Program) dayHrefs(ctx context.Context, req *Request, page *ir.Page, n *
 		}
 		href, err := p.open(click.Link.Dest, click.Link.Args(ctx, day), req.Address)
 		if err != nil {
-			p.log.Error("webui: a calendar's day link failed", "page", page.PathTemplate, "dest", click.Link.Dest, "day", key, "err", err)
+			p.log.ErrorContext(ctx, "webui: a calendar's day link failed", "page", page.PathTemplate, "dest", click.Link.Dest, "day", key, "err", err)
 			continue
 		}
 		if p.mayFollow(ctx, page, click.Link, href) {
@@ -93,7 +93,7 @@ func (p *Program) dayRefused(ctx context.Context, page *ir.Page, n *ir.Calendar,
 	refused := map[string]bool{}
 	for key, count := range items {
 		if day, ok := dayOf(key, count); ok {
-			refused[key] = !p.accessOf(page, "the click on a day", func() error { return n.Click.Action.Guard(ctx, day) }).Open()
+			refused[key] = !p.accessOf(ctx, page, "the click on a day", func() error { return n.Click.Action.Guard(ctx, day) }).Open()
 		}
 	}
 	return refused

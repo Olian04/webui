@@ -28,7 +28,7 @@ func (p *Program) fileUpload(ctx context.Context, req *Request, page *ir.Page, n
 	resolved, err := resolve(p, ctx, page, n.Options, func() (*ir.Form, error) { return n.Options.Resolved(ctx) })
 	if err != nil {
 		if ctx.Err() == nil {
-			p.log.Error("webui: the options of a file upload could not be read", "page", page.PathTemplate, "view", render.ViewID(n.At), "err", err)
+			p.log.ErrorContext(ctx, "webui: the options of a file upload could not be read", "page", page.PathTemplate, "view", render.ViewID(n.At), "err", err)
 		}
 		view.Failed = true
 		return p.render.FileUpload(view)
@@ -40,7 +40,7 @@ func (p *Program) fileUpload(ctx context.Context, req *Request, page *ir.Page, n
 	}
 	view.Form = render.LoadedForm{Node: resolved, Page: page, Path: view.Path, Query: view.Query, Model: model}
 	if n.Receive.Guard != nil {
-		view.Access = p.accessOf(page, "the Receive of a file upload", func() error {
+		view.Access = p.accessOf(ctx, page, "the Receive of a file upload", func() error {
 			return n.Receive.Guard(ctx, n.Subject(ir.Incoming{Kind: ir.FileAny}, model, nil))
 		})
 		view.Form.SubmitRefused = view.Access.Reason != "" // a panel that is disabled shows its options and takes none

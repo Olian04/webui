@@ -92,6 +92,7 @@ func NewProgram(app *ir.App, prefix string) (*Program, error) {
 	if log == nil {
 		log = ir.Discard() // an app that was not given a logger says nothing
 	}
+	log = slog.New(correlation.Handler(log.Handler())) // a line that is logged for a request says which
 	p := &Program{
 		Prefix: prefix, App: app, render: r, log: log, pageCSP: withScript(r.ScriptHash()),
 		mux: http.NewServeMux(), fw: http.NewServeMux(), gate: http.NewServeMux(), allow: map[string]string{}, cross: http.NewCrossOriginProtection(),
@@ -112,7 +113,7 @@ func NewProgram(app *ir.App, prefix string) (*Program, error) {
 		p.handle(p.fw, method, prefix+render.AssetDir+path, framework, p.pageCSP, h)
 	}
 	own(http.MethodGet, "/{file}", serveFile(func(req *http.Request) (*assetserve.Blob, bool) { return p.render.Asset(req.PathValue("file")) }))
-	own(http.MethodGet, "/search", p.correlated(http.HandlerFunc(p.search)))
+	own(http.MethodGet, "/search", http.HandlerFunc(p.search))
 	own(http.MethodGet, "/monaco/{path...}", serveFile(func(req *http.Request) (*assetserve.Blob, bool) { return p.render.MonacoFile(req.PathValue("path")) }))
 	own(http.MethodGet, "/code/{name}", serveFile(func(req *http.Request) (*assetserve.Blob, bool) {
 		return p.render.ContextFile(req.PathValue("name"), req.URL.Query().Get("k"))
@@ -167,7 +168,7 @@ func (p *Program) handle(mux *http.ServeMux, method, path, page, policy string, 
 	if method != "" {
 		pattern = method + " " + path
 	}
-	mux.Handle(pattern, p.metered(page, securedFor(policy, p.log, p.render.WithIcons, compressed(p.recovered(h)))))
+	mux.Handle(pattern, correlated(p.metered(page, securedFor(policy, p.log, p.render.WithIcons, compressed(p.recovered(h))))))
 }
 
 // metered counts a request and its time, under the page that answers it. The status is what
@@ -176,26 +177,21 @@ func (p *Program) metered(page string, next http.Handler) http.Handler {
 	if !p.observing {
 		return next
 	}
-	return p.correlated(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		started := time.Now()
 		done := p.m.Begin(r.Context())
 		sw := &statusWriter{ResponseWriter: w}
 		defer func() { done(page, r.Method, cmp.Or(sw.status, http.StatusOK), started) }() // none written is a 200
 		next.ServeHTTP(sw, r)
-	}))
+	})
 }
 
-// correlated gives a request the identifier that every event about it carries, by its context, so that an app that has an Observer can tell which of the events are of one request. An
-// app with none makes no identifier. A request that already has one (it passed through here twice) keeps it.
-func (p *Program) correlated(next http.Handler) http.Handler {
-	if !p.observing {
-		return next
-	}
+// correlated gives a request the identifier that it is told by: the events about it carry it, a line of the log that is about it carries it, and the application's own code reads it from the
+// context it is handed, to use as a trace identifier toward the services that it calls. The library makes its own and does not take one from the request, since a visitor who chose it could make
+// two requests one, or fill a log with a value that is not what the line is about.
+func correlated(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if correlation.From(r.Context()) == "" {
-			r = r.WithContext(correlation.With(r.Context(), correlation.New()))
-		}
-		next.ServeHTTP(w, r)
+		next.ServeHTTP(w, r.WithContext(correlation.With(r.Context(), correlation.New())))
 	})
 }
 

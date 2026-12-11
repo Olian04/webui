@@ -396,7 +396,7 @@ func (p *Program) fail(w http.ResponseWriter, r *http.Request, page *ir.Page, re
 	if r.Context().Err() != nil {
 		return
 	}
-	p.log.Error("webui: request failed", "page", page.PathTemplate, "err", err)
+	p.log.ErrorContext(r.Context(), "webui: request failed", "page", page.PathTemplate, "err", err)
 	if r.Method == http.MethodPost {
 		if wantsFragment(r) {
 			p.writeResult(w, r, http.StatusInternalServerError, render.ToastError, "Something went wrong. The cause was logged on the server.", "")
@@ -447,7 +447,7 @@ func (p *Program) crumbLabels(ctx context.Context, page *ir.Page, req *Request, 
 		}
 		label, err := guarded("Crumb", func() (string, error) { return target.Crumb(rc, a), nil })
 		if err != nil {
-			p.log.Error("webui: a page's Crumb failed, so its crumb says what its path does", "page", target.PathTemplate, "err", err)
+			p.log.ErrorContext(ctx, "webui: a page's Crumb failed, so its crumb says what its path does", "page", target.PathTemplate, "err", err)
 		}
 		return label
 	}

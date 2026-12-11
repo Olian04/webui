@@ -61,7 +61,7 @@ func (p *Program) search(w http.ResponseWriter, r *http.Request) {
 	if r.Header.Get(ViewHeader) == searchView {
 		// The box's own list, which script asks for with the header that a request for one panel carries, and not with a parameter of the address.
 		if err := writeHTML(r.Context(), w, http.StatusOK, render.SearchFragment(groups)); err != nil {
-			p.log.Error("webui: render failed", "path", r.URL.Path, "err", err)
+			p.log.ErrorContext(r.Context(), "webui: render failed", "path", r.URL.Path, "err", err)
 			_ = writeHTML(r.Context(), w, http.StatusInternalServerError, render.SearchFailed())
 		}
 		return
@@ -90,7 +90,7 @@ func (p *Program) searchAll(parent context.Context, query string) []searchHit {
 		go func() {
 			defer func() {
 				if v := recover(); v != nil { // a panic here would end the process: the page is left out
-					p.log.Error("webui: a search panicked, so its page is left out", "page", page.PathTemplate, "panic", v)
+					p.log.ErrorContext(ctx, "webui: a search panicked, so its page is left out", "page", page.PathTemplate, "panic", v)
 					slot <- nil
 				}
 			}()
@@ -165,7 +165,7 @@ func (p *Program) searchPage(ctx context.Context, page *ir.Page, query string) [
 			p.m.SearchFailed(ctx, page.PathTemplate)
 		}
 		if ctx.Err() == nil {
-			p.log.Error("webui: search failed", "page", page.PathTemplate, "err", err)
+			p.log.ErrorContext(ctx, "webui: search failed", "page", page.PathTemplate, "err", err)
 		}
 		return nil
 	}
@@ -178,7 +178,7 @@ func (p *Program) searchPage(ctx context.Context, page *ir.Page, query string) [
 		}
 		href, err := p.open(page.PathTemplate, hit.Args, "")
 		if err != nil {
-			p.log.Error("webui: search result dropped: its link cannot be built", "page", page.PathTemplate, "err", err)
+			p.log.ErrorContext(ctx, "webui: search result dropped: its link cannot be built", "page", page.PathTemplate, "err", err)
 			continue
 		}
 		if !p.mayOpen(ctx, href) {

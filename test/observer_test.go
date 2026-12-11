@@ -1,7 +1,10 @@
 package webui_test
 
 import (
+	"bytes"
 	"context"
+	"errors"
+	"log/slog"
 	"net/http"
 	"os/exec"
 	"strings"
@@ -185,8 +188,49 @@ func TestEveryEventOfARequestCarriesItsCorrelationIDAndTheAppReadsItFromTheConte
 	assert.True(t, len(seen) >= 2 && seen[0] == get && seen[len(seen)-1] == post)
 }
 
-// An app with no Observer makes no identifier.
-func TestAnAppWithNoObserverMakesNoCorrelationID(t *testing.T) {
+// The identifier is the application's whether or not it has an Observer: each callback of the application's own code is handed a context that carries it, to use as the trace identifier
+// toward the services that it calls, and a line of the log that is about the request carries it.
+func TestEveryCallbackIsHandedTheCorrelationIDAndTheLogCarriesIt(t *testing.T) {
+	t.Parallel()
+
+	var mu sync.Mutex
+	seen := map[string]string{}
+	note := func(where string, ctx context.Context) {
+		mu.Lock()
+		defer mu.Unlock()
+		seen[where] = observe.CorrelationID(ctx)
+	}
+	var logged bytes.Buffer
+	h := webui.App{Logger: slog.New(slog.NewTextHandler(&logged, nil)), Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p",
+		Guard: func(ctx context.Context, _ webui.NoArgs) error { note("page guard", ctx); return nil },
+		View: webui.Form[thing]{
+			Load: func(ctx context.Context) (thing, webui.Loaded) {
+				note("load", ctx)
+				return thing{Name: "x"}, webui.Ready()
+			},
+			Fields: []webui.Accessor[thing]{thingName},
+			Submit: webui.Action[thing]{
+				Guard: func(ctx context.Context, _ thing) error { note("action guard", ctx); return nil },
+				Run: func(ctx context.Context, _ thing) (webui.Outcome, error) {
+					note("run", ctx)
+					return webui.Outcome{}, errors.New("db down")
+				},
+			},
+		}}}}.MustCompile("/admin")
+
+	assert.Equal(t, serve(h, http.MethodGet, "/admin/p").Code, http.StatusOK)
+	post(h, "/admin/p", formValues("_view", "p", "f0", "y"))
+
+	mu.Lock()
+	defer mu.Unlock()
+	for _, where := range []string{"page guard", "load", "action guard", "run"} {
+		assert.True(t, len(seen[where]) == 36)
+	}
+	assert.Contains(t, logged.String(), "correlation_id="+seen["run"]) // the failed action is logged with the id that its Run was handed
+}
+
+// An app with no Observer has the identifier all the same.
+func TestAnAppWithNoObserverHasACorrelationIDToo(t *testing.T) {
 	t.Parallel()
 
 	var got string
@@ -198,5 +242,5 @@ func TestAnAppWithNoObserverMakesNoCorrelationID(t *testing.T) {
 		Fields: []webui.Accessor[thing]{thingName},
 	}}}}.MustCompile("/admin")
 	assert.Equal(t, serve(h, http.MethodGet, "/admin/p").Code, http.StatusOK)
-	assert.Equal(t, got, "")
+	assert.Equal(t, len(got), 36)
 }

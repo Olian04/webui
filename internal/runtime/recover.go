@@ -47,7 +47,7 @@ func (p *Program) recovered(next http.Handler) http.Handler {
 			if w, ok := v.(*workerPanic); ok {
 				v, stack = w.value, w.stack // where it happened, and not where it was raised again
 			}
-			p.log.Error("webui: panic while serving", "method", r.Method, "path", r.URL.Path, "panic", v, "stack", string(stack))
+			p.log.ErrorContext(r.Context(), "webui: panic while serving", "method", r.Method, "path", r.URL.Path, "panic", v, "stack", string(stack))
 			if tw.status == 0 {
 				p.write(tw, r, http.StatusInternalServerError, render.Doc{Title: "Error", Content: render.ServerError(r.URL.RequestURI())})
 			}
