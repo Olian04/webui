@@ -1,6 +1,6 @@
 module github.com/Olian04/webui/tools
 
-go 1.27
+go 1.27.5
 
 tool (
 	github.com/evanw/esbuild/cmd/esbuild
