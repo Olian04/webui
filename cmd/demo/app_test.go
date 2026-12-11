@@ -146,7 +146,7 @@ func TestTheAppsMetricsAreCollectedForTheHostToServeAndAreNotServedByTheApp(t *t
 	a := app
 	observer, err := prom.New(reg)
 	assert.NoError(t, err)
-	a.Observer = observer
+	a.Observers = []webui.Observer{observer}
 	compiled, err := a.Compile("/admin")
 	assert.NoError(t, err)
 	h := routes(compiled)

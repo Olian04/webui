@@ -394,14 +394,14 @@ func TestTheConditionsLoadIsCountedAsAWhen(t *testing.T) {
 	reg := prometheus.NewRegistry()
 	var g toggle
 	g.open.Store(true)
-	h := webui.App{Observer: observe(reg), Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/w", View: g.when(columnPanel("Inside"))}}}.MustCompile("/admin")
+	h := webui.App{Observers: []webui.Observer{observe(reg)}, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/w", View: g.when(columnPanel("Inside"))}}}.MustCompile("/admin")
 	serve(h, http.MethodGet, "/admin/w")
 	assert.Equal(t, gathered(t, reg, "webui_load_duration_seconds")["kind=when,page=/w"], 1.0)
 	assert.Equal(t, gathered(t, reg, "webui_load_errors_total")["kind=when,page=/w"], 0.0)
 
 	bad := prometheus.NewRegistry()
 	failing := webui.When[condition]{Load: func(context.Context) (condition, webui.Loaded) { return condition{}, webui.Failed(errors.New("down")) }, Show: conditionOpen, View: columnPanel("Inside")}
-	h = webui.App{Observer: observe(bad), Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/w", View: failing}}}.MustCompile("/admin")
+	h = webui.App{Observers: []webui.Observer{observe(bad)}, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/w", View: failing}}}.MustCompile("/admin")
 	serve(h, http.MethodGet, "/admin/w")
 	assert.Equal(t, gathered(t, bad, "webui_load_errors_total")["kind=when,page=/w"], 1.0)
 }

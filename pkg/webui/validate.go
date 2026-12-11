@@ -28,6 +28,15 @@ func (a App) validate() []CompileError {
 	var errs []CompileError
 	errs = append(errs, validateTheme(a.Theme)...)
 	errs = append(errs, a.validateNavigation()...)
+	for i, o := range a.Observers {
+		if o == nil {
+			errs = append(errs, CompileError{
+				Kind:   ErrNil,
+				Detail: fmt.Sprintf("App.Observers[%d] is nil", i),
+				Fix:    "Remove it, or give the Observer.",
+			})
+		}
+	}
 	if n := len(a.Secret); n > 0 && n < 16 {
 		errs = append(errs, CompileError{
 			Kind:   ErrOutOfRange,

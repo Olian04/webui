@@ -24,7 +24,7 @@ func (r *recorder) note(s string) {
 	r.calls = append(r.calls, s)
 }
 
-func (r *recorder) Observe(e webui.Event) {
+func (r *recorder) Observe(_ context.Context, e webui.Event) {
 	switch e := e.(type) {
 	case webui.RequestStarted:
 		r.note("request started")
@@ -55,7 +55,7 @@ func TestAnAppTellsAnObserverOfTheProgramsOwnWhatItDoes(t *testing.T) {
 	t.Parallel()
 
 	var rec recorder
-	h := webui.App{Observer: &rec, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p", View: webui.Form[thing]{
+	h := webui.App{Observers: []webui.Observer{&rec}, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p", View: webui.Form[thing]{
 		Load:   func(context.Context) (thing, webui.Loaded) { return thing{Name: "x"}, webui.Ready() },
 		Fields: []webui.Accessor[thing]{thingName},
 		Submit: webui.Action[thing]{Run: func(context.Context, thing) (webui.Outcome, error) { return webui.Success("done"), nil }},
@@ -70,6 +70,44 @@ func TestAnAppTellsAnObserverOfTheProgramsOwnWhatItDoes(t *testing.T) {
 	assert.Contains(t, told, "request GET /p OK")
 	assert.Contains(t, told, "action /p success")
 	assert.Contains(t, told, "request POST /p See Other")
+}
+
+// The context that an Observer is handed is the request's, with what the program's own middleware put in it: that is how an Observer that keeps an audit log learns who did what,
+// which the events do not say.
+type visitorKey struct{}
+
+type audit struct {
+	mu   sync.Mutex
+	rows []string
+}
+
+func (a *audit) Observe(ctx context.Context, e webui.Event) {
+	if e, ok := e.(webui.ActionAnswered); ok {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		who, _ := ctx.Value(visitorKey{}).(string)
+		a.rows = append(a.rows, who+" "+e.Page+" "+e.Result.String())
+	}
+}
+
+func TestSeveralObserversEachTakeWhatTheyCareAboutAndAnAuditOneKnowsTheVisitorFromTheRequestsContext(t *testing.T) {
+	t.Parallel()
+
+	var rec recorder
+	var trail audit
+	app := webui.App{Observers: []webui.Observer{&rec, &trail}, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p", View: webui.Form[thing]{
+		Load:   func(context.Context) (thing, webui.Loaded) { return thing{Name: "x"}, webui.Ready() },
+		Fields: []webui.Accessor[thing]{thingName},
+		Submit: webui.Action[thing]{Run: func(context.Context, thing) (webui.Outcome, error) { return webui.Success("done"), nil }},
+	}}}}.MustCompile("/admin")
+	// The program's middleware says who the visitor is, as the request's context.
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		app.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), visitorKey{}, "alice")))
+	})
+
+	assert.Equal(t, post(h, "/admin/p", formValues("_view", "p", "f0", "y")).Code, http.StatusSeeOther)
+	assert.Contains(t, rec.told(), "action /p success")                // the first is told of everything
+	assert.Equal(t, strings.Join(trail.rows, "|"), "alice /p success") // the second keeps only the actions, and who did them
 }
 
 // The library does not link the Prometheus client for a program that does not count with it: it is in the prom package, which a program imports to use it.

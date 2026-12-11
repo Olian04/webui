@@ -177,7 +177,7 @@ func (p *Program) metered(page string, next http.Handler) http.Handler {
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		started := time.Now()
-		done := p.m.Begin()
+		done := p.m.Begin(r.Context())
 		sw := &statusWriter{ResponseWriter: w}
 		defer func() { done(page, r.Method, cmp.Or(sw.status, http.StatusOK), started) }() // none written is a 200
 		next.ServeHTTP(sw, r)

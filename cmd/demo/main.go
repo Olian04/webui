@@ -202,7 +202,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	a.Observer = observer
+	a.Observers = []webui.Observer{observer}
 	if *broken {
 		a.Pages = append(slices.Clone(a.Pages), brokenPages...)
 	}
@@ -228,7 +228,7 @@ func routes(app http.Handler) http.Handler {
 	mux.Handle("GET /uploads/{name}", authenticated(http.HandlerFunc(serveUpload))) // what a File holds, served by the app: see uploads.go
 	mux.Handle("GET /uploads/{name}/thumb", authenticated(http.HandlerFunc(serveThumb)))
 	mux.HandleFunc("GET /art/{name}", serveArt)          // the pictures of the Activity page: made from the name, on this site
-	mux.Handle("GET /metrics", metricsHandler(registry)) // the program's own, with the app's (App.Observer) in it
+	mux.Handle("GET /metrics", metricsHandler(registry)) // the program's own, with the app's (App.Observers) in it
 	mux.HandleFunc("GET /login", loginPage)              // the app's menu links here: "Log out"
 	mux.Handle("POST /login", http.NewCrossOriginProtection().Handler(http.HandlerFunc(login)))
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {

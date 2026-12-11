@@ -1,19 +1,22 @@
 package webui
 
 import (
+	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/Olian04/webui/internal/ir"
 )
 
-// Observer is told what an app does, so that the program can count and time it: with Prometheus, by the [github.com/Olian04/webui/pkg/prom] package, or with whatever else it
-// uses, by an Observer of its own. It is told, and it only observes: nothing it does changes an answer, and the app serves none of what it collects. Set it as App.Observer; left nil, an app
-// counts nothing. Observe is called from many requests at once, so an Observer must be safe for concurrent use, and it is called as the app works, so it should not block.
+// Observer is told what an app does, so that the program can count and time it, or keep a record of it: with Prometheus, by the [github.com/Olian04/webui/pkg/prom] package, or with
+// whatever else it uses, by an Observer of its own. It is told, and it only observes: nothing it does changes an answer, and the app serves none of what it collects. Set them as
+// App.Observers, as many as the program has, each told of every event; left empty, an app counts nothing. Observe is called from many requests at once, so an Observer must be safe for
+// concurrent use, and it is called as the app works, so it should not block. One that panics is recovered and logged, and the others are told all the same.
 //
 // What it is told is an [Event], one of a few small types that are listed below, and it tells them apart with a type switch:
 //
-//	func (o *counter) Observe(e webui.Event) {
+//	func (o *counter) Observe(_ context.Context, e webui.Event) {
 //		switch e := e.(type) {
 //		case webui.RequestFinished:
 //			o.requests.Add(e.Page, e.Status)
@@ -23,11 +26,16 @@ import (
 //	}
 //
 // An Observer that does not care about an event ignores it, and that is what lets the library tell it more: a later version that has a new kind of event, or a new field in
-// one, changes nothing for an Observer that was written before it, which does not see the new event, and still builds. The release notes list what is new.
+// one, changes nothing for an Observer that was written before it, which does not see the new event, and still builds. The release notes list what is new. That is also what lets
+// one program have several, each for what it cares about: a counter for the requests, a log for the actions.
+//
+// The context is the request's, which the program's own middleware has put what it knows of the request in: who the visitor is, say, for an Observer that keeps an audit log of
+// the actions. The events say what was done and where, and nothing of who did it, since the library does not know. The context is the request's, so it is cancelled when the visitor
+// leaves, and an Observer that keeps what it is told after Observe returns does not keep the context.
 //
 // Every page is named by its path template, "/device/{id}", and never by the address that was asked for, so that what an Observer keys by does not grow with the data.
 type Observer interface {
-	Observe(Event)
+	Observe(ctx context.Context, e Event)
 }
 
 // Event is something that the app did and tells its [Observer]: a [RequestStarted], a [RequestFinished], a [PanelLoaded], an [ActionAnswered], an [Exported], a [Searched], a [SearchFailed] or a
@@ -216,45 +224,66 @@ func (f ExportFormat) String() string {
 	return fmt.Sprintf("ExportFormat(%d)", uint8(f))
 }
 
-// observing is an [Observer] as the runtime is told: the runtime says what happened in plain values, and this makes of each the [Event] that the Observer is handed. The names that
-// the runtime gives are the ones that the String methods above say, so an Observer is told the same of what the library does as the runtime knows it by.
-type observing struct{ o Observer }
+// observing is the [Observer]s as the runtime is told: the runtime says what happened in plain values, and this makes of each the [Event] that every Observer is handed. The names that
+// the runtime gives are the ones that the String methods above say.
+type observing struct {
+	os  []Observer
+	log *slog.Logger
+}
 
-func observerOf(o Observer) ir.Observer {
-	if o == nil {
+func observerOf(os []Observer, log *slog.Logger) ir.Observer {
+	if len(os) == 0 {
 		return nil
 	}
-	return observing{o}
+	return observing{os, log}
 }
 
-func (v observing) Begin() func(page, method string, status int, started time.Time) {
-	v.o.Observe(RequestStarted{})
+// tell hands an event to each Observer, in order. One that panics is logged and the rest are told all the same: what counts is not a reason for a request to fail.
+func (v observing) tell(ctx context.Context, e Event) {
+	for _, o := range v.os {
+		func() {
+			defer func() {
+				if r := recover(); r != nil && v.log != nil {
+					v.log.Error("webui: an Observer panicked", "event", fmt.Sprintf("%T", e), "panic", r)
+				}
+			}()
+			o.Observe(ctx, e)
+		}()
+	}
+}
+
+func (v observing) Begin(ctx context.Context) func(page, method string, status int, started time.Time) {
+	v.tell(ctx, RequestStarted{})
 	return func(page, method string, status int, started time.Time) {
-		v.o.Observe(RequestFinished{Page: page, Method: method, Status: status, Started: started})
+		v.tell(ctx, RequestFinished{Page: page, Method: method, Status: status, Started: started})
 	}
 }
 
-func (v observing) Load(page, kind string, started time.Time, err error) {
+func (v observing) Load(ctx context.Context, page, kind string, started time.Time, err error) {
 	if k, ok := loadKinds[kind]; ok {
-		v.o.Observe(PanelLoaded{Page: page, Kind: k, Started: started, Err: err})
+		v.tell(ctx, PanelLoaded{Page: page, Kind: k, Started: started, Err: err})
 	}
 }
 
-func (v observing) Action(page, result string) {
+func (v observing) Action(ctx context.Context, page, result string) {
 	if r, ok := actionResults[result]; ok {
-		v.o.Observe(ActionAnswered{Page: page, Result: r})
+		v.tell(ctx, ActionAnswered{Page: page, Result: r})
 	}
 }
 
-func (v observing) Export(page, format string) {
+func (v observing) Export(ctx context.Context, page, format string) {
 	switch format {
 	case "csv":
-		v.o.Observe(Exported{Page: page, Format: ExportCSV})
+		v.tell(ctx, Exported{Page: page, Format: ExportCSV})
 	case "json":
-		v.o.Observe(Exported{Page: page, Format: ExportJSON})
+		v.tell(ctx, Exported{Page: page, Format: ExportJSON})
 	}
 }
 
-func (v observing) Search(started time.Time) { v.o.Observe(Searched{Started: started}) }
-func (v observing) SearchFailed(page string) { v.o.Observe(SearchFailed{Page: page}) }
-func (v observing) NavFailed(page string)    { v.o.Observe(NavFailed{Page: page}) }
+func (v observing) Search(ctx context.Context, started time.Time) {
+	v.tell(ctx, Searched{Started: started})
+}
+func (v observing) SearchFailed(ctx context.Context, page string) {
+	v.tell(ctx, SearchFailed{Page: page})
+}
+func (v observing) NavFailed(ctx context.Context, page string) { v.tell(ctx, NavFailed{Page: page}) }
