@@ -180,3 +180,38 @@ func TestTheIconCatalogueHasEveryFontAwesomeIcon(t *testing.T) {
 		assert.Equal(t, symbols[i][1], v[2])
 	}
 }
+
+// ByName finds an icon by its Font Awesome name, for each of them: a lookup that was not rebuilt with the values (make icons) lacks one, or has one that is not there.
+func TestByNameFindsEveryFontAwesomeIconByItsName(t *testing.T) {
+	t.Parallel()
+
+	gen, err := os.ReadFile("../pkg/icon/fontawesome/icons_gen.go")
+	assert.Equal(t, err, nil)
+	values := regexp.MustCompile(`(?m)^var (\w+) = SVG\{id: "fa-([^"]+)"`).FindAllStringSubmatch(string(gen), -1)
+	assert.True(t, len(values) > 1000)
+	for _, v := range values {
+		got, ok := fontawesome.ByName(v[2])
+		assert.True(t, ok)
+		assert.Equal(t, got.Symbol().ID, "fa-"+v[2]) // it is that icon, and not another
+	}
+
+	arrow, ok := fontawesome.ByName("arrow-up-right-from-square")
+	assert.True(t, ok)
+	assert.Equal(t, arrow, fontawesome.ArrowUpRightFromSquare)
+	old, ok := fontawesome.ByName("times") // Font Awesome ships this alias of "xmark" as an icon of its own
+	assert.True(t, ok)
+	assert.Equal(t, old, fontawesome.Times)
+	digit, ok := fontawesome.ByName("0") // a name that starts with a digit is N0 in Go
+	assert.True(t, ok)
+	assert.Equal(t, digit, fontawesome.N0)
+}
+
+// A name that is not a Font Awesome icon's is not found, and the lookup does not guess: not the Go name, not another case, not a name with a space, not nothing.
+func TestByNameDoesNotGuess(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{"", "nothing", "House", "HOUSE", "house ", " house", "ArrowUpRightFromSquare"} {
+		_, ok := fontawesome.ByName(name)
+		assert.False(t, ok)
+	}
+}
