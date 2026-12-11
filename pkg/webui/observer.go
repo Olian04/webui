@@ -65,13 +65,13 @@ func (v observing) Begin(ctx context.Context) func(page, method string, status i
 
 func (v observing) Load(ctx context.Context, page, kind string, started time.Time, err error) {
 	if k, ok := loadKinds[kind]; ok {
-		v.tell(ctx, observe.PanelLoaded{CorrelationID: correlation.From(ctx), Page: page, Kind: k, Started: started, Err: err})
+		v.tell(ctx, observe.LoadFinished{CorrelationID: correlation.From(ctx), Page: page, Kind: k, Started: started, Err: err})
 	}
 }
 
 func (v observing) Action(ctx context.Context, page, result string) {
 	if r, ok := actionResults[result]; ok {
-		v.tell(ctx, observe.ActionAnswered{CorrelationID: correlation.From(ctx), Page: page, Result: r})
+		v.tell(ctx, observe.ActionFinished{CorrelationID: correlation.From(ctx), Page: page, Result: r})
 	}
 }
 
@@ -79,14 +79,14 @@ func (v observing) Export(ctx context.Context, page, format string) {
 	id := correlation.From(ctx)
 	switch format {
 	case ir.FormatCSV:
-		v.tell(ctx, observe.TableExported{CorrelationID: id, Page: page, Format: observe.ExportCSV})
+		v.tell(ctx, observe.ExportFinished{CorrelationID: id, Page: page, Format: observe.ExportCSV})
 	case ir.FormatJSON:
-		v.tell(ctx, observe.TableExported{CorrelationID: id, Page: page, Format: observe.ExportJSON})
+		v.tell(ctx, observe.ExportFinished{CorrelationID: id, Page: page, Format: observe.ExportJSON})
 	}
 }
 
 func (v observing) Search(ctx context.Context, started time.Time) {
-	v.tell(ctx, observe.SearchAnswered{CorrelationID: correlation.From(ctx), Started: started})
+	v.tell(ctx, observe.SearchFinished{CorrelationID: correlation.From(ctx), Started: started})
 }
 func (v observing) SearchFailed(ctx context.Context, page string) {
 	v.tell(ctx, observe.SearchFailed{CorrelationID: correlation.From(ctx), Page: page})

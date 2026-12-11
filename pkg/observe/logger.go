@@ -35,7 +35,7 @@ func (g logger) Observe(e Event) {
 		}
 		g.l.LogAttrs(ctx, level, "webui: request finished", slog.String("correlation_id", e.CorrelationID), slog.String("page", e.Page),
 			slog.String("method", e.Method), slog.Int("status", e.Status), slog.Duration("took", time.Since(e.Started)))
-	case PanelLoaded:
+	case LoadFinished:
 		level, attrs := slog.LevelDebug, []slog.Attr{slog.String("correlation_id", e.CorrelationID), slog.String("page", e.Page),
 			slog.String("kind", e.Kind.String()), slog.Duration("took", time.Since(e.Started))}
 		if e.Err != nil {
@@ -44,13 +44,13 @@ func (g logger) Observe(e Event) {
 				level = slog.LevelError
 			}
 		}
-		g.l.LogAttrs(ctx, level, "webui: panel loaded", attrs...)
-	case ActionAnswered:
-		g.l.LogAttrs(ctx, slog.LevelInfo, "webui: action answered", slog.String("correlation_id", e.CorrelationID), slog.String("page", e.Page), slog.String("result", e.Result.String()))
-	case TableExported:
-		g.l.LogAttrs(ctx, slog.LevelInfo, "webui: exported", slog.String("correlation_id", e.CorrelationID), slog.String("page", e.Page), slog.String("format", e.Format.String()))
-	case SearchAnswered:
-		g.l.LogAttrs(ctx, slog.LevelInfo, "webui: search answered", slog.String("correlation_id", e.CorrelationID), slog.Duration("took", time.Since(e.Started)))
+		g.l.LogAttrs(ctx, level, "webui: load finished", attrs...)
+	case ActionFinished:
+		g.l.LogAttrs(ctx, slog.LevelInfo, "webui: action finished", slog.String("correlation_id", e.CorrelationID), slog.String("page", e.Page), slog.String("result", e.Result.String()))
+	case ExportFinished:
+		g.l.LogAttrs(ctx, slog.LevelInfo, "webui: export finished", slog.String("correlation_id", e.CorrelationID), slog.String("page", e.Page), slog.String("format", e.Format.String()))
+	case SearchFinished:
+		g.l.LogAttrs(ctx, slog.LevelInfo, "webui: search finished", slog.String("correlation_id", e.CorrelationID), slog.Duration("took", time.Since(e.Started)))
 	case SearchFailed:
 		g.l.LogAttrs(ctx, slog.LevelWarn, "webui: search failed", slog.String("correlation_id", e.CorrelationID), slog.String("page", e.Page))
 	case NavEntriesFailed:

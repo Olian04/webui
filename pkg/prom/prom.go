@@ -163,17 +163,17 @@ func (r *Observer) Observe(e observe.Event) {
 		r.inFlight.Dec()
 		r.requests.WithLabelValues(e.Page, e.Method, strconv.Itoa(e.Status)).Inc()
 		r.duration.WithLabelValues(e.Page, e.Method).Observe(time.Since(e.Started).Seconds())
-	case observe.PanelLoaded:
+	case observe.LoadFinished:
 		kind := e.Kind.String()
 		r.loads.WithLabelValues(e.Page, kind).Observe(time.Since(e.Started).Seconds())
 		if e.Err != nil && !errors.Is(e.Err, context.Canceled) { // a visitor who left did not break the Load
 			r.loadErrors.WithLabelValues(e.Page, kind).Inc()
 		}
-	case observe.ActionAnswered:
+	case observe.ActionFinished:
 		r.actions.WithLabelValues(e.Page, e.Result.String()).Inc()
-	case observe.TableExported:
+	case observe.ExportFinished:
 		r.exports.WithLabelValues(e.Page, e.Format.String()).Inc()
-	case observe.SearchAnswered:
+	case observe.SearchFinished:
 		r.search.Observe(time.Since(e.Started).Seconds())
 	case observe.SearchFailed:
 		r.searchFails.WithLabelValues(e.Page).Inc()

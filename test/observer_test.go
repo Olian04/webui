@@ -34,13 +34,13 @@ func (r *recorder) Observe(e observe.Event) {
 		r.note("request started")
 	case observe.RequestFinished:
 		r.note("request " + e.Method + " " + e.Page + " " + http.StatusText(e.Status))
-	case observe.PanelLoaded:
+	case observe.LoadFinished:
 		r.note("load " + e.Kind.String() + " " + e.Page + " failed=" + http.StatusText(map[bool]int{true: 500, false: 200}[e.Err != nil]))
-	case observe.ActionAnswered:
+	case observe.ActionFinished:
 		r.note("action " + e.Page + " " + e.Result.String())
-	case observe.TableExported:
+	case observe.ExportFinished:
 		r.note("export " + e.Page + " " + e.Format.String())
-	case observe.SearchAnswered:
+	case observe.SearchFinished:
 		r.note("search")
 	case observe.SearchFailed:
 		r.note("search failed " + e.Page)
@@ -83,7 +83,7 @@ type actions struct {
 }
 
 func (a *actions) Observe(e observe.Event) {
-	if e, ok := e.(observe.ActionAnswered); ok {
+	if e, ok := e.(observe.ActionFinished); ok {
 		a.mu.Lock()
 		defer a.mu.Unlock()
 		a.rows = append(a.rows, e.Page+" "+e.Result.String())
@@ -130,9 +130,9 @@ func (a *correlations) Observe(e observe.Event) {
 	switch e := e.(type) {
 	case observe.RequestStarted:
 		a.rows = append(a.rows, "started "+e.CorrelationID)
-	case observe.PanelLoaded:
+	case observe.LoadFinished:
 		a.rows = append(a.rows, "loaded "+e.CorrelationID)
-	case observe.ActionAnswered:
+	case observe.ActionFinished:
 		a.rows = append(a.rows, "answered "+e.CorrelationID)
 	case observe.RequestFinished:
 		a.rows = append(a.rows, "finished "+e.CorrelationID)

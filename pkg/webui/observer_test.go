@@ -75,7 +75,7 @@ func TestEveryObserverIsToldAndOneThatPanicsDoesNotStopTheRest(t *testing.T) {
 	o.NavEntriesFailed(ctx, "/q")
 	for _, got := range []*events{&first, &last} {
 		assert.Equal(t, len(got.got), 2)
-		assert.Equal(t, got.got[0].(observe.ActionAnswered).Result, observe.ActionDenied)
+		assert.Equal(t, got.got[0].(observe.ActionFinished).Result, observe.ActionDenied)
 		assert.Equal(t, got.got[1].(observe.NavEntriesFailed).Page, "/q")
 	}
 	assert.Equal(t, strings.Count(log.String(), "an Observer panicked"), 2)
