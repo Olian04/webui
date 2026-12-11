@@ -2,12 +2,15 @@ package webui
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"log/slog"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/Olian04/webui/internal/correlation"
 	"github.com/Olian04/webui/internal/ir"
 	"github.com/Olian04/webui/pkg/observe"
 	"github.com/Olian04/webui/test/util/assert"
@@ -35,21 +38,22 @@ func TestEveryNameTheRuntimeTellsAnObserverIsOneThatTheEventsHave(t *testing.T) 
 	assert.Equal(t, observe.ExportJSON.String(), ir.FormatJSON)
 	assert.Equal(t, len(ir.Formats), 2)
 
+	ctx := context.Background()
 	var got events
 	o := observerOf([]observe.Observer{&got}, nil)
 	for _, name := range ir.LoadKinds {
-		o.Load("/p", name, time.Time{}, nil)
+		o.Load(ctx, "/p", name, time.Time{}, nil)
 	}
 	for _, name := range ir.Results {
-		o.Action("/p", name)
+		o.Action(ctx, "/p", name)
 	}
 	for _, name := range ir.Formats {
-		o.Export("/p", name)
+		o.Export(ctx, "/p", name)
 	}
 	assert.Equal(t, len(got.got), len(ir.LoadKinds)+len(ir.Results)+len(ir.Formats)) // none was dropped
 
 	// What a name is not one of is not told, and is not made into a kind it is not.
-	o.Load("/p", "nothing", time.Time{}, nil)
+	o.Load(ctx, "/p", "nothing", time.Time{}, nil)
 	assert.Equal(t, len(got.got), len(ir.LoadKinds)+len(ir.Results)+len(ir.Formats))
 }
 
@@ -63,11 +67,12 @@ func TestAnAppWithNoObserverHasNoneTold(t *testing.T) {
 func TestEveryObserverIsToldAndOneThatPanicsDoesNotStopTheRest(t *testing.T) {
 	t.Parallel()
 
+	ctx := context.Background()
 	var first, last events
 	var log bytes.Buffer
 	o := observerOf([]observe.Observer{&first, panicking{}, &last}, slog.New(slog.NewTextHandler(&log, nil)))
-	o.Action("/p", ir.ResultDenied)
-	o.NavFailed("/q")
+	o.Action(ctx, "/p", ir.ResultDenied)
+	o.NavFailed(ctx, "/q")
 	for _, got := range []*events{&first, &last} {
 		assert.Equal(t, len(got.got), 2)
 		assert.Equal(t, got.got[0].(observe.ActionAnswered).Result, observe.ActionDenied)
@@ -87,4 +92,24 @@ func TestANilObserverIsRefusedAtCompile(t *testing.T) {
 	_, err := App{Observers: []observe.Observer{nil}, Pages: Pages{Page[NoArgs]{Path: "/", View: Stack{}}}}.Compile("/admin")
 	assert.True(t, errors.Is(err, ErrNil))
 	assert.Contains(t, err.Error(), "App.Observers[0]")
+}
+
+// Every event of a request carries the identifier that the request's context carries.
+func TestEveryEventCarriesTheCorrelationIDOfItsContext(t *testing.T) {
+	t.Parallel()
+
+	ctx := correlation.With(context.Background(), "an-id")
+	var got events
+	o := observerOf([]observe.Observer{&got}, nil)
+	o.Begin(ctx)(" /p", "GET", 200, time.Time{})
+	o.Load(ctx, "/p", ir.LoadForm, time.Time{}, nil)
+	o.Action(ctx, "/p", ir.ResultSuccess)
+	o.Export(ctx, "/p", ir.FormatCSV)
+	o.Search(ctx, time.Time{})
+	o.SearchFailed(ctx, "/p")
+	o.NavFailed(ctx, "/p")
+	assert.Equal(t, len(got.got), 8)
+	for _, e := range got.got {
+		assert.Equal(t, reflect.ValueOf(e).FieldByName("CorrelationID").String(), "an-id")
+	}
 }

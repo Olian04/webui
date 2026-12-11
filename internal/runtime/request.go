@@ -102,21 +102,21 @@ func (r *Request) encode(page *ir.Page) (path, query map[string]string) {
 
 // timed runs an application's Load, and counts and times it in the metrics, under the page and the kind
 // of panel it is for.
-func timed[T any](p *Program, page *ir.Page, kind string, load func() (T, error)) (T, error) {
+func timed[T any](p *Program, ctx context.Context, page *ir.Page, kind string, load func() (T, error)) (T, error) {
 	started := time.Now()
 	v, err := load()
-	p.m.Load(page.PathTemplate, kind, started, err)
+	p.m.Load(ctx, page.PathTemplate, kind, started, err)
 	return v, err
 }
 
 // resolve reads the options of the selects of a form or a table, for the request that is being answered, and counts and times
 // it as a load of the kind "options" when there was something to read: a node that has no select that reads its options is
 // returned as it is, and nothing is counted.
-func resolve[T any](p *Program, page *ir.Page, node *T, read func() (*T, error)) (*T, error) {
+func resolve[T any](p *Program, ctx context.Context, page *ir.Page, node *T, read func() (*T, error)) (*T, error) {
 	started := time.Now()
 	out, err := read()
 	if err != nil || out != node {
-		p.m.Load(page.PathTemplate, ir.LoadOptions, started, err)
+		p.m.Load(ctx, page.PathTemplate, ir.LoadOptions, started, err)
 	}
 	return out, err
 }
@@ -125,7 +125,7 @@ func resolve[T any](p *Program, page *ir.Page, node *T, read func() (*T, error))
 // ok is false, so that the panel says it could not load and the page stays. what names the panel in the log. A load
 // that returns a [ir.Refusal] is not a failure to log: the visitor is told what it says, and it is returned for the panel to say.
 func loaded[T any](p *Program, ctx context.Context, page *ir.Page, kind, what string, at ir.Pos, load func() (T, error)) (v T, ok bool, refused *ir.Refusal) {
-	v, err := timed(p, page, kind, load)
+	v, err := timed(p, ctx, page, kind, load)
 	if err != nil {
 		if errors.As(err, &refused) {
 			return v, false, refused

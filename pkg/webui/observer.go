@@ -1,10 +1,12 @@
 package webui
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"time"
 
+	"github.com/Olian04/webui/internal/correlation"
 	"github.com/Olian04/webui/internal/ir"
 	"github.com/Olian04/webui/pkg/observe"
 )
@@ -50,40 +52,42 @@ func (v observing) tell(e observe.Event) {
 	}
 }
 
-func (v observing) Begin() func(page, method string, status int, started time.Time) {
-	v.tell(observe.RequestStarted{})
+func (v observing) Begin(ctx context.Context) func(page, method string, status int, started time.Time) {
+	id := correlation.From(ctx)
+	v.tell(observe.RequestStarted{CorrelationID: id})
 	return func(page, method string, status int, started time.Time) {
-		v.tell(observe.RequestFinished{Page: page, Method: method, Status: status, Started: started})
+		v.tell(observe.RequestFinished{CorrelationID: id, Page: page, Method: method, Status: status, Started: started})
 	}
 }
 
-func (v observing) Load(page, kind string, started time.Time, err error) {
+func (v observing) Load(ctx context.Context, page, kind string, started time.Time, err error) {
 	if k, ok := loadKinds[kind]; ok {
-		v.tell(observe.PanelLoaded{Page: page, Kind: k, Started: started, Err: err})
+		v.tell(observe.PanelLoaded{CorrelationID: correlation.From(ctx), Page: page, Kind: k, Started: started, Err: err})
 	}
 }
 
-func (v observing) Action(page, result string) {
+func (v observing) Action(ctx context.Context, page, result string) {
 	if r, ok := actionResults[result]; ok {
-		v.tell(observe.ActionAnswered{Page: page, Result: r})
+		v.tell(observe.ActionAnswered{CorrelationID: correlation.From(ctx), Page: page, Result: r})
 	}
 }
 
-func (v observing) Export(page, format string) {
+func (v observing) Export(ctx context.Context, page, format string) {
+	id := correlation.From(ctx)
 	switch format {
-	case "csv":
-		v.tell(observe.Exported{Page: page, Format: observe.ExportCSV})
-	case "json":
-		v.tell(observe.Exported{Page: page, Format: observe.ExportJSON})
+	case ir.FormatCSV:
+		v.tell(observe.Exported{CorrelationID: id, Page: page, Format: observe.ExportCSV})
+	case ir.FormatJSON:
+		v.tell(observe.Exported{CorrelationID: id, Page: page, Format: observe.ExportJSON})
 	}
 }
 
-func (v observing) Search(started time.Time) {
-	v.tell(observe.SearchSucceeded{Started: started})
+func (v observing) Search(ctx context.Context, started time.Time) {
+	v.tell(observe.SearchSucceeded{CorrelationID: correlation.From(ctx), Started: started})
 }
-func (v observing) SearchFailed(page string) {
-	v.tell(observe.SearchFailed{Page: page})
+func (v observing) SearchFailed(ctx context.Context, page string) {
+	v.tell(observe.SearchFailed{CorrelationID: correlation.From(ctx), Page: page})
 }
-func (v observing) NavFailed(page string) {
-	v.tell(observe.NavFailed{Page: page})
+func (v observing) NavFailed(ctx context.Context, page string) {
+	v.tell(observe.NavFailed{CorrelationID: correlation.From(ctx), Page: page})
 }

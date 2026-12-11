@@ -114,3 +114,89 @@ func TestThePrometheusClientIsLinkedOnlyByTheProgramsThatImportTheProm(t *testin
 	}
 	assert.False(t, strings.Contains(string(out), "prometheus"))
 }
+
+// correlations notes the correlation id of each event, in order, with the kind of event it was.
+type correlations struct {
+	mu   sync.Mutex
+	rows []string
+}
+
+func (a *correlations) Observe(e observe.Event) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	switch e := e.(type) {
+	case observe.RequestStarted:
+		a.rows = append(a.rows, "started "+e.CorrelationID)
+	case observe.PanelLoaded:
+		a.rows = append(a.rows, "loaded "+e.CorrelationID)
+	case observe.ActionAnswered:
+		a.rows = append(a.rows, "answered "+e.CorrelationID)
+	case observe.RequestFinished:
+		a.rows = append(a.rows, "finished "+e.CorrelationID)
+	}
+}
+
+// Every event of a request has the identifier that the request was given, which the app's own code reads from its context; another request has another.
+func TestEveryEventOfARequestCarriesItsCorrelationIDAndTheAppReadsItFromTheContext(t *testing.T) {
+	t.Parallel()
+
+	var rec correlations
+	var seen []string
+	var mu sync.Mutex
+	h := webui.App{Observers: []observe.Observer{&rec}, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p", View: webui.Form[thing]{
+		Load: func(ctx context.Context) (thing, webui.Loaded) {
+			mu.Lock()
+			defer mu.Unlock()
+			seen = append(seen, observe.CorrelationID(ctx))
+			return thing{Name: "x"}, webui.Ready()
+		},
+		Fields: []webui.Accessor[thing]{thingName},
+		Submit: webui.Action[thing]{Run: func(ctx context.Context, _ thing) (webui.Outcome, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			seen = append(seen, observe.CorrelationID(ctx))
+			return webui.Success("done"), nil
+		}},
+	}}}}.MustCompile("/admin")
+
+	assert.Equal(t, serve(h, http.MethodGet, "/admin/p").Code, http.StatusOK)
+	assert.Equal(t, post(h, "/admin/p", formValues("_view", "p", "f0", "y")).Code, http.StatusSeeOther)
+
+	id := func(row string) string { return row[strings.IndexByte(row, ' ')+1:] }
+	get, post := id(rec.rows[0]), ""
+	for _, r := range rec.rows {
+		if strings.HasPrefix(r, "answered ") {
+			post = id(r)
+		}
+	}
+	assert.True(t, len(get) == 36 && post != "" && get != post)
+	var gets, posts int
+	for _, r := range rec.rows {
+		switch id(r) {
+		case get:
+			gets++
+		case post:
+			posts++
+		default:
+			t.Fatalf("an event of neither request: %q", r)
+		}
+	}
+	assert.True(t, gets >= 3 && posts >= 3) // started, a load and finished for each, and the action for the second
+	assert.True(t, len(seen) >= 2 && seen[0] == get && seen[len(seen)-1] == post)
+}
+
+// An app with no Observer makes no identifier.
+func TestAnAppWithNoObserverMakesNoCorrelationID(t *testing.T) {
+	t.Parallel()
+
+	var got string
+	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p", View: webui.Form[thing]{
+		Load: func(ctx context.Context) (thing, webui.Loaded) {
+			got = observe.CorrelationID(ctx)
+			return thing{}, webui.Ready()
+		},
+		Fields: []webui.Accessor[thing]{thingName},
+	}}}}.MustCompile("/admin")
+	assert.Equal(t, serve(h, http.MethodGet, "/admin/p").Code, http.StatusOK)
+	assert.Equal(t, got, "")
+}

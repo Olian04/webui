@@ -8,8 +8,11 @@
 package observe
 
 import (
+	"context"
 	"fmt"
 	"time"
+
+	"github.com/Olian04/webui/internal/correlation"
 )
 
 // Observer is told what an app does, so that the program can count and time it, or keep a record of it: with Prometheus, by the [github.com/Olian04/webui/pkg/prom] package, or with
@@ -40,6 +43,10 @@ type Observer interface {
 	Observe(e Event)
 }
 
+// CorrelationID is the identifier of the request that ctx belongs to, the one that the request's events carry in their CorrelationID field. It is "" for a context that is not a request's, and for an app with
+// no [Observer], which makes none. The application's own code reads it to put the same identifier in its own logs.
+func CorrelationID(ctx context.Context) string { return correlation.From(ctx) }
+
 // Event is something that the app did and tells its [Observer]: a [RequestStarted], a [RequestFinished], a [PanelLoaded], an [ActionAnswered], an [Exported], a [SearchSucceeded], a [SearchFailed] or a
 // [NavFailed]. Only the library makes them, so an Observer is only ever handed one of these.
 //
@@ -50,10 +57,18 @@ type Event interface {
 
 // RequestStarted is a request to a page that was received, before it is answered, which is what counts the requests that are in flight. It is told for every request to a page, and
 // not for the assets.
-type RequestStarted struct{}
+type RequestStarted struct {
+	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
+	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
+	CorrelationID string
+}
 
 // RequestFinished is a request to a page that has been answered.
 type RequestFinished struct {
+	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
+	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
+	CorrelationID string
+
 	// Page is the page that answered, by its path template.
 	Page string
 
@@ -69,6 +84,10 @@ type RequestFinished struct {
 
 // PanelLoaded is one of the application's own Load functions that has run.
 type PanelLoaded struct {
+	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
+	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
+	CorrelationID string
+
 	// Page is the page it is on, by its path template.
 	Page string
 
@@ -84,6 +103,10 @@ type PanelLoaded struct {
 
 // ActionAnswered is an action that has been answered.
 type ActionAnswered struct {
+	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
+	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
+	CorrelationID string
+
 	// Page is the page it is on, by its path template.
 	Page string
 
@@ -93,6 +116,10 @@ type ActionAnswered struct {
 
 // Exported is a table that has been exported.
 type Exported struct {
+	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
+	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
+	CorrelationID string
+
 	// Page is the page it is on, by its path template.
 	Page string
 
@@ -102,18 +129,30 @@ type Exported struct {
 
 // SearchSucceeded is a search that has been answered, across every page that is searched.
 type SearchSucceeded struct {
+	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
+	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
+	CorrelationID string
+
 	// Started is when it was started.
 	Started time.Time
 }
 
 // SearchFailed is a page whose Search failed or timed out, and is left out of the results.
 type SearchFailed struct {
+	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
+	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
+	CorrelationID string
+
 	// Page is the page, by its path template.
 	Page string
 }
 
 // NavFailed is a page whose NavEntries failed or timed out, and is left out of the sidebar.
 type NavFailed struct {
+	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
+	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
+	CorrelationID string
+
 	// Page is the page, by its path template.
 	Page string
 }

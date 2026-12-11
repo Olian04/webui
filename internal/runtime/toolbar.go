@@ -17,7 +17,7 @@ import (
 func (p *Program) toolbar(ctx context.Context, req *Request, page *ir.Page, n *ir.Toolbar) templ.Component {
 	view := render.LoadedToolbar{Node: n, Page: page}
 	view.Path, view.Query = req.encode(page)
-	resolved, err := resolve(p, page, n, func() (*ir.Toolbar, error) { return n.Resolved(ctx) })
+	resolved, err := resolve(p, ctx, page, n, func() (*ir.Toolbar, error) { return n.Resolved(ctx) })
 	if err != nil {
 		if ctx.Err() == nil {
 			p.log.Error("webui: the options of a toolbar could not be read", "page", page.PathTemplate, "view", render.ViewID(n.At), "err", err)

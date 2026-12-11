@@ -10,6 +10,7 @@ import (
 	"cmp"
 	"crypto/rand"
 	"fmt"
+	"github.com/Olian04/webui/internal/correlation"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -111,7 +112,7 @@ func NewProgram(app *ir.App, prefix string) (*Program, error) {
 		p.handle(p.fw, method, prefix+render.AssetDir+path, framework, p.pageCSP, h)
 	}
 	own(http.MethodGet, "/{file}", serveFile(func(req *http.Request) (*assetserve.Blob, bool) { return p.render.Asset(req.PathValue("file")) }))
-	own(http.MethodGet, "/search", http.HandlerFunc(p.search))
+	own(http.MethodGet, "/search", p.correlated(http.HandlerFunc(p.search)))
 	own(http.MethodGet, "/monaco/{path...}", serveFile(func(req *http.Request) (*assetserve.Blob, bool) { return p.render.MonacoFile(req.PathValue("path")) }))
 	own(http.MethodGet, "/code/{name}", serveFile(func(req *http.Request) (*assetserve.Blob, bool) {
 		return p.render.ContextFile(req.PathValue("name"), req.URL.Query().Get("k"))
@@ -175,12 +176,26 @@ func (p *Program) metered(page string, next http.Handler) http.Handler {
 	if !p.observing {
 		return next
 	}
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return p.correlated(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		started := time.Now()
-		done := p.m.Begin()
+		done := p.m.Begin(r.Context())
 		sw := &statusWriter{ResponseWriter: w}
 		defer func() { done(page, r.Method, cmp.Or(sw.status, http.StatusOK), started) }() // none written is a 200
 		next.ServeHTTP(sw, r)
+	}))
+}
+
+// correlated gives a request the identifier that every event about it carries, by its context, so that an app that has an Observer can tell which of the events are of one request. An
+// app with none makes no identifier. A request that already has one (it passed through here twice) keeps it.
+func (p *Program) correlated(next http.Handler) http.Handler {
+	if !p.observing {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if correlation.From(r.Context()) == "" {
+			r = r.WithContext(correlation.With(r.Context(), correlation.New()))
+		}
+		next.ServeHTTP(w, r)
 	})
 }
 
