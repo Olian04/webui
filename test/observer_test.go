@@ -37,7 +37,7 @@ func (r *recorder) Observe(e observe.Event) {
 		r.note("action " + e.Page + " " + e.Result.String())
 	case observe.Exported:
 		r.note("export " + e.Page + " " + e.Format.String())
-	case observe.Searched:
+	case observe.SearchSucceeded:
 		r.note("search")
 	case observe.SearchFailed:
 		r.note("search failed " + e.Page)

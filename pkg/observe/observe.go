@@ -40,7 +40,9 @@ type Observer interface {
 	Observe(e Event)
 }
 
-// Event is something that the app did and tells its [Observer]: a [RequestStarted], a [RequestFinished], a [PanelLoaded], an [ActionAnswered], an [Exported], a [Searched], a [SearchFailed] or a
+// Events are named for the thing and what became of it, in the past tense: a Request is Started or Finished, a Search Succeeded or Failed.
+//
+// Event is something that the app did and tells its [Observer]: a [RequestStarted], a [RequestFinished], a [PanelLoaded], an [ActionAnswered], an [Exported], a [SearchSucceeded], a [SearchFailed] or a
 // [NavFailed]. Only the library makes them, so an Observer is only ever handed one of these.
 type Event interface {
 	event()
@@ -98,8 +100,8 @@ type Exported struct {
 	Format ExportFormat
 }
 
-// Searched is a search that has been answered, across every page that is searched.
-type Searched struct {
+// SearchSucceeded is a search that has been answered, across every page that is searched.
+type SearchSucceeded struct {
 	// Started is when it was started.
 	Started time.Time
 }
@@ -121,7 +123,7 @@ func (RequestFinished) event() {}
 func (PanelLoaded) event()     {}
 func (ActionAnswered) event()  {}
 func (Exported) event()        {}
-func (Searched) event()        {}
+func (SearchSucceeded) event() {}
 func (SearchFailed) event()    {}
 func (NavFailed) event()       {}
 

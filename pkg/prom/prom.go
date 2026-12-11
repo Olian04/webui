@@ -173,7 +173,7 @@ func (r *Observer) Observe(e observe.Event) {
 		r.actions.WithLabelValues(e.Page, e.Result.String()).Inc()
 	case observe.Exported:
 		r.exports.WithLabelValues(e.Page, e.Format.String()).Inc()
-	case observe.Searched:
+	case observe.SearchSucceeded:
 		r.search.Observe(time.Since(e.Started).Seconds())
 	case observe.SearchFailed:
 		r.searchFails.WithLabelValues(e.Page).Inc()

@@ -79,7 +79,7 @@ func (v observing) Export(page, format string) {
 }
 
 func (v observing) Search(started time.Time) {
-	v.tell(observe.Searched{Started: started})
+	v.tell(observe.SearchSucceeded{Started: started})
 }
 func (v observing) SearchFailed(page string) {
 	v.tell(observe.SearchFailed{Page: page})
