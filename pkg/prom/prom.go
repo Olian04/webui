@@ -171,13 +171,13 @@ func (r *Observer) Observe(e observe.Event) {
 		}
 	case observe.ActionAnswered:
 		r.actions.WithLabelValues(e.Page, e.Result.String()).Inc()
-	case observe.Exported:
+	case observe.TableExported:
 		r.exports.WithLabelValues(e.Page, e.Format.String()).Inc()
-	case observe.SearchSucceeded:
+	case observe.SearchAnswered:
 		r.search.Observe(time.Since(e.Started).Seconds())
 	case observe.SearchFailed:
 		r.searchFails.WithLabelValues(e.Page).Inc()
-	case observe.NavFailed:
+	case observe.NavEntriesFailed:
 		r.navFails.WithLabelValues(e.Page).Inc()
 	}
 }

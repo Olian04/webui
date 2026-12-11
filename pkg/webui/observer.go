@@ -79,18 +79,18 @@ func (v observing) Export(ctx context.Context, page, format string) {
 	id := correlation.From(ctx)
 	switch format {
 	case ir.FormatCSV:
-		v.tell(ctx, observe.Exported{CorrelationID: id, Page: page, Format: observe.ExportCSV})
+		v.tell(ctx, observe.TableExported{CorrelationID: id, Page: page, Format: observe.ExportCSV})
 	case ir.FormatJSON:
-		v.tell(ctx, observe.Exported{CorrelationID: id, Page: page, Format: observe.ExportJSON})
+		v.tell(ctx, observe.TableExported{CorrelationID: id, Page: page, Format: observe.ExportJSON})
 	}
 }
 
 func (v observing) Search(ctx context.Context, started time.Time) {
-	v.tell(ctx, observe.SearchSucceeded{CorrelationID: correlation.From(ctx), Started: started})
+	v.tell(ctx, observe.SearchAnswered{CorrelationID: correlation.From(ctx), Started: started})
 }
 func (v observing) SearchFailed(ctx context.Context, page string) {
 	v.tell(ctx, observe.SearchFailed{CorrelationID: correlation.From(ctx), Page: page})
 }
-func (v observing) NavFailed(ctx context.Context, page string) {
-	v.tell(ctx, observe.NavFailed{CorrelationID: correlation.From(ctx), Page: page})
+func (v observing) NavEntriesFailed(ctx context.Context, page string) {
+	v.tell(ctx, observe.NavEntriesFailed{CorrelationID: correlation.From(ctx), Page: page})
 }

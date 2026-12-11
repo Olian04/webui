@@ -26,10 +26,10 @@ func TestLoggerWritesEveryEventWithItsCorrelationIDAtTheLevelItIsWorth(t *testin
 		observe.PanelLoaded{CorrelationID: "id1", Page: "/p", Kind: observe.LoadTable, Started: now, Err: errors.New("db down")},
 		observe.PanelLoaded{CorrelationID: "id1", Page: "/p", Kind: observe.LoadList, Started: now, Err: context.Canceled},
 		observe.ActionAnswered{CorrelationID: "id1", Page: "/p", Result: observe.ActionDenied},
-		observe.Exported{CorrelationID: "id1", Page: "/p", Format: observe.ExportCSV},
-		observe.SearchSucceeded{CorrelationID: "id1", Started: now},
+		observe.TableExported{CorrelationID: "id1", Page: "/p", Format: observe.ExportCSV},
+		observe.SearchAnswered{CorrelationID: "id1", Started: now},
 		observe.SearchFailed{CorrelationID: "id1", Page: "/p"},
-		observe.NavFailed{CorrelationID: "id1", Page: "/p"},
+		observe.NavEntriesFailed{CorrelationID: "id1", Page: "/p"},
 	} {
 		o.Observe(e)
 	}
@@ -56,5 +56,5 @@ func TestLoggerWritesEveryEventWithItsCorrelationIDAtTheLevelItIsWorth(t *testin
 func TestLoggerOfNilIsTheDefaultLogger(t *testing.T) {
 	t.Parallel()
 
-	observe.Logger(nil).Observe(observe.NavFailed{}) // does not panic
+	observe.Logger(nil).Observe(observe.NavEntriesFailed{}) // does not panic
 }

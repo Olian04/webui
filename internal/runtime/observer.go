@@ -16,4 +16,4 @@ func (noObserver) Action(context.Context, string, string)                 {}
 func (noObserver) Export(context.Context, string, string)                 {}
 func (noObserver) Search(context.Context, time.Time)                      {}
 func (noObserver) SearchFailed(context.Context, string)                   {}
-func (noObserver) NavFailed(context.Context, string)                      {}
+func (noObserver) NavEntriesFailed(context.Context, string)               {}

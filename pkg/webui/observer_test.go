@@ -72,11 +72,11 @@ func TestEveryObserverIsToldAndOneThatPanicsDoesNotStopTheRest(t *testing.T) {
 	var log bytes.Buffer
 	o := observerOf([]observe.Observer{&first, panicking{}, &last}, slog.New(slog.NewTextHandler(&log, nil)))
 	o.Action(ctx, "/p", ir.ResultDenied)
-	o.NavFailed(ctx, "/q")
+	o.NavEntriesFailed(ctx, "/q")
 	for _, got := range []*events{&first, &last} {
 		assert.Equal(t, len(got.got), 2)
 		assert.Equal(t, got.got[0].(observe.ActionAnswered).Result, observe.ActionDenied)
-		assert.Equal(t, got.got[1].(observe.NavFailed).Page, "/q")
+		assert.Equal(t, got.got[1].(observe.NavEntriesFailed).Page, "/q")
 	}
 	assert.Equal(t, strings.Count(log.String(), "an Observer panicked"), 2)
 }
@@ -107,7 +107,7 @@ func TestEveryEventCarriesTheCorrelationIDOfItsContext(t *testing.T) {
 	o.Export(ctx, "/p", ir.FormatCSV)
 	o.Search(ctx, time.Time{})
 	o.SearchFailed(ctx, "/p")
-	o.NavFailed(ctx, "/p")
+	o.NavEntriesFailed(ctx, "/p")
 	assert.Equal(t, len(got.got), 8)
 	for _, e := range got.got {
 		assert.Equal(t, reflect.ValueOf(e).FieldByName("CorrelationID").String(), "an-id")

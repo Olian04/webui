@@ -50,10 +50,12 @@ type Observer interface {
 // It is the library's own: the app does not take one from a header of the request, since a visitor who chose it could make two requests one.
 func CorrelationID(ctx context.Context) string { return correlation.From(ctx) }
 
-// Event is something that the app did and tells its [Observer]: a [RequestStarted], a [RequestFinished], a [PanelLoaded], an [ActionAnswered], an [Exported], a [SearchSucceeded], a [SearchFailed] or a
-// [NavFailed]. Only the library makes them, so an Observer is only ever handed one of these.
+// Event is something that the app did and tells its [Observer]: a [RequestStarted], a [RequestFinished], a [PanelLoaded], an [ActionAnswered], an [TableExported], a [SearchAnswered], a [SearchFailed] or a
+// [NavEntriesFailed]. Only the library makes them, so an Observer is only ever handed one of these.
 //
-// Events are named for the thing and what became of it, in the past tense: a Request is Started or Finished, a Search Succeeded or Failed.
+// Events are named for the thing and what became of it, in the past tense, and the thing is the application's own: a Request is Started or Finished, a Panel is Loaded (its Load is the application's),
+// an Action is Answered, a Table is Exported, a Search is Answered, and the Search or the NavEntries of a page Failed. An outcome that is one of several is a field of the event (Err, Result), and
+// an event of its own only when what happened is not the same thing: a search that is answered is the whole search, and a page's Search that failed is one that the answer is without.
 type Event interface {
 	event()
 }
@@ -117,8 +119,8 @@ type ActionAnswered struct {
 	Result ActionResult
 }
 
-// Exported is a table that has been exported.
-type Exported struct {
+// TableExported is a table that has been exported.
+type TableExported struct {
 	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
 	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
 	CorrelationID string
@@ -130,8 +132,8 @@ type Exported struct {
 	Format ExportFormat
 }
 
-// SearchSucceeded is a search that has been answered, across every page that is searched.
-type SearchSucceeded struct {
+// SearchAnswered is a search that has been answered, across every page that is searched.
+type SearchAnswered struct {
 	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
 	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
 	CorrelationID string
@@ -150,8 +152,8 @@ type SearchFailed struct {
 	Page string
 }
 
-// NavFailed is a page whose NavEntries failed or timed out, and is left out of the sidebar.
-type NavFailed struct {
+// NavEntriesFailed is a page whose NavEntries failed or timed out, and is left out of the sidebar.
+type NavEntriesFailed struct {
 	// CorrelationID is the identifier of the request that this happened in, a UUID that the library makes when the request is received. Every event of one request carries the same one,
 	// and the request's context carries it to the application's own code, where [CorrelationID] reads it back.
 	CorrelationID string
@@ -160,14 +162,14 @@ type NavFailed struct {
 	Page string
 }
 
-func (RequestStarted) event()  {}
-func (RequestFinished) event() {}
-func (PanelLoaded) event()     {}
-func (ActionAnswered) event()  {}
-func (Exported) event()        {}
-func (SearchSucceeded) event() {}
-func (SearchFailed) event()    {}
-func (NavFailed) event()       {}
+func (RequestStarted) event()   {}
+func (RequestFinished) event()  {}
+func (PanelLoaded) event()      {}
+func (ActionAnswered) event()   {}
+func (TableExported) event()    {}
+func (SearchAnswered) event()   {}
+func (SearchFailed) event()     {}
+func (NavEntriesFailed) event() {}
 
 // LoadKind is what a [PanelLoaded] event is a Load of: a closed set, with a name for each that String says.
 type LoadKind uint8

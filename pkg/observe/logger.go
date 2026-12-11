@@ -47,13 +47,13 @@ func (g logger) Observe(e Event) {
 		g.l.LogAttrs(ctx, level, "webui: panel loaded", attrs...)
 	case ActionAnswered:
 		g.l.LogAttrs(ctx, slog.LevelInfo, "webui: action answered", slog.String("correlation_id", e.CorrelationID), slog.String("page", e.Page), slog.String("result", e.Result.String()))
-	case Exported:
+	case TableExported:
 		g.l.LogAttrs(ctx, slog.LevelInfo, "webui: exported", slog.String("correlation_id", e.CorrelationID), slog.String("page", e.Page), slog.String("format", e.Format.String()))
-	case SearchSucceeded:
-		g.l.LogAttrs(ctx, slog.LevelInfo, "webui: search succeeded", slog.String("correlation_id", e.CorrelationID), slog.Duration("took", time.Since(e.Started)))
+	case SearchAnswered:
+		g.l.LogAttrs(ctx, slog.LevelInfo, "webui: search answered", slog.String("correlation_id", e.CorrelationID), slog.Duration("took", time.Since(e.Started)))
 	case SearchFailed:
 		g.l.LogAttrs(ctx, slog.LevelWarn, "webui: search failed", slog.String("correlation_id", e.CorrelationID), slog.String("page", e.Page))
-	case NavFailed:
-		g.l.LogAttrs(ctx, slog.LevelWarn, "webui: navigation failed", slog.String("correlation_id", e.CorrelationID), slog.String("page", e.Page))
+	case NavEntriesFailed:
+		g.l.LogAttrs(ctx, slog.LevelWarn, "webui: nav entries failed", slog.String("correlation_id", e.CorrelationID), slog.String("page", e.Page))
 	}
 }

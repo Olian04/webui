@@ -38,13 +38,13 @@ func (r *recorder) Observe(e observe.Event) {
 		r.note("load " + e.Kind.String() + " " + e.Page + " failed=" + http.StatusText(map[bool]int{true: 500, false: 200}[e.Err != nil]))
 	case observe.ActionAnswered:
 		r.note("action " + e.Page + " " + e.Result.String())
-	case observe.Exported:
+	case observe.TableExported:
 		r.note("export " + e.Page + " " + e.Format.String())
-	case observe.SearchSucceeded:
+	case observe.SearchAnswered:
 		r.note("search")
 	case observe.SearchFailed:
 		r.note("search failed " + e.Page)
-	case observe.NavFailed:
+	case observe.NavEntriesFailed:
 		r.note("nav failed " + e.Page)
 	}
 }

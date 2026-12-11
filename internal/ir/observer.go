@@ -14,7 +14,7 @@ type Observer interface {
 	Export(ctx context.Context, page, format string)
 	Search(ctx context.Context, started time.Time)
 	SearchFailed(ctx context.Context, page string)
-	NavFailed(ctx context.Context, page string)
+	NavEntriesFailed(ctx context.Context, page string)
 }
 
 // The kinds of Load that an Observer is told of.
