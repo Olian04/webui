@@ -31,8 +31,8 @@ is `""`: a page may have no primary action, but it may not have two.
 by `isError bool`, and then the two can both be true.
 
 ```go
-type Tone string
-const (ToneNeutral Tone = ""; TonePrimary; ToneOK; ToneWarning; ToneCritical)
+type Tone uint8
+const (ToneNeutral Tone = iota; ToneOK; ToneWarning; ToneCritical; TonePrimary)
 ```
 
 There are five tones because the design has five meanings. A sixth constant

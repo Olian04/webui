@@ -248,15 +248,16 @@ func (f Field) Ranged() bool {
 	return f.Kind == KindInt || f.Kind == KindFloat || f.Display == DisplayTime
 }
 
-// Tone is the semantic meaning of a badge.
-type Tone string
+// Tone is the semantic meaning of a badge. Its values are those of the public Tone, and of the renderer's, in the same order (a test pins it), so a conversion between them is the one that
+// the type allows.
+type Tone uint8
 
-// The tones, matching the design's five meanings (neutral is the zero value).
+// The tones (neutral is the zero value).
 const (
-	ToneNeutral  Tone = ""
-	ToneOK       Tone = "ok"
-	ToneWarning  Tone = "warn"
-	ToneCritical Tone = "bad"
+	ToneNeutral Tone = iota
+	ToneOK
+	ToneWarning
+	ToneCritical
 )
 
 // Rules is one struct for every value kind. pkg/webui guarantees only the
