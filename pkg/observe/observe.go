@@ -40,10 +40,10 @@ type Observer interface {
 	Observe(e Event)
 }
 
-// Events are named for the thing and what became of it, in the past tense: a Request is Started or Finished, a Search Succeeded or Failed.
-//
 // Event is something that the app did and tells its [Observer]: a [RequestStarted], a [RequestFinished], a [PanelLoaded], an [ActionAnswered], an [Exported], a [SearchSucceeded], a [SearchFailed] or a
 // [NavFailed]. Only the library makes them, so an Observer is only ever handed one of these.
+//
+// Events are named for the thing and what became of it, in the past tense: a Request is Started or Finished, a Search Succeeded or Failed.
 type Event interface {
 	event()
 }
