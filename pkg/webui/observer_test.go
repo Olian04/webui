@@ -10,13 +10,14 @@ import (
 	"time"
 
 	"github.com/Olian04/webui/internal/ir"
+	"github.com/Olian04/webui/pkg/observe"
 	"github.com/Olian04/webui/test/util/assert"
 )
 
 // events is an Observer that keeps what it is told.
-type events struct{ got []Event }
+type events struct{ got []observe.Event }
 
-func (e *events) Observe(_ context.Context, ev Event) { e.got = append(e.got, ev) }
+func (e *events) Observe(_ context.Context, ev observe.Event) { e.got = append(e.got, ev) }
 
 // Every name that the runtime tells an Observer is one that a public type has, and says as String: a kind, a result or a format that was
 // added to the runtime and not here would be left unobserved without a word.
@@ -31,12 +32,12 @@ func TestEveryNameTheRuntimeTellsAnObserverIsOneThatTheEventsHave(t *testing.T) 
 		assert.Equal(t, actionResults[name].String(), name)
 	}
 	assert.Equal(t, len(actionResults), len(ir.Results))
-	assert.Equal(t, ExportCSV.String(), ir.FormatCSV)
-	assert.Equal(t, ExportJSON.String(), ir.FormatJSON)
+	assert.Equal(t, observe.ExportCSV.String(), ir.FormatCSV)
+	assert.Equal(t, observe.ExportJSON.String(), ir.FormatJSON)
 	assert.Equal(t, len(ir.Formats), 2)
 
 	var got events
-	o := observerOf([]Observer{&got}, nil)
+	o := observerOf([]observe.Observer{&got}, nil)
 	for _, name := range ir.LoadKinds {
 		o.Load(context.Background(), "/p", name, time.Time{}, nil)
 	}
@@ -65,26 +66,26 @@ func TestEveryObserverIsToldAndOneThatPanicsDoesNotStopTheRest(t *testing.T) {
 
 	var first, last events
 	var log bytes.Buffer
-	o := observerOf([]Observer{&first, panicking{}, &last}, slog.New(slog.NewTextHandler(&log, nil)))
+	o := observerOf([]observe.Observer{&first, panicking{}, &last}, slog.New(slog.NewTextHandler(&log, nil)))
 	o.Action(context.Background(), "/p", ir.ResultDenied)
 	o.NavFailed(context.Background(), "/q")
 	for _, got := range []*events{&first, &last} {
 		assert.Equal(t, len(got.got), 2)
-		assert.Equal(t, got.got[0].(ActionAnswered).Result, ActionDenied)
-		assert.Equal(t, got.got[1].(NavFailed).Page, "/q")
+		assert.Equal(t, got.got[0].(observe.ActionAnswered).Result, observe.ActionDenied)
+		assert.Equal(t, got.got[1].(observe.NavFailed).Page, "/q")
 	}
 	assert.Equal(t, strings.Count(log.String(), "an Observer panicked"), 2)
 }
 
 type panicking struct{}
 
-func (panicking) Observe(context.Context, Event) { panic("boom") }
+func (panicking) Observe(context.Context, observe.Event) { panic("boom") }
 
 // A nil Observer is a declaration's mistake, found when the app is compiled.
 func TestANilObserverIsRefusedAtCompile(t *testing.T) {
 	t.Parallel()
 
-	_, err := App{Observers: []Observer{nil}, Pages: Pages{Page[NoArgs]{Path: "/", View: Stack{}}}}.Compile("/admin")
+	_, err := App{Observers: []observe.Observer{nil}, Pages: Pages{Page[NoArgs]{Path: "/", View: Stack{}}}}.Compile("/admin")
 	assert.True(t, errors.Is(err, ErrNil))
 	assert.Contains(t, err.Error(), "App.Observers[0]")
 }

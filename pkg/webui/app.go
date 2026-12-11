@@ -6,6 +6,7 @@ import (
 	"reflect"
 
 	"github.com/Olian04/webui/internal/ir"
+	"github.com/Olian04/webui/pkg/observe"
 )
 
 // App is the declaration of an admin UI. Compile produces the runtime handler.
@@ -40,16 +41,16 @@ type App struct {
 
 	// Observers are told what the app does, each of them of every event, so that the program can count it or keep a record of it: the requests each page answers and how long they take,
 	// how long the application's Load functions take and how often they fail, what actions come to, searches, exports, and the sidebar entries of pages that list several. An
-	// [Observer] takes the events it cares about and ignores the rest, so one program can have a counter and a log, or an audit trail, side by side. The
+	// [observe.Observer] takes the events it cares about and ignores the rest, so one program can have a counter and a log, or an audit trail, side by side. The
 	// [github.com/Olian04/webui/pkg/prom] package makes one of a Prometheus registry, and the program can write one of its own for any other kind. Left empty, the app counts nothing.
 	//
 	// The app serves none of it. The program serves what it collects where it serves the rest of its own, so what is exposed, where, and to whom stay its decisions:
 	//
 	//	reg := prometheus.NewRegistry()
 	//	observer, err := prom.New(reg)
-	//	handler := webui.App{Observers: []webui.Observer{observer, auditLog}, Pages: pages}.MustCompile("/admin")
+	//	handler := webui.App{Observers: []observe.Observer{observer, auditLog}, Pages: pages}.MustCompile("/admin")
 	//	http.Handle("/metrics", promhttp.HandlerFor(reg, promhttp.HandlerOpts{}))
-	Observers []Observer
+	Observers []observe.Observer
 
 	// Logger is where the app says what went wrong that it could not tell the visitor: a Load that
 	// failed, a panic in the application's code, a table export that was cut. It is a

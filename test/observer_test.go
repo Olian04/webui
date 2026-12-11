@@ -8,6 +8,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/Olian04/webui/pkg/observe"
 	"github.com/Olian04/webui/pkg/webui"
 	"github.com/Olian04/webui/test/util/assert"
 )
@@ -24,23 +25,23 @@ func (r *recorder) note(s string) {
 	r.calls = append(r.calls, s)
 }
 
-func (r *recorder) Observe(_ context.Context, e webui.Event) {
+func (r *recorder) Observe(_ context.Context, e observe.Event) {
 	switch e := e.(type) {
-	case webui.RequestStarted:
+	case observe.RequestStarted:
 		r.note("request started")
-	case webui.RequestFinished:
+	case observe.RequestFinished:
 		r.note("request " + e.Method + " " + e.Page + " " + http.StatusText(e.Status))
-	case webui.PanelLoaded:
+	case observe.PanelLoaded:
 		r.note("load " + e.Kind.String() + " " + e.Page + " failed=" + http.StatusText(map[bool]int{true: 500, false: 200}[e.Err != nil]))
-	case webui.ActionAnswered:
+	case observe.ActionAnswered:
 		r.note("action " + e.Page + " " + e.Result.String())
-	case webui.Exported:
+	case observe.Exported:
 		r.note("export " + e.Page + " " + e.Format.String())
-	case webui.Searched:
+	case observe.Searched:
 		r.note("search")
-	case webui.SearchFailed:
+	case observe.SearchFailed:
 		r.note("search failed " + e.Page)
-	case webui.NavFailed:
+	case observe.NavFailed:
 		r.note("nav failed " + e.Page)
 	}
 }
@@ -55,7 +56,7 @@ func TestAnAppTellsAnObserverOfTheProgramsOwnWhatItDoes(t *testing.T) {
 	t.Parallel()
 
 	var rec recorder
-	h := webui.App{Observers: []webui.Observer{&rec}, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p", View: webui.Form[thing]{
+	h := webui.App{Observers: []observe.Observer{&rec}, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p", View: webui.Form[thing]{
 		Load:   func(context.Context) (thing, webui.Loaded) { return thing{Name: "x"}, webui.Ready() },
 		Fields: []webui.Accessor[thing]{thingName},
 		Submit: webui.Action[thing]{Run: func(context.Context, thing) (webui.Outcome, error) { return webui.Success("done"), nil }},
@@ -81,8 +82,8 @@ type audit struct {
 	rows []string
 }
 
-func (a *audit) Observe(ctx context.Context, e webui.Event) {
-	if e, ok := e.(webui.ActionAnswered); ok {
+func (a *audit) Observe(ctx context.Context, e observe.Event) {
+	if e, ok := e.(observe.ActionAnswered); ok {
 		a.mu.Lock()
 		defer a.mu.Unlock()
 		who, _ := ctx.Value(visitorKey{}).(string)
@@ -95,7 +96,7 @@ func TestSeveralObserversEachTakeWhatTheyCareAboutAndAnAuditOneKnowsTheVisitorFr
 
 	var rec recorder
 	var trail audit
-	app := webui.App{Observers: []webui.Observer{&rec, &trail}, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p", View: webui.Form[thing]{
+	app := webui.App{Observers: []observe.Observer{&rec, &trail}, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p", View: webui.Form[thing]{
 		Load:   func(context.Context) (thing, webui.Loaded) { return thing{Name: "x"}, webui.Ready() },
 		Fields: []webui.Accessor[thing]{thingName},
 		Submit: webui.Action[thing]{Run: func(context.Context, thing) (webui.Outcome, error) { return webui.Success("done"), nil }},

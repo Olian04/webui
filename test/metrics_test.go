@@ -10,6 +10,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
+	"github.com/Olian04/webui/pkg/observe"
 	"github.com/Olian04/webui/pkg/prom"
 	"github.com/Olian04/webui/pkg/webui"
 	"github.com/Olian04/webui/test/util/assert"
@@ -25,8 +26,8 @@ var (
 	}
 )
 
-// observe is what counts into reg, as a program would make it.
-func observe(reg prometheus.Registerer) webui.Observer {
+// countInto is what counts into reg, as a program would make it.
+func countInto(reg prometheus.Registerer) observe.Observer {
 	observer, err := prom.New(reg)
 	if err != nil {
 		panic(err)
@@ -37,9 +38,9 @@ func observe(reg prometheus.Registerer) webui.Observer {
 // metricsApp is a page of one thing, a list of things and a search, whose loaders and actions
 // fail when told to.
 func metricsApp(reg prometheus.Registerer, loadErr, runErr error) http.Handler {
-	var observers []webui.Observer // none, for an app that is given no registry: it counts nothing
+	var observers []observe.Observer // none, for an app that is given no registry: it counts nothing
 	if reg != nil {
-		observers = append(observers, observe(reg))
+		observers = append(observers, countInto(reg))
 	}
 	return webui.App{Observers: observers, Pages: webui.Pages{
 		webui.Page[thingArgs]{
@@ -221,7 +222,7 @@ func TestAnAppCompiledAgainOrAnotherGivenTheSameRegistryCountsIntoTheSameMetrics
 	second := metricsApp(reg, nil, nil) // the same app again
 	serve(second, http.MethodGet, "/admin/thing/a")
 	serve(first, http.MethodGet, "/admin/thing/a") // and the first goes on counting too
-	other, err := webui.App{Observers: []webui.Observer{observe(reg)}, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/", View: webui.Stack{}}}}.Compile("/admin")
+	other, err := webui.App{Observers: []observe.Observer{countInto(reg)}, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/", View: webui.Stack{}}}}.Compile("/admin")
 	assert.NoError(t, err)
 	serve(other, http.MethodGet, "/admin/")
 
@@ -238,7 +239,7 @@ func TestWrappingTheRegistryForEachAppKeepsTheirCountsApart(t *testing.T) {
 	one := prometheus.NewRegistry()
 	for _, name := range []string{"a", "b"} {
 		wrapped := prometheus.WrapRegistererWith(prometheus.Labels{"app": name}, one)
-		h, err := webui.App{Observers: []webui.Observer{observe(wrapped)}, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/", View: webui.Stack{}}}}.Compile("/" + name)
+		h, err := webui.App{Observers: []observe.Observer{countInto(wrapped)}, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/", View: webui.Stack{}}}}.Compile("/" + name)
 		assert.NoError(t, err)
 		serve(h, http.MethodGet, "/"+name+"/")
 	}

@@ -934,7 +934,7 @@
 //
 // # Metrics
 //
-// An app can count what it does by being given an [Observer]: [App.Observers]. The
+// An app can count what it does by being given [observe.Observer]s, in [App.Observers] (the [github.com/Olian04/webui/pkg/observe] package has the Observer and the events it is told). The
 // [github.com/Olian04/webui/pkg/prom] package makes one of a Prometheus registry,
 // and a program that counts some other way writes one of its own. It is its own package so
 // that a program that does not count with Prometheus does not link the Prometheus client.
@@ -950,7 +950,7 @@
 //
 //	reg := prometheus.NewRegistry()
 //	observer, err := prom.New(reg)
-//	handler := webui.App{Observers: []webui.Observer{observer}, Pages: pages}.MustCompile("/admin")
+//	handler := webui.App{Observers: []observe.Observer{observer}, Pages: pages}.MustCompile("/admin")
 //	http.Handle("/metrics", promhttp.HandlerFor(reg, promhttp.HandlerOpts{}))
 //
 // The app serves none of it. The program registers its own registry and serves it with

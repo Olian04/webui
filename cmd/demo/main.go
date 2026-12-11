@@ -47,6 +47,7 @@ import (
 	// the program should be small: the editor then highlights TypeScript and checks nothing.
 	_ "github.com/Olian04/webui/pkg/codeeditor/typescript"
 	"github.com/Olian04/webui/pkg/icon/fontawesome"
+	"github.com/Olian04/webui/pkg/observe"
 	"github.com/Olian04/webui/pkg/prom"
 	"github.com/Olian04/webui/pkg/webui"
 )
@@ -202,7 +203,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	a.Observers = []webui.Observer{observer}
+	a.Observers = []observe.Observer{observer}
 	if *broken {
 		a.Pages = append(slices.Clone(a.Pages), brokenPages...)
 	}
