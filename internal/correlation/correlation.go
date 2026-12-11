@@ -1,4 +1,7 @@
-// Package correlation makes the identifier that one request is told by, and carries it in the request's context.
+// Package correlation makes the identifiers that a request and its operations are told by, and carries the request's in its context.
+//
+// Both are random and in the form that W3C Trace Context gives them, so that a program can hand them to a tracer or send them on in a traceparent header: a request's is a trace-id (16 bytes, as
+// 32 lowercase hexadecimal digits) and an operation's is as long as a parent-id (8 bytes, as 16), and neither is all zeros, which the specification forbids.
 package correlation
 
 import (
@@ -10,25 +13,24 @@ import (
 
 type key struct{}
 
-// New is a random (version 4) UUID, in its usual text form.
-func New() string {
-	var b [16]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		panic(err) // the system's source of randomness failing is not a thing that a request can recover from
+// New is the identifier of a request: 16 random bytes that are not all zero, as 32 lowercase hexadecimal digits, the form of a W3C trace-id.
+func New() string { return random(16) }
+
+// NewOperation is the identifier of an operation: 8 random bytes that are not all zero, as 16 lowercase hexadecimal digits, the form of a W3C parent-id.
+func NewOperation() string { return random(8) }
+
+func random(n int) string {
+	b := make([]byte, n)
+	for {
+		if _, err := rand.Read(b); err != nil {
+			panic(err) // the system's source of randomness failing is not a thing that a request can recover from
+		}
+		for _, c := range b {
+			if c != 0 {
+				return hex.EncodeToString(b)
+			}
+		}
 	}
-	b[6] = b[6]&0x0f | 0x40
-	b[8] = b[8]&0x3f | 0x80
-	var s [36]byte
-	hex.Encode(s[0:8], b[0:4])
-	s[8] = '-'
-	hex.Encode(s[9:13], b[4:6])
-	s[13] = '-'
-	hex.Encode(s[14:18], b[6:8])
-	s[18] = '-'
-	hex.Encode(s[19:23], b[8:10])
-	s[23] = '-'
-	hex.Encode(s[24:], b[10:])
-	return string(s[:])
 }
 
 // With is the context that carries id.

@@ -82,7 +82,7 @@ func TestEveryEventIsNamedSubjectOutcomeAndHasItsOutcomesFields(t *testing.T) {
 			continue
 		}
 		subject, outcome := m[1], m[2]
-		want := map[string]string{"CorrelationID": "string", "SpanID": "string"}
+		want := map[string]string{"CorrelationID": "string", "OperationID": "string"}
 		switch outcome {
 		case "Finished":
 			want["Started"] = "time.Time"

@@ -177,7 +177,7 @@ func TestEveryEventOfARequestCarriesItsCorrelationIDAndTheAppReadsItFromTheConte
 			post = id(r)
 		}
 	}
-	assert.True(t, len(get) == 36 && post != "" && get != post)
+	assert.True(t, len(get) == 32 && post != "" && get != post)
 	var gets, posts int
 	for _, r := range rec.rows {
 		switch id(r) {
@@ -229,7 +229,7 @@ func TestEveryCallbackIsHandedTheCorrelationIDAndTheLogCarriesIt(t *testing.T) {
 	mu.Lock()
 	defer mu.Unlock()
 	for _, where := range []string{"page guard", "load", "action guard", "run"} {
-		assert.True(t, len(seen[where]) == 36)
+		assert.True(t, len(seen[where]) == 32)
 	}
 	assert.Contains(t, logged.String(), "correlation_id="+seen["run"]) // the failed action is logged with the id that its Run was handed
 }
@@ -247,7 +247,7 @@ func TestAnAppWithNoObserverHasACorrelationIDToo(t *testing.T) {
 		Fields: []webui.Accessor[thing]{thingName},
 	}}}}.MustCompile("/admin")
 	assert.Equal(t, serve(h, http.MethodGet, "/admin/p").Code, http.StatusOK)
-	assert.Equal(t, len(got), 36)
+	assert.Equal(t, len(got), 32)
 }
 
 // all keeps every event, to see how they pair.
@@ -262,7 +262,7 @@ func (a *all) Observe(e observe.Event) {
 	a.es = append(a.es, e)
 }
 
-// Every Started that the runtime tells is ended by one Finished or Failed with the same SpanID and no other, whatever the request came to: nothing is left started.
+// Every Started that the runtime tells is ended by one Finished or Failed with the same OperationID and no other, whatever the request came to: nothing is left started.
 func TestEveryStartedTheRuntimeTellsIsEndedByOneFinishedOrFailedOfItsSpan(t *testing.T) {
 	t.Parallel()
 
@@ -293,7 +293,7 @@ func TestEveryStartedTheRuntimeTellsIsEndedByOneFinishedOrFailedOfItsSpan(t *tes
 	started, ended := map[string]string{}, map[string]int{}
 	for _, e := range rec.es {
 		v := reflect.ValueOf(e)
-		name, span := v.Type().Name(), v.FieldByName("SpanID").String()
+		name, span := v.Type().Name(), v.FieldByName("OperationID").String()
 		switch {
 		case strings.HasSuffix(name, "Started"):
 			assert.True(t, started[span] == "")

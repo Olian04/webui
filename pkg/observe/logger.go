@@ -26,47 +26,47 @@ type logger struct{ l *slog.Logger }
 func (g logger) Observe(e Event) {
 	switch e := e.(type) {
 	case RequestStarted:
-		g.line(slog.LevelDebug, "request started", e.CorrelationID, slog.String("span_id", e.SpanID), slog.String("page", e.Page), slog.String("method", e.Method))
+		g.line(slog.LevelDebug, "request started", e.CorrelationID, slog.String("operation_id", e.OperationID), slog.String("page", e.Page), slog.String("method", e.Method))
 	case RequestFinished:
 		level := slog.LevelInfo
 		if e.Status >= 500 {
 			level = slog.LevelError
 		}
-		g.line(level, "request finished", e.CorrelationID, slog.String("span_id", e.SpanID), slog.String("page", e.Page), slog.String("method", e.Method), slog.Int("status", e.Status), took(e.Started))
+		g.line(level, "request finished", e.CorrelationID, slog.String("operation_id", e.OperationID), slog.String("page", e.Page), slog.String("method", e.Method), slog.Int("status", e.Status), took(e.Started))
 	case LoadStarted:
-		g.line(slog.LevelDebug, "load started", e.CorrelationID, slog.String("span_id", e.SpanID), slog.String("page", e.Page), slog.String("kind", e.Kind.String()))
+		g.line(slog.LevelDebug, "load started", e.CorrelationID, slog.String("operation_id", e.OperationID), slog.String("page", e.Page), slog.String("kind", e.Kind.String()))
 	case LoadFinished:
-		g.line(slog.LevelDebug, "load finished", e.CorrelationID, slog.String("span_id", e.SpanID), slog.String("page", e.Page), slog.String("kind", e.Kind.String()), took(e.Started))
+		g.line(slog.LevelDebug, "load finished", e.CorrelationID, slog.String("operation_id", e.OperationID), slog.String("page", e.Page), slog.String("kind", e.Kind.String()), took(e.Started))
 	case LoadFailed:
-		g.line(failed(e.Err, slog.LevelError), "load failed", e.CorrelationID, slog.String("span_id", e.SpanID), slog.String("page", e.Page), slog.String("kind", e.Kind.String()), took(e.Started), slog.String("err", e.Err.Error()))
+		g.line(failed(e.Err, slog.LevelError), "load failed", e.CorrelationID, slog.String("operation_id", e.OperationID), slog.String("page", e.Page), slog.String("kind", e.Kind.String()), took(e.Started), slog.String("err", e.Err.Error()))
 	case ActionStarted:
-		g.line(slog.LevelDebug, "action started", e.CorrelationID, slog.String("span_id", e.SpanID), slog.String("page", e.Page))
+		g.line(slog.LevelDebug, "action started", e.CorrelationID, slog.String("operation_id", e.OperationID), slog.String("page", e.Page))
 	case ActionFinished:
-		g.line(slog.LevelInfo, "action finished", e.CorrelationID, slog.String("span_id", e.SpanID), slog.String("page", e.Page), slog.String("result", e.Result.String()), took(e.Started))
+		g.line(slog.LevelInfo, "action finished", e.CorrelationID, slog.String("operation_id", e.OperationID), slog.String("page", e.Page), slog.String("result", e.Result.String()), took(e.Started))
 	case ActionFailed:
-		g.line(failed(e.Err, slog.LevelError), "action failed", e.CorrelationID, slog.String("span_id", e.SpanID), slog.String("page", e.Page), took(e.Started), slog.String("err", e.Err.Error()))
+		g.line(failed(e.Err, slog.LevelError), "action failed", e.CorrelationID, slog.String("operation_id", e.OperationID), slog.String("page", e.Page), took(e.Started), slog.String("err", e.Err.Error()))
 	case ExportStarted:
-		g.line(slog.LevelDebug, "export started", e.CorrelationID, slog.String("span_id", e.SpanID), slog.String("page", e.Page), slog.String("format", e.Format.String()))
+		g.line(slog.LevelDebug, "export started", e.CorrelationID, slog.String("operation_id", e.OperationID), slog.String("page", e.Page), slog.String("format", e.Format.String()))
 	case ExportFinished:
-		g.line(slog.LevelInfo, "export finished", e.CorrelationID, slog.String("span_id", e.SpanID), slog.String("page", e.Page), slog.String("format", e.Format.String()), took(e.Started))
+		g.line(slog.LevelInfo, "export finished", e.CorrelationID, slog.String("operation_id", e.OperationID), slog.String("page", e.Page), slog.String("format", e.Format.String()), took(e.Started))
 	case ExportFailed:
-		g.line(failed(e.Err, slog.LevelError), "export failed", e.CorrelationID, slog.String("span_id", e.SpanID), slog.String("page", e.Page), slog.String("format", e.Format.String()), took(e.Started), slog.String("err", e.Err.Error()))
+		g.line(failed(e.Err, slog.LevelError), "export failed", e.CorrelationID, slog.String("operation_id", e.OperationID), slog.String("page", e.Page), slog.String("format", e.Format.String()), took(e.Started), slog.String("err", e.Err.Error()))
 	case SearchStarted:
-		g.line(slog.LevelDebug, "search started", e.CorrelationID, slog.String("span_id", e.SpanID))
+		g.line(slog.LevelDebug, "search started", e.CorrelationID, slog.String("operation_id", e.OperationID))
 	case SearchFinished:
-		g.line(slog.LevelInfo, "search finished", e.CorrelationID, slog.String("span_id", e.SpanID), took(e.Started))
+		g.line(slog.LevelInfo, "search finished", e.CorrelationID, slog.String("operation_id", e.OperationID), took(e.Started))
 	case SearchPageStarted:
-		g.line(slog.LevelDebug, "search page started", e.CorrelationID, slog.String("span_id", e.SpanID), slog.String("page", e.Page))
+		g.line(slog.LevelDebug, "search page started", e.CorrelationID, slog.String("operation_id", e.OperationID), slog.String("page", e.Page))
 	case SearchPageFinished:
-		g.line(slog.LevelDebug, "search page finished", e.CorrelationID, slog.String("span_id", e.SpanID), slog.String("page", e.Page), took(e.Started))
+		g.line(slog.LevelDebug, "search page finished", e.CorrelationID, slog.String("operation_id", e.OperationID), slog.String("page", e.Page), took(e.Started))
 	case SearchPageFailed:
-		g.line(failed(e.Err, slog.LevelWarn), "search page failed", e.CorrelationID, slog.String("span_id", e.SpanID), slog.String("page", e.Page), took(e.Started), slog.String("err", e.Err.Error()))
+		g.line(failed(e.Err, slog.LevelWarn), "search page failed", e.CorrelationID, slog.String("operation_id", e.OperationID), slog.String("page", e.Page), took(e.Started), slog.String("err", e.Err.Error()))
 	case NavEntriesStarted:
-		g.line(slog.LevelDebug, "nav entries started", e.CorrelationID, slog.String("span_id", e.SpanID), slog.String("page", e.Page))
+		g.line(slog.LevelDebug, "nav entries started", e.CorrelationID, slog.String("operation_id", e.OperationID), slog.String("page", e.Page))
 	case NavEntriesFinished:
-		g.line(slog.LevelDebug, "nav entries finished", e.CorrelationID, slog.String("span_id", e.SpanID), slog.String("page", e.Page), took(e.Started))
+		g.line(slog.LevelDebug, "nav entries finished", e.CorrelationID, slog.String("operation_id", e.OperationID), slog.String("page", e.Page), took(e.Started))
 	case NavEntriesFailed:
-		g.line(failed(e.Err, slog.LevelWarn), "nav entries failed", e.CorrelationID, slog.String("span_id", e.SpanID), slog.String("page", e.Page), took(e.Started), slog.String("err", e.Err.Error()))
+		g.line(failed(e.Err, slog.LevelWarn), "nav entries failed", e.CorrelationID, slog.String("operation_id", e.OperationID), slog.String("page", e.Page), took(e.Started), slog.String("err", e.Err.Error()))
 	}
 }
 

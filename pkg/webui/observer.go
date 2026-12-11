@@ -59,10 +59,10 @@ func (v observing) tell(ctx context.Context, e observe.Event) {
 var exportFormats = map[string]observe.ExportFormat{ir.FormatCSV: observe.ExportCSV, ir.FormatJSON: observe.ExportJSON}
 
 func (v observing) Begin(ctx context.Context, page, method string) func(status int) {
-	id, op, started := correlation.From(ctx), correlation.New(), time.Now()
-	v.tell(ctx, observe.RequestStarted{CorrelationID: id, SpanID: op, Page: page, Method: method})
+	id, op, started := correlation.From(ctx), correlation.NewOperation(), time.Now()
+	v.tell(ctx, observe.RequestStarted{CorrelationID: id, OperationID: op, Page: page, Method: method})
 	return func(status int) {
-		v.tell(ctx, observe.RequestFinished{CorrelationID: id, SpanID: op, Page: page, Method: method, Status: status, Started: started})
+		v.tell(ctx, observe.RequestFinished{CorrelationID: id, OperationID: op, Page: page, Method: method, Status: status, Started: started})
 	}
 }
 
@@ -71,27 +71,27 @@ func (v observing) Load(ctx context.Context, page, kind string) func(err error) 
 	if !ok {
 		return func(error) {}
 	}
-	id, op, started := correlation.From(ctx), correlation.New(), time.Now()
-	v.tell(ctx, observe.LoadStarted{CorrelationID: id, SpanID: op, Page: page, Kind: k})
+	id, op, started := correlation.From(ctx), correlation.NewOperation(), time.Now()
+	v.tell(ctx, observe.LoadStarted{CorrelationID: id, OperationID: op, Page: page, Kind: k})
 	return func(err error) {
 		if err != nil {
-			v.tell(ctx, observe.LoadFailed{CorrelationID: id, SpanID: op, Page: page, Kind: k, Started: started, Err: err})
+			v.tell(ctx, observe.LoadFailed{CorrelationID: id, OperationID: op, Page: page, Kind: k, Started: started, Err: err})
 			return
 		}
-		v.tell(ctx, observe.LoadFinished{CorrelationID: id, SpanID: op, Page: page, Kind: k, Started: started})
+		v.tell(ctx, observe.LoadFinished{CorrelationID: id, OperationID: op, Page: page, Kind: k, Started: started})
 	}
 }
 
 func (v observing) Action(ctx context.Context, page string) func(result string, err error) {
-	id, op, started := correlation.From(ctx), correlation.New(), time.Now()
-	v.tell(ctx, observe.ActionStarted{CorrelationID: id, SpanID: op, Page: page})
+	id, op, started := correlation.From(ctx), correlation.NewOperation(), time.Now()
+	v.tell(ctx, observe.ActionStarted{CorrelationID: id, OperationID: op, Page: page})
 	return func(result string, err error) {
 		if err != nil {
-			v.tell(ctx, observe.ActionFailed{CorrelationID: id, SpanID: op, Page: page, Started: started, Err: err})
+			v.tell(ctx, observe.ActionFailed{CorrelationID: id, OperationID: op, Page: page, Started: started, Err: err})
 			return
 		}
 		if r, ok := actionResults[result]; ok {
-			v.tell(ctx, observe.ActionFinished{CorrelationID: id, SpanID: op, Page: page, Result: r, Started: started})
+			v.tell(ctx, observe.ActionFinished{CorrelationID: id, OperationID: op, Page: page, Result: r, Started: started})
 		}
 	}
 }
@@ -101,43 +101,43 @@ func (v observing) Export(ctx context.Context, page, format string) func(err err
 	if !ok {
 		return func(error) {}
 	}
-	id, op, started := correlation.From(ctx), correlation.New(), time.Now()
-	v.tell(ctx, observe.ExportStarted{CorrelationID: id, SpanID: op, Page: page, Format: f})
+	id, op, started := correlation.From(ctx), correlation.NewOperation(), time.Now()
+	v.tell(ctx, observe.ExportStarted{CorrelationID: id, OperationID: op, Page: page, Format: f})
 	return func(err error) {
 		if err != nil {
-			v.tell(ctx, observe.ExportFailed{CorrelationID: id, SpanID: op, Page: page, Format: f, Started: started, Err: err})
+			v.tell(ctx, observe.ExportFailed{CorrelationID: id, OperationID: op, Page: page, Format: f, Started: started, Err: err})
 			return
 		}
-		v.tell(ctx, observe.ExportFinished{CorrelationID: id, SpanID: op, Page: page, Format: f, Started: started})
+		v.tell(ctx, observe.ExportFinished{CorrelationID: id, OperationID: op, Page: page, Format: f, Started: started})
 	}
 }
 
 func (v observing) Search(ctx context.Context) func() {
-	id, op, started := correlation.From(ctx), correlation.New(), time.Now()
-	v.tell(ctx, observe.SearchStarted{CorrelationID: id, SpanID: op})
-	return func() { v.tell(ctx, observe.SearchFinished{CorrelationID: id, SpanID: op, Started: started}) }
+	id, op, started := correlation.From(ctx), correlation.NewOperation(), time.Now()
+	v.tell(ctx, observe.SearchStarted{CorrelationID: id, OperationID: op})
+	return func() { v.tell(ctx, observe.SearchFinished{CorrelationID: id, OperationID: op, Started: started}) }
 }
 
 func (v observing) SearchPage(ctx context.Context, page string) func(err error) {
-	id, op, started := correlation.From(ctx), correlation.New(), time.Now()
-	v.tell(ctx, observe.SearchPageStarted{CorrelationID: id, SpanID: op, Page: page})
+	id, op, started := correlation.From(ctx), correlation.NewOperation(), time.Now()
+	v.tell(ctx, observe.SearchPageStarted{CorrelationID: id, OperationID: op, Page: page})
 	return func(err error) {
 		if err != nil {
-			v.tell(ctx, observe.SearchPageFailed{CorrelationID: id, SpanID: op, Page: page, Started: started, Err: err})
+			v.tell(ctx, observe.SearchPageFailed{CorrelationID: id, OperationID: op, Page: page, Started: started, Err: err})
 			return
 		}
-		v.tell(ctx, observe.SearchPageFinished{CorrelationID: id, SpanID: op, Page: page, Started: started})
+		v.tell(ctx, observe.SearchPageFinished{CorrelationID: id, OperationID: op, Page: page, Started: started})
 	}
 }
 
 func (v observing) NavEntries(ctx context.Context, page string) func(err error) {
-	id, op, started := correlation.From(ctx), correlation.New(), time.Now()
-	v.tell(ctx, observe.NavEntriesStarted{CorrelationID: id, SpanID: op, Page: page})
+	id, op, started := correlation.From(ctx), correlation.NewOperation(), time.Now()
+	v.tell(ctx, observe.NavEntriesStarted{CorrelationID: id, OperationID: op, Page: page})
 	return func(err error) {
 		if err != nil {
-			v.tell(ctx, observe.NavEntriesFailed{CorrelationID: id, SpanID: op, Page: page, Started: started, Err: err})
+			v.tell(ctx, observe.NavEntriesFailed{CorrelationID: id, OperationID: op, Page: page, Started: started, Err: err})
 			return
 		}
-		v.tell(ctx, observe.NavEntriesFinished{CorrelationID: id, SpanID: op, Page: page, Started: started})
+		v.tell(ctx, observe.NavEntriesFinished{CorrelationID: id, OperationID: op, Page: page, Started: started})
 	}
 }

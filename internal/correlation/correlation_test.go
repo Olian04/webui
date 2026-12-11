@@ -11,15 +11,22 @@ import (
 	"github.com/Olian04/webui/internal/correlation"
 )
 
-func TestNewIsAVersion4UUIDAndNeverRepeats(t *testing.T) {
-	re := regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
-	seen := map[string]bool{}
-	for range 1000 {
-		id := correlation.New()
-		if !re.MatchString(id) || seen[id] {
-			t.Fatalf("bad or repeated id %q", id)
+func TestTheIdentifiersAreInTheFormOfTheW3CTraceContextAndNeverRepeat(t *testing.T) {
+	for name, c := range map[string]struct {
+		make func() string
+		re   *regexp.Regexp
+	}{
+		"request":   {correlation.New, regexp.MustCompile(`^[0-9a-f]{32}$`)},
+		"operation": {correlation.NewOperation, regexp.MustCompile(`^[0-9a-f]{16}$`)},
+	} {
+		seen := map[string]bool{}
+		for range 1000 {
+			id := c.make()
+			if !c.re.MatchString(id) || strings.Trim(id, "0") == "" || seen[id] {
+				t.Fatalf("%s: bad, all zero or repeated id %q", name, id)
+			}
+			seen[id] = true
 		}
-		seen[id] = true
 	}
 }
 

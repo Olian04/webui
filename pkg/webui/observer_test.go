@@ -94,8 +94,8 @@ func TestANilObserverIsRefusedAtCompile(t *testing.T) {
 	assert.Contains(t, err.Error(), "App.Observers[0]")
 }
 
-// Every event of a request carries the identifier that the request's context carries, and a Started and the Finished or Failed that ends it carry one SpanID, which no other operation has.
-func TestEveryEventCarriesTheCorrelationIDOfItsContextAndAPairTheSameSpanID(t *testing.T) {
+// Every event of a request carries the identifier that the request's context carries, and a Started and the Finished or Failed that ends it carry one OperationID, which no other operation has.
+func TestEveryEventCarriesTheCorrelationIDOfItsContextAndAPairTheSameOperationID(t *testing.T) {
 	t.Parallel()
 
 	ctx := correlation.With(context.Background(), "an-id")
@@ -118,11 +118,11 @@ func TestEveryEventCarriesTheCorrelationIDOfItsContextAndAPairTheSameSpanID(t *t
 	for i, e := range got.got {
 		v := reflect.ValueOf(e)
 		assert.Equal(t, v.FieldByName("CorrelationID").String(), "an-id")
-		span := v.FieldByName("SpanID").String()
-		assert.True(t, len(span) == 36)
+		span := v.FieldByName("OperationID").String()
+		assert.True(t, len(span) == 16)
 		spans[span]++
 		if i%2 == 1 { // the end of the operation that the event before it started
-			assert.Equal(t, span, reflect.ValueOf(got.got[i-1]).FieldByName("SpanID").String())
+			assert.Equal(t, span, reflect.ValueOf(got.got[i-1]).FieldByName("OperationID").String())
 		}
 	}
 	assert.Equal(t, len(spans), 12) // each operation has a span of its own
