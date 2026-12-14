@@ -92,6 +92,8 @@ func (m Markdown[M]) origins() []string {
 	return out
 }
 
+func (m Markdown[M]) slot() placed { return placed{view: m} }
+
 func (m Markdown[M]) lowerView(at ir.Pos) ir.Node {
 	n := &ir.Markdown{
 		At: at, Title: m.Title, Description: m.Description,

@@ -91,6 +91,8 @@ func (t Toolbar) validateView(v *viewValidator) {
 	}
 }
 
+func (t Toolbar) slot() placed { return placed{view: t} }
+
 func (t Toolbar) lowerView(at ir.Pos) ir.Node {
 	out := &ir.Toolbar{At: at, RightFrom: len(t.Left)}
 	for i, item := range t.items() {

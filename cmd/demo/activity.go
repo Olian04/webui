@@ -28,10 +28,10 @@ var Activity = webui.Page[webui.NoArgs]{
 			},
 			ActivityOnCall,
 		},
-		// Columns of unequal weight: the calendar a third of the row and the dashboards, which scroll sideways and want the room, two thirds.
-		webui.Columns{
-			{Weight: 1, View: ActivityCalendar},
-			{Weight: 2, View: ActivityDashboards},
+		// A Split of unequal weight: the calendar a third of the row and the dashboards, which scroll sideways and want the room, two thirds.
+		webui.Split{
+			ActivityCalendar,
+			webui.WithWeight(2, ActivityDashboards),
 		},
 		ActivityEscalation,
 	},

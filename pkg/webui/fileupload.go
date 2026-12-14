@@ -126,6 +126,8 @@ func (f FileUpload[M]) validateView(v *viewValidator) {
 	}
 }
 
+func (f FileUpload[M]) slot() placed { return placed{view: f} }
+
 func (f FileUpload[M]) lowerView(at ir.Pos) ir.Node {
 	spec := &ir.FileSpec{Max: f.MaxSize}
 	for _, k := range f.Accept {

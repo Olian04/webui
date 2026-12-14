@@ -52,6 +52,8 @@ func (d Diff[M]) validateView(v *viewValidator) {
 	validateLanguage(v, "Diff", d.Language)
 }
 
+func (d Diff[M]) slot() placed { return placed{view: d} }
+
 func (d Diff[M]) lowerView(at ir.Pos) ir.Node {
 	n := &ir.Diff{
 		At: at, Title: d.Title, Description: d.Description, Language: d.Language.id(),

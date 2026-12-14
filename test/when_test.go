@@ -276,12 +276,12 @@ func indexOf(s []string, v string) int {
 	return -1
 }
 
-// In a Columns, a column whose When does not hold shows nothing, and the others are as they were.
+// In a Split, a view whose When does not hold shows nothing, and the others are as they were.
 func TestAColumnWhoseWhenDoesNotHoldShowsNothingAndTheOthersAreAsTheyWere(t *testing.T) {
 	t.Parallel()
 
 	var g toggle
-	h := editorApp(webui.Columns{{Weight: 1, View: g.when(columnPanel("Inside"))}, {Weight: 2, View: columnPanel("Next")}})
+	h := editorApp(webui.Split{g.when(columnPanel("Inside")), webui.WithWeight(2, columnPanel("Next"))})
 	body := serve(h, http.MethodGet, "/admin/e").Body.String()
 	assert.False(t, shown(t, body, "Inside"))
 	assert.True(t, shown(t, body, "Next"))
