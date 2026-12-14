@@ -65,6 +65,8 @@ func (f Form[M]) validateView(v *viewValidator) {
 	}
 }
 
+func (f Form[M]) slot() placed { return placed{view: f} }
+
 func (f Form[M]) lowerView(at ir.Pos) ir.Node {
 	fields := lowerAccessors(f.Fields, "f")
 	out := &ir.Form{

@@ -95,6 +95,8 @@ func (c Calendar[M]) validateView(v *viewValidator) {
 	}
 }
 
+func (c Calendar[M]) slot() placed { return placed{view: c} }
+
 func (c Calendar[M]) lowerView(at ir.Pos) ir.Node {
 	n := &ir.Calendar{
 		At: at, ID: c.ID, Title: c.Title, Description: c.Description, SundayFirst: c.SundayFirst, WeekNumbers: c.WeekNumbers, Today: c.Today,

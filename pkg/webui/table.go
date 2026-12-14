@@ -240,6 +240,8 @@ func pageSizeOf(size int) int {
 	return size
 }
 
+func (t Table[M]) slot() placed { return placed{view: t} }
+
 func (t Table[M]) lowerView(at ir.Pos) ir.Node {
 	columns := lowerAccessors(t.Columns, "c")
 	if sortBy, filterBy, declared := t.Loader.handles(); declared {

@@ -151,7 +151,7 @@
 // A page shows one [View], which is a panel or a layout. A panel loads its own data and refreshes on
 // its own: [Table], [Form], [Editor], [Diff], [Markdown], [List], [Cards], [Calendar], a [Toolbar], which is a row of
 // controls and the values of its forms and has no frame, and a [FileUpload], which is for sending one large file.
-// A layout arranges other Views, and nests: [Stack], [Split], [Columns], [When] and [Tabs]:
+// A layout arranges other Views, and nests: [Stack], [Split], [When] and [Tabs]:
 //
 //	View: webui.Stack{
 //		webui.Split{DeviceForm, Events},
@@ -164,9 +164,9 @@
 // A [When] shows one View only while a condition holds: Load reads a model, Show is a [BoolLike] of it (a [Bool], or an [OptionalBool] whose not set is no), and View is what is shown. What it hides is out of reach of a refresh,
 // a form post and an export, and it leaves no gap. It loads, for the condition alone, so keep its Load cheap; the View loads its own data.
 //
-// [Columns] is a row of columns of unequal width, each [Column] with a Weight that is its share relative to the others
-// (zero is 1): {1, 3} is 25/75 and {25, 50, 25} is 25/50/25. A [Split] is Columns of equal weights, written as a list of Views. A column is never narrower than 280px, so where a row cannot hold its columns the last move to a row below, each row sharing its width
-// by weight in turn, down to one column on a narrow screen. The weights are numbers, not a pattern, so there is nothing to mistype and no sum that must come to 100.
+// A [Split] is a row of Views as wide as each other, and a View that is to be wider is given a share by [WithWeight]: Split{a, WithWeight(3, b)} is 25/75 and
+// Split{a, WithWeight(2, b), c} is 25/50/25. A column is never narrower than 280px, so where a row cannot hold its columns the last move to a row below, each row sharing its width
+// by weight in turn, down to one column on a narrow screen. The weights are numbers, not a pattern, so there is nothing to mistype and no sum that must come to 100. What WithWeight returns is a [Slot], which only a Split holds, so a weight cannot be put where it does nothing.
 //
 // # Accessors
 //

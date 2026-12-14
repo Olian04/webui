@@ -112,6 +112,8 @@ func (e Editor[M]) validateView(v *viewValidator) {
 	}
 }
 
+func (e Editor[M]) slot() placed { return placed{view: e} }
+
 func (e Editor[M]) lowerView(at ir.Pos) ir.Node {
 	f := Form[M]{Title: e.Title, Description: e.Description, Load: e.Load, Fields: []Accessor[M]{e.Content}, Submit: e.Submit, HeadActions: e.HeadActions}
 	out := f.lowerView(at).(*ir.Form)

@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures.mjs';
 
 // How wide and where things are is the stylesheet's, and a Go test reads a page's text and not its pixels. The Activity page has the layouts a page of lists uses (a Split with Tabs
-// in it, Columns of unequal weight); these are the ones that can be measured.
+// in it, a Split of unequal weight); these are the ones that can be measured.
 
 test.use({ viewport: { width: 1400, height: 900 } });
 

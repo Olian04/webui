@@ -157,7 +157,11 @@ func (c Cards[M]) spec() itemsSpec[M] {
 func (f List[M]) validateView(v *viewValidator)  { f.spec().validate(v) }
 func (c Cards[M]) validateView(v *viewValidator) { c.spec().validate(v) }
 
-func (f List[M]) lowerView(at ir.Pos) ir.Node  { return f.spec().lower(at) }
+func (f List[M]) slot() placed { return placed{view: f} }
+
+func (f List[M]) lowerView(at ir.Pos) ir.Node { return f.spec().lower(at) }
+func (c Cards[M]) slot() placed               { return placed{view: c} }
+
 func (c Cards[M]) lowerView(at ir.Pos) ir.Node { return c.spec().lower(at) }
 
 func (s itemsSpec[M]) validate(v *viewValidator) {
