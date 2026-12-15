@@ -1241,11 +1241,34 @@ design element.
   other page. Links get no such treatment: they were never behind a warning page, so
   a trusted origin changes nothing about them, and the library does not have an
   interstitial for untrusted links.
-- Code blocks are plain text in a block. When one names a language, the page links the
-  editor that is already embedded and the glue colours the block by its tokenizers; a
-  page whose markdown has no such block never links the editor. Colouring is
-  enhancement: without script, or for a language the editor does not know, the block
-  stays plain. No language service is ever offered, since the text cannot be edited.
+- Code blocks are coloured on the server, by chroma, built in. A fence that names a language
+  is drawn with an element for each token, so the colour is in the first paint, needs no
+  script, and needs no editor in the program. This replaced colouring in the browser by Monaco,
+  which was plain until the script and the editor had loaded (6.4 MB of binary and about 1 MB
+  to download, for a colour), and was plain for good in a program that did not import
+  the editor. Chosen over keeping Monaco as the one highlighter: the owner wanted colour without script
+  and on the first paint. Monaco stays for `Editor` and `Diff`; there is one highlighter for each surface and no fallback
+  chain between them.
+  - Chroma writes class names only. The colours are tokens in `tokens.css` (`--code-*-color`),
+    in the three places a theme is written, and Monaco's own `vs` and `vs-dark` values, with
+    the dark comment and regexp of the editor's theme, so a language is nearly the same colour
+    here and in the editor. A contrast test holds each at 4.5:1 on the block's field. No chroma
+    style is linked (74 styles are 7 ms and 1.9 MB at start-up, for colours that are not used).
+  - A language is found by name or alias, ignoring case, in a table built once. Chroma's own
+    `lexers.Get` falls back for an unknown name to matching it as a file name against every
+    lexer, 8 ms for each such fence; the table makes a miss 7 µs. A fence with no language, or
+    one chroma has no lexer for, stays plain. Chroma knows 63 of Monaco's 85 languages by name,
+    alias or extension, and the 22 it lacks (`less`, `razor`, `qsharp`, `liquid` and others) are
+    not common in a fence; it knows 17 that Monaco does not (`toml`, `diff`, `makefile`, `console`, `tex`, `vue`...).
+  - For a visitor who asks for more contrast (`prefers-contrast: more`) the tokens are replaced with the same hues at 7:1 on the block, in `tokens.css`. Monaco's own
+    hc-black and hc-light change little in token colours (hc-black's comment is 4.8:1, below the dark palette's 6.9:1), so they are not copied; a test holds 7:1. In forced colours the browser's own colours win.
+  - Whitespace is not wrapped in an element of its own, which chroma does and which made a block 2.5 times its size.
+  - What it costs, for every app that links the library: about +4.0 MB of binary, about 5 ms and
+    2.8 MB at start-up (the lexers are parsed at init), and the first render of a language
+    compiles its lexer (11.5 ms for a document of seven blocks, then about 2 ms). There is no
+    cache of coloured text. **Revisit when** a Markdown is on a hot path and a profile shows chroma in it: then a bounded cache by language and text.
+  - The text that the copy button holds is the source as written, taken from the block with every tag removed.
+  - No language service is ever offered, since the text cannot be edited.
 - goldmark is a runtime dependency of the library, beside templ and the Prometheus client. Writing a markdown
   parser would have meant owning its edge cases, and its escaping, in a place where a
   mistake is a cross-site script. It is pure Go, and was already in the module graph

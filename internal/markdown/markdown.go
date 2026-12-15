@@ -27,6 +27,7 @@ import (
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/parser"
+	"github.com/yuin/goldmark/renderer"
 	"github.com/yuin/goldmark/text"
 	"github.com/yuin/goldmark/util"
 )
@@ -35,16 +36,11 @@ import (
 type Result struct {
 	// HTML is the markup, to be put in the page as it is.
 	HTML string
-
-	// Highlight is whether the text has a fenced code block that names a language,
-	// which the page's editor can colour when it has loaded.
-	Highlight bool
 }
 
 var (
-	highlightKey = parser.NewContextKey()
-	prefixKey    = parser.NewContextKey()
-	originsKey   = parser.NewContextKey()
+	prefixKey  = parser.NewContextKey()
+	originsKey = parser.NewContextKey()
 )
 
 // Options is what a text is rendered against.
@@ -66,6 +62,7 @@ var converter = sync.OnceValue(func() goldmark.Markdown {
 	return goldmark.New(
 		goldmark.WithExtensions(extension.GFM),
 		goldmark.WithParserOptions(parser.WithASTTransformers(util.Prioritized(transformer{}, 100))),
+		goldmark.WithRendererOptions(renderer.WithNodeRenderers(util.Prioritized(codeRenderer{}, 100))),
 	)
 })
 
@@ -79,7 +76,6 @@ func Render(source string, opts Options) Result {
 	if err := converter().Convert([]byte(source), &buf, parser.WithContext(pc)); err != nil {
 		return Result{HTML: "<pre>" + string(util.EscapeHTML([]byte(source))) + "</pre>"}
 	}
-	highlight, _ := pc.Get(highlightKey).(bool)
 	// A block that scrolls can be reached by keyboard. The only "<pre>" in the output is a
 	// code block's, since text is escaped.
 	html := wrapBlocks(buf.String(), opts.CopyIcon, opts.CopiedIcon)
@@ -87,12 +83,11 @@ func Render(source string, opts Options) Result {
 	// checked or not and disabled, before the text. Raw HTML is never rendered, so these are all goldmark's.
 	html = strings.ReplaceAll(html, `<input checked="" disabled="" type="checkbox">`, `<input checked="" disabled="" type="checkbox" aria-label="Task">`)
 	html = strings.ReplaceAll(html, `<input disabled="" type="checkbox">`, `<input disabled="" type="checkbox" aria-label="Task">`)
-	return Result{HTML: html, Highlight: highlight}
+	return Result{HTML: html}
 }
 
 // wrapBlocks puts each code block in a box with a button that copies it, which only script can do, and so the button is there only with it. What it copies is the
-// block's text as it was written, in the button, and not what is on the page: the editor that colours a block replaces its text with markup in which a space is a
-// non-breaking one, a tab is spaces and a line ends in an element, and none of that is what was written. The status is what a reader who does not see the button
+// block's text as it was written, in the button, and not what is on the page: a coloured block is markup, and its text is not what was written. The status is what a reader who does not see the button
 // change is told, and the script fills it.
 func wrapBlocks(rendered, copyIcon, copiedIcon string) string {
 	const open, shut = "<pre>", "</pre>"
@@ -123,8 +118,8 @@ func wrapBlocks(rendered, copyIcon, copiedIcon string) string {
 	return out.String()
 }
 
-// tags is an element's tag in what goldmark wrote for a code block, which has only <code> in it.
-var tags = regexp.MustCompile(`</?code[^>]*>`)
+// tags is an element's tag in what is written for a code block: its <code>, and the <span> of each token a coloured one has. Text is escaped, so a "<" is always a tag.
+var tags = regexp.MustCompile(`</?[a-z][^>]*>`)
 
 // transformer applies the rules above to the tree, before it is rendered.
 type transformer struct{}
@@ -145,10 +140,6 @@ func (transformer) Transform(doc *ast.Document, reader text.Reader, pc parser.Co
 			links = append(links, n)
 		case *ast.AutoLink:
 			autos = append(autos, n)
-		case *ast.FencedCodeBlock:
-			if n.Language(source) != nil {
-				pc.Set(highlightKey, true)
-			}
 		}
 		return ast.WalkContinue, nil
 	})

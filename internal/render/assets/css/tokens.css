@@ -11,6 +11,16 @@
   --surface-color: #181b1f;
   --raised-color: #22252b;
   --field-color: #0e0f12;
+  /* the colours of a code block, which are Monaco's own vs and vs-dark, so that a language is the same colour here and in the editor */
+  --code-keyword-color: #569cd6;
+  --code-string-color: #ce9178;
+  --code-comment-color: #7ca668;
+  --code-number-color: #b5cea8;
+  --code-function-color: #dcdcaa;
+  --code-type-color: #4ec9b0;
+  --code-tag-color: #569cd6;
+  --code-attribute-color: #9cdcfe;
+  --code-regexp-color: #e07a7a;
   --border-color: rgba(204, 204, 220, 0.11);
   --border-strong-color: rgba(204, 204, 220, 0.22);
   /* the edge of a control: the ordinary one, unless the visitor asks for more contrast */
@@ -43,6 +53,16 @@
   --surface-color: #ffffff;
   --raised-color: #ffffff;
   --field-color: #ffffff;
+  /* the colours of a code block, which are Monaco's own vs and vs-dark, so that a language is the same colour here and in the editor */
+  --code-keyword-color: #0000ff;
+  --code-string-color: #a31515;
+  --code-comment-color: #008000;
+  --code-number-color: #098658;
+  --code-function-color: #795e26;
+  --code-type-color: #267f99;
+  --code-tag-color: #800000;
+  --code-attribute-color: #e50000;
+  --code-regexp-color: #811f3f;
   --border-color: rgba(36, 41, 46, 0.12);
   --border-strong-color: rgba(36, 41, 46, 0.24);
   --control-border-color: var(--border-strong-color);
@@ -77,6 +97,16 @@
     --surface-color: #ffffff;
     --raised-color: #ffffff;
     --field-color: #ffffff;
+    /* the colours of a code block, which are Monaco's own vs and vs-dark, so that a language is the same colour here and in the editor */
+    --code-keyword-color: #0000ff;
+    --code-string-color: #a31515;
+    --code-comment-color: #008000;
+    --code-number-color: #098658;
+    --code-function-color: #795e26;
+    --code-type-color: #267f99;
+    --code-tag-color: #800000;
+    --code-attribute-color: #e50000;
+    --code-regexp-color: #811f3f;
     --border-color: rgba(36, 41, 46, 0.12);
     --border-strong-color: rgba(36, 41, 46, 0.24);
     --control-border-color: var(--border-strong-color);
@@ -121,4 +151,45 @@
   --gutter: 8px;
   --motion-duration: 0.12s; /* mid of design §13 110–130ms */
   --backdrop-color: rgb(0 0 0 / 50%);
+}
+
+/* A visitor who asked for more contrast is given a code block's colours at 7:1 on its field and not 4.5:1: the same hues, moved toward the text colour, where
+   Monaco's own high contrast themes change little (its hc-black comment is 4.8:1). In forced colours the browser takes the colours and gives its own. */
+@media (prefers-contrast: more) {
+  :root,
+  [data-theme='dark'] {
+    --code-keyword-color: #67a6da;
+    --code-string-color: #ce9279;
+    --code-comment-color: #84ab71;
+    --code-number-color: #b5cea8;
+    --code-function-color: #dcdcaa;
+    --code-type-color: #4ec9b0;
+    --code-tag-color: #67a6da;
+    --code-attribute-color: #9cdcfe;
+    --code-regexp-color: #e38686;
+  }
+  [data-theme='light'] {
+    --code-keyword-color: #0000ff;
+    --code-string-color: #a31515;
+    --code-comment-color: #006500;
+    --code-number-color: #076341;
+    --code-function-color: #6a5321;
+    --code-type-color: #1c5d70;
+    --code-tag-color: #800000;
+    --code-attribute-color: #b00000;
+    --code-regexp-color: #811f3f;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme]) {
+      --code-keyword-color: #0000ff;
+      --code-string-color: #a31515;
+      --code-comment-color: #006500;
+      --code-number-color: #076341;
+      --code-function-color: #6a5321;
+      --code-type-color: #1c5d70;
+      --code-tag-color: #800000;
+      --code-attribute-color: #b00000;
+      --code-regexp-color: #811f3f;
+    }
+  }
 }
