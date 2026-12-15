@@ -152,3 +152,44 @@
   --motion-duration: 0.12s; /* mid of design §13 110–130ms */
   --backdrop-color: rgb(0 0 0 / 50%);
 }
+
+/* A visitor who asked for more contrast is given a code block's colours at 7:1 on its field and not 4.5:1: the same hues, moved toward the text colour, where
+   Monaco's own high contrast themes change little (its hc-black comment is 4.8:1). In forced colours the browser takes the colours and gives its own. */
+@media (prefers-contrast: more) {
+  :root,
+  [data-theme='dark'] {
+    --code-keyword-color: #67a6da;
+    --code-string-color: #ce9279;
+    --code-comment-color: #84ab71;
+    --code-number-color: #b5cea8;
+    --code-function-color: #dcdcaa;
+    --code-type-color: #4ec9b0;
+    --code-tag-color: #67a6da;
+    --code-attribute-color: #9cdcfe;
+    --code-regexp-color: #e38686;
+  }
+  [data-theme='light'] {
+    --code-keyword-color: #0000ff;
+    --code-string-color: #a31515;
+    --code-comment-color: #006500;
+    --code-number-color: #076341;
+    --code-function-color: #6a5321;
+    --code-type-color: #1c5d70;
+    --code-tag-color: #800000;
+    --code-attribute-color: #b00000;
+    --code-regexp-color: #811f3f;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme]) {
+      --code-keyword-color: #0000ff;
+      --code-string-color: #a31515;
+      --code-comment-color: #006500;
+      --code-number-color: #076341;
+      --code-function-color: #6a5321;
+      --code-type-color: #1c5d70;
+      --code-tag-color: #800000;
+      --code-attribute-color: #b00000;
+      --code-regexp-color: #811f3f;
+    }
+  }
+}

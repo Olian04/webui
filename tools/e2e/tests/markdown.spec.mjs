@@ -17,3 +17,16 @@ for (const scheme of ['dark', 'light']) {
     expect(await page.locator('script[src*="monaco"], #webui-code').count()).toBe(0); // and no editor is linked for it
   });
 }
+
+// A visitor who asks for more contrast is given the code colours that are 7:1: a keyword of the same block is not the colour it is otherwise.
+test('the code colours change for a visitor who asks for more contrast', async ({ page }) => {
+  const keyword = async () => {
+    await page.goto('/admin/handbook');
+    return page.locator('.md-code code span').evaluateAll((els) => els.map((el) => getComputedStyle(el).color));
+  };
+  await page.emulateMedia({ colorScheme: 'dark', contrast: 'no-preference' });
+  const normal = await keyword();
+  await page.emulateMedia({ colorScheme: 'dark', contrast: 'more' });
+  const more = await keyword();
+  expect(more).not.toEqual(normal);
+});

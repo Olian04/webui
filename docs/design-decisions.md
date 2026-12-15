@@ -1260,6 +1260,8 @@ design element.
     one chroma has no lexer for, stays plain. Chroma knows 63 of Monaco's 85 languages by name,
     alias or extension, and the 22 it lacks (`less`, `razor`, `qsharp`, `liquid` and others) are
     not common in a fence; it knows 17 that Monaco does not (`toml`, `diff`, `makefile`, `console`, `tex`, `vue`...).
+  - For a visitor who asks for more contrast (`prefers-contrast: more`) the tokens are replaced with the same hues at 7:1 on the block, in `tokens.css`. Monaco's own
+    hc-black and hc-light change little in token colours (hc-black's comment is 4.8:1, below the dark palette's 6.9:1), so they are not copied; a test holds 7:1. In forced colours the browser's own colours win.
   - Whitespace is not wrapped in an element of its own, which chroma does and which made a block 2.5 times its size.
   - What it costs, for every app that links the library: about +4.0 MB of binary, about 5 ms and
     2.8 MB at start-up (the lexers are parsed at init), and the first render of a language

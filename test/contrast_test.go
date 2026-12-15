@@ -173,3 +173,32 @@ func TestThePageTellsTheBrowserItsBackgroundBeforeTheStylesheet(t *testing.T) {
 	assert.Contains(t, page, "html[data-theme='light']{background:"+light+";color-scheme:light}")
 	assert.Contains(t, page, "html:not([data-theme]){background:"+light+";color-scheme:light}")
 }
+
+// A visitor who asks for more contrast is given a code block's colours at 7:1 on its field, in each mode the colours are set in.
+func TestTheCodeColoursOfAVisitorWhoAsksForMoreContrastMeetAAA(t *testing.T) {
+	t.Parallel()
+
+	css := assetSource(t, "tokens.css")
+	field := map[string]string{"dark": "#0e0f12", "light": "#ffffff"}
+	for name, selector := range map[string]string{
+		"dark":                 "  :root,\n  [data-theme='dark']",
+		"light":                "  [data-theme='light']",
+		"light, by the system": "    :root:not([data-theme])",
+	} {
+		tok := tokens(t, css, selector)
+		bg := parseColour(t, field[strings.SplitN(name, ",", 2)[0]])
+		n := 0
+		for k, v := range tok {
+			if !strings.HasPrefix(k, "code-") {
+				continue
+			}
+			n++
+			if r := contrast(parseColour(t, v).over(bg), bg); r < 7 {
+				t.Errorf("%s: --%s is %.2f:1, want at least 7:1", name, k, r)
+			}
+		}
+		if n != 9 {
+			t.Errorf("%s: %d --code-*-color tokens, want 9", name, n)
+		}
+	}
+}
