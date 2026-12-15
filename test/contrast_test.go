@@ -127,6 +127,17 @@ func TestThePalettesTextMeetsWCAGContrastInBothThemes(t *testing.T) {
 			t.Errorf("%s: --control-border-color is %q, want the ordinary edge, var(--border-strong-color)", name, tok["control-border-color"])
 		}
 		check("--accent-text-color on panel", contrast(colour("accent-text-color").over(panel), panel), 4.5)
+		// The colours of a code block are read on the field it is drawn on.
+		codes := 0
+		for k := range tok {
+			if strings.HasPrefix(k, "code-") {
+				codes++
+				check("--"+k+" on a code block", contrast(colour(k).over(input), input), 4.5)
+			}
+		}
+		if codes < 9 {
+			t.Errorf("%s: %d --code-*-color tokens, want at least 9", name, codes)
+		}
 		check("white on --accent-color (primary button)", contrast(white, colour("accent-color")), 4.5)
 		check("white on --accent-hover-color", contrast(white, colour("accent-hover-color")), 4.5)
 		check("white on --danger-solid-color (danger button)", contrast(white, colour("danger-solid-color")), 4.5)

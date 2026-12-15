@@ -2488,6 +2488,41 @@ html.js button.toast-close-js {
   margin: 0;
   padding-right: 36px;
 }
+/* The colours of the tokens in a code block, which the server marks with chroma's short class names (a name here is the whole of a group: keywords, types, strings...). */
+.md-code pre :is(.k, .kc, .kd, .kn, .kp, .kr, .nb, .bp, .ow) {
+  color: var(--code-keyword-color);
+}
+.md-code pre :is(.kt, .nc, .nn, .ne, .no) {
+  color: var(--code-type-color);
+}
+.md-code pre :is(.nf, .fm) {
+  color: var(--code-function-color);
+}
+.md-code pre .nt {
+  color: var(--code-tag-color);
+}
+.md-code pre .na {
+  color: var(--code-attribute-color);
+}
+.md-code pre :is(.s, .sa, .sb, .sc, .dl, .sd, .s2, .se, .sh, .si, .sx, .s1, .ss, .gd) {
+  color: var(--code-string-color);
+}
+.md-code pre .sr {
+  color: var(--code-regexp-color);
+}
+.md-code pre :is(.m, .mb, .mf, .mh, .mi, .il, .mo, .gi) {
+  color: var(--code-number-color);
+}
+.md-code pre :is(.c, .ch, .cm, .c1, .cs, .cp, .cpf) {
+  color: var(--code-comment-color);
+  font-style: italic;
+}
+.md-code pre :is(.gh, .gu, .gs) {
+  font-weight: 600;
+}
+.md-code pre .ge {
+  font-style: italic;
+}
 .md-copy {
   position: absolute;
   top: 4px;

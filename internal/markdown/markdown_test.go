@@ -127,21 +127,51 @@ func TestAnImageIsALinkNamedByItsAltTextAndNeverAPicture(t *testing.T) {
 	has(t, out, "logo</a>")
 }
 
-func TestHighlightIsSetOnlyForAFenceThatNamesALanguage(t *testing.T) {
+func TestAFenceThatNamesALanguageIsColouredOnTheServer(t *testing.T) {
 	t.Parallel()
 
-	r := Render("```go\nfunc main() {}\n```\n", Options{})
-	if !r.Highlight {
-		t.Error("a go fence is not marked for highlighting")
+	out := Render("```go\nfunc main() {}\n```\n", Options{}).HTML
+	has(t, out, `<code class="language-go">`)
+	has(t, out, `<div class="md-code"><pre tabindex="0">`)
+	has(t, out, `data-copy-code`)
+	has(t, out, `<span class="kd">func</span>`)
+	if strings.Contains(out, `class="w"`) {
+		t.Errorf("whitespace has an element of its own:\n%s", out)
 	}
-	has(t, r.HTML, `<code class="language-go">`)
-	has(t, r.HTML, `<pre tabindex="0">`)
-	has(t, r.HTML, `<div class="md-code"><pre tabindex="0">`)
-	has(t, r.HTML, `data-copy-code`)
-	for _, src := range []string{"```\nplain\n```\n", "    indented\n", "no code `at` all", "<pre>x</pre>"} {
-		if Render(src, Options{}).Highlight {
-			t.Errorf("%q is marked for highlighting", src)
+	for _, name := range []string{"golang", "Go", "toml", "diff", "makefile", "console", "js", "sql"} {
+		if !strings.Contains(Render("```"+name+"\nx = 1\n```\n", Options{}).HTML, "<span class=") {
+			t.Errorf("a %q fence is not coloured", name)
 		}
+	}
+}
+
+func TestAFenceWithNoKnownLanguageStaysPlain(t *testing.T) {
+	t.Parallel()
+
+	for _, src := range []string{"```\nplain\n```\n", "```nosuchlanguage\nx = 1\n```\n", "    indented\n"} {
+		if out := Render(src, Options{}).HTML; strings.Contains(out, "<span class=\"k") || strings.Contains(out, "<span class=\"n") {
+			t.Errorf("%q is coloured:\n%s", src, out)
+		}
+	}
+	has(t, Render("```nosuchlanguage\nx = 1\n```\n", Options{}).HTML, `<code class="language-nosuchlanguage">x = 1`)
+}
+
+func TestTheCopyButtonOfAColouredFenceHoldsTheSourceAsWritten(t *testing.T) {
+	t.Parallel()
+
+	out := Render("```go\nif a < b && \"x\" {\n\treturn\n}\n```\n", Options{}).HTML
+	has(t, out, "data-copy-code=\"if a &lt; b &amp;&amp; &#34;x&#34; {\n\treturn\n}\"")
+	has(t, out, `&lt;`) // the text on the page is escaped inside its elements
+	if strings.Contains(out, "<b ") {
+		t.Errorf("a < in code is markup:\n%s", out)
+	}
+}
+
+func BenchmarkRenderCode(b *testing.B) {
+	src := "# Title\n\n```go\npackage main\n\nfunc main() {\n\tprintln(\"hi\") // greet\n}\n```\n\n```sql\nSELECT a, b FROM t WHERE a > 1;\n```\n\n```nosuchlanguage\nx\n```\n"
+	b.ReportAllocs()
+	for b.Loop() {
+		Render(src, Options{})
 	}
 }
 

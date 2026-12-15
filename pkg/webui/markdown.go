@@ -25,13 +25,11 @@ import (
 // to the picture, named by its alt text. TrustedOrigins are the exception: a picture
 // from one of them is drawn in the text.
 //
-// It needs no script. A fenced code block that names a language is coloured by the
-// editor, which the page then loads, as it does for an [Editor], when the program carries it
-// (pkg/codeeditor, imported for its effect); a block that does not, every block without script, and
-// every block in a program that has not imported the editor, is plain text in a monospace block, with
-// its button that copies it. A Markdown is not refused for lacking the editor, as an Editor is: it
-// is read, and its text is whole without the colour. An app that has a [App.Logger] is told of it, once
-// for each page, as a warning that says how to put it right.
+// It needs no script. A fenced code block that names a language is coloured by the server, as the
+// page is built (chroma, in the markup of the page), so it is coloured in the first paint, without script
+// and in a program that has not imported the code editor. A block that names no language, or one that
+// chroma has no lexer for, is plain text in a monospace block. Every block has its button that copies
+// it, which only script shows. The colours are the editor's own, in both themes.
 type Markdown[M any] struct {
 	// Title is the panel's heading.
 	Title string

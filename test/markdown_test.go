@@ -1,12 +1,10 @@
 package webui_test
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -63,17 +61,21 @@ func TestATextFromOutsideCannotPutScriptOrAPictureInThePage(t *testing.T) {
 	assert.Equal(t, strings.Count(body, "</article>"), 1) // the text cannot close the panel's markup
 }
 
-func TestAFencedBlockThatNamesALanguageAsksForTheEditorAndNeverForAService(t *testing.T) {
+func TestAFencedBlockThatNamesALanguageIsColouredInThePageAndAsksForNothing(t *testing.T) {
 	t.Parallel()
 
 	body := serve(markdownApp("```json\n{\"a\": 1}\n```\n"), http.MethodGet, "/admin/e").Body.String()
 	assert.Contains(t, body, `<code class="language-json">`)
-	assert.Contains(t, body, "monaco/code-")
-	assert.False(t, strings.Contains(body, `"json":"`)) // a viewer: no language service
+	assert.Contains(t, body, `<span class="nt">`)       // the colour is in the markup, and so in the first paint and without script
+	assert.False(t, strings.Contains(body, "monaco"))   // no editor is linked for it
+	assert.False(t, strings.Contains(body, `"json":"`)) // and no language service
 
-	// Without a language, or without a fence, there is nothing to colour.
-	assert.False(t, strings.Contains(serve(markdownApp("```\nplain\n```\n"), http.MethodGet, "/admin/e").Body.String(), "monaco"))
-	assert.False(t, strings.Contains(serve(markdownApp("    indented\n"), http.MethodGet, "/admin/e").Body.String(), "monaco"))
+	// A fence that names no language chroma knows, or none, is plain text.
+	for src, plain := range map[string]string{"```\nplain\n```\n": ">plain\n</code>", "```nosuchlanguage\nx = 1\n```\n": ">x = 1\n</code>", "    indented\n": ">indented\n</code>"} {
+		out := serve(markdownApp(src), http.MethodGet, "/admin/e").Body.String()
+		assert.False(t, strings.Contains(out, "monaco"))
+		assert.Contains(t, out, plain) // the text whole, with no element in it
+	}
 }
 
 func TestEachCodeBlockHasACopyButtonThatOnlyScriptShows(t *testing.T) {
@@ -282,21 +284,4 @@ func TestATrustedOriginMustBeAnOriginAndNothingThatCouldChangeThePolicy(t *testi
 		_, err := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/e", View: markdownWithOrigins("x", ok)}}}.Compile("/admin")
 		assert.NoError(t, err)
 	}
-}
-
-// A program that carries the editor colours the block, and has nothing to say about it: the warning is for a program that has none.
-func TestAMarkdownCodeBlockIsNotWarnedAboutWhenTheProgramHasTheEditor(t *testing.T) {
-	t.Parallel()
-
-	var out bytes.Buffer
-	h := webui.App{Logger: slog.New(slog.NewTextHandler(&out, nil)), Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/e", View: webui.Markdown[handbook]{
-		Title: "Handbook",
-		Load: func(context.Context) (handbook, webui.Loaded) {
-			return handbook{Text: "```go\nx\n```\n"}, webui.Ready()
-		},
-		Content: handbookText,
-	}}}}.MustCompile("/admin")
-	body := serve(h, http.MethodGet, "/admin/e").Body.String()
-	assert.Contains(t, body, `id="webui-code"`) // the editor is linked, to colour it
-	assert.False(t, strings.Contains(out.String(), "WARN"))
 }
