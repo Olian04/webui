@@ -36,6 +36,8 @@ bd close <id>         # Complete work
 - Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
 - Run `bd prime` for detailed command reference and session close protocol
 - Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
+- **Keep `.beads/issues.jsonl` equal to the latest local database, after every bead change.** The automatic export has lagged (it was written between two `bd close` calls, and a closed bead went out as in progress). So after each `bd create`, `bd update` or `bd close`, run `bd export -o .beads/issues.jsonl` yourself and check `git diff .beads/issues.jsonl`: only the lines of the beads you changed may differ. Do not commit the file before that.
+- **Bring the database up to date before the first change, not after.** When `.beads/issues.jsonl` changed on a pull, a checkout or a merge, run `bd import` before any bead change, so that issues that came from the repository are in the local database; an export from a database that lacks them drops them from the file. `bd import` upserts, so it is for the start of the work only: run after a local change it puts the file's older state over the newer one in the database.
 
 **Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md for details and anti-patterns.
 
