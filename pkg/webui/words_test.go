@@ -34,7 +34,7 @@ func TestThePublicDocsSayNoInternalWord(t *testing.T) {
 	files := map[string]*ast.File{}
 	for _, e := range entries {
 		name := e.Name()
-		if !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") || name == "language_gen.go" { // the names of the languages, and shell is one
+		if !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
 			continue
 		}
 		f, err := parser.ParseFile(fset, name, nil, parser.ParseComments)

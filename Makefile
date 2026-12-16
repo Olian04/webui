@@ -32,8 +32,9 @@ e2e: generate ## Run the browser suite against the demo (needs node and Chromium
 
 ASSETS := internal/render/assets
 
-generate: assets ## Generate the application: the templates, and the minified assets
+generate: assets ## Generate the application: the templates, the minified assets, and the languages of pkg/lang
 	go tool templ generate ./...
+	go run ./internal/langs/gen
 
 # The stylesheets and scripts that the renderer serves are written in css/ and js/, as a person reads them, and served from min/, minified. The output is committed, as the
 # editor's is, so that building the library needs no tool, and CI fails when it is not the output of the sources. The scripts are not bundled and not rewritten for an older

@@ -2,6 +2,8 @@ package markdown
 
 import (
 	"errors"
+	"github.com/Olian04/webui/internal/langs"
+	"github.com/Olian04/webui/pkg/lang"
 	"regexp"
 	"strings"
 	"testing"
@@ -138,7 +140,7 @@ func TestAFenceThatNamesALanguageIsColouredOnTheServer(t *testing.T) {
 	if strings.Contains(out, `class="w"`) {
 		t.Errorf("whitespace has an element of its own:\n%s", out)
 	}
-	for _, name := range []string{"golang", "Go", "toml", "diff", "makefile", "console", "js", "sql"} {
+	for _, name := range []string{"golang", "Go", "toml", "diff", "makefile", "console", "js", "yml", "sh", "sql"} {
 		if !strings.Contains(Render("```"+name+"\nx = 1\n```\n", Options{}).HTML, "<span class=") {
 			t.Errorf("a %q fence is not coloured", name)
 		}
@@ -148,7 +150,7 @@ func TestAFenceThatNamesALanguageIsColouredOnTheServer(t *testing.T) {
 func TestAFenceWithNoKnownLanguageStaysPlain(t *testing.T) {
 	t.Parallel()
 
-	for _, src := range []string{"```\nplain\n```\n", "```nosuchlanguage\nx = 1\n```\n", "    indented\n"} {
+	for _, src := range []string{"```\nplain\n```\n", "```less\n.a { b: c }\n```\n", "```nosuchlanguage\nx = 1\n```\n", "    indented\n"} {
 		if out := Render(src, Options{}).HTML; strings.Contains(out, "<span class=\"k") || strings.Contains(out, "<span class=\"n") {
 			t.Errorf("%q is coloured:\n%s", src, out)
 		}
@@ -410,6 +412,16 @@ func TestAnOriginIsRefusedForANamedReason(t *testing.T) {
 		_, err := Origin(in)
 		if !errors.Is(err, want) {
 			t.Errorf("Origin(%q) = %v, want %v", in, err, want)
+		}
+	}
+}
+
+func TestEveryLexerTheTablesNameIsChromas(t *testing.T) {
+	t.Parallel()
+
+	for l := lang.Language(0); l.Valid(); l++ {
+		if name, ok := langs.ChromaName(l); ok && lexerNamed()[name] == nil {
+			t.Errorf("%v has the lexer %q, which chroma does not have", l, name)
 		}
 	}
 }

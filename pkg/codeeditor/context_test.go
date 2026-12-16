@@ -11,7 +11,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/Olian04/webui/pkg/codeeditor/lang"
+	"github.com/Olian04/webui/pkg/lang"
 	"github.com/Olian04/webui/pkg/webui"
 	"github.com/Olian04/webui/test/util/assert"
 )
@@ -25,7 +25,7 @@ func folder() fstest.MapFS {
 	}
 }
 
-func contextEditor(fsys fstest.MapFS, language webui.Language, guard func(context.Context, doc) error, secret []byte) http.Handler {
+func contextEditor(fsys fstest.MapFS, language lang.Language, guard func(context.Context, doc) error, secret []byte) http.Handler {
 	return webui.App{Secret: secret, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/e", View: webui.Editor[doc]{
 		Title: "Doc", Language: language, Context: fsys,
 		Content: webui.String[doc]{

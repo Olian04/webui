@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	_ "github.com/Olian04/webui/pkg/codeeditor" // the editor that an Editor and a Diff are drawn with, which a program imports to have
-	"github.com/Olian04/webui/pkg/codeeditor/lang"
+	"github.com/Olian04/webui/pkg/lang"
 	"github.com/Olian04/webui/pkg/webui"
 	"github.com/Olian04/webui/test/util/assert"
 	"github.com/Olian04/webui/test/util/page"
@@ -180,7 +180,8 @@ func TestAnEditorIsCheckedWhenTheAppCompiles(t *testing.T) {
 
 	run := func(context.Context, snippet) (webui.Outcome, error) { return webui.Success("Saved"), nil }
 	refuses(t, editorErrors(t, webui.Editor[snippet]{Content: snippetView}), "Editor", "Load")
-	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: snippetView, Language: "klingon"}), "\"klingon\"", "language")
+	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: snippetView, Language: lang.Language(9999)}), "9999", "not a language of package lang")
+	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: snippetView, Language: lang.TOML}), "Editor.Language", "\"toml\"", "server", "not highlighted by the code editor")
 	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: snippetText}), "Submit.Run")
 	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: snippetView, Submit: webui.Action[snippet]{Run: run}}), "Content", "Store")
 	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet}), "Content")
@@ -212,7 +213,8 @@ func TestADiffIsOnlyEverRead(t *testing.T) {
 	refuses(t, editorErrors(t, webui.Diff[snippet]{Original: snippetOld, Modified: snippetView}), "Diff", "Load")
 	refuses(t, editorErrors(t, webui.Diff[snippet]{Load: loadSnippet, Original: snippetText, Modified: snippetOld}), "Diff", "Store")
 	refuses(t, editorErrors(t, webui.Diff[snippet]{Load: loadSnippet, Original: snippetView, Modified: snippetView}), "Label")
-	refuses(t, editorErrors(t, webui.Diff[snippet]{Load: loadSnippet, Original: snippetOld, Modified: snippetView, Language: "klingon"}), "language")
+	refuses(t, editorErrors(t, webui.Diff[snippet]{Load: loadSnippet, Original: snippetOld, Modified: snippetView, Language: lang.Language(9999)}), "Diff.Language", "9999")
+	refuses(t, editorErrors(t, webui.Diff[snippet]{Load: loadSnippet, Original: snippetOld, Modified: snippetView, Language: lang.Diff}), "Diff.Language", "\"diff\"", "server")
 }
 
 func TestAFailingDiffLoadFailsThePanelAndNotThePage(t *testing.T) {

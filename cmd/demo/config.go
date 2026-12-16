@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 
-	"github.com/Olian04/webui/pkg/codeeditor/lang"
+	"github.com/Olian04/webui/pkg/lang"
 	"github.com/Olian04/webui/pkg/webui"
 )
 

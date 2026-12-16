@@ -8,10 +8,11 @@ import (
 	"github.com/Olian04/webui/internal/editorctx"
 	"github.com/Olian04/webui/internal/ir"
 	"github.com/Olian04/webui/internal/render/assets"
+	"github.com/Olian04/webui/pkg/lang"
 )
 
 // Editor is a panel that shows one text of a model in a code editor: with syntax
-// highlighting for its [Language], line numbers, search, and what a code editor has.
+// highlighting for its [lang.Language], line numbers, search, and what a code editor has.
 // With a Store on its Content it edits the text and saves it, like a [Form]; without
 // one it is a viewer of the text, with the same highlighting and no way to change it.
 //
@@ -48,9 +49,9 @@ type Editor[M any] struct {
 	// MaxLen to bound it.
 	Content String[M]
 
-	// Language is the language of the text, such as lang.JSON (in [github.com/Olian04/webui/pkg/codeeditor/lang]). It is plain text by
+	// Language is the language of the text, such as lang.JSON (in [github.com/Olian04/webui/pkg/lang]). It is plain text by
 	// default.
-	Language Language
+	Language lang.Language
 
 	// Context is what the editor's language service is given besides the text, for the
 	// languages that can use it: TypeScript and JavaScript, and JSON. It is one folder, such
@@ -117,7 +118,7 @@ func (e Editor[M]) slot() placed { return placed{view: e} }
 func (e Editor[M]) lowerView(at ir.Pos) ir.Node {
 	f := Form[M]{Title: e.Title, Description: e.Description, Load: e.Load, Fields: []Accessor[M]{e.Content}, Submit: e.Submit, HeadActions: e.HeadActions}
 	out := f.lowerView(at).(*ir.Form)
-	out.Editor = &ir.Editor{Language: e.Language.id(), Service: e.Language.service(), Context: lowerContext(e.Context, e.Language)}
+	out.Editor = &ir.Editor{Language: editorID(e.Language), Service: editorService(e.Language), Context: lowerContext(e.Context, e.Language)}
 	return out
 }
 
@@ -125,14 +126,14 @@ func (e Editor[M]) validateContext(v *viewValidator) {
 	if e.Context == nil {
 		return
 	}
-	dir := editorctx.Dir(e.Language.id())
+	dir := editorctx.Dir(editorID(e.Language))
 	switch {
 	case !e.editable():
 		v.add(ErrConflict, "Editor.Context is set but Content has no Store",
 			"A viewer loads no language service, so nothing would read the context: set Content.Store to make it an editor, or remove Context.")
 		return
 	case dir == "":
-		v.add(ErrConflict, fmt.Sprintf("Editor.Context is set but the language %q takes none", e.Language.id()),
+		v.add(ErrConflict, fmt.Sprintf("Editor.Context is set but the language %q takes none", editorID(e.Language)),
 			"Context is for TypeScript, JavaScript and JSON editors; remove it, or change Language.")
 		return
 	}
@@ -170,11 +171,11 @@ func (e Editor[M]) validateContext(v *viewValidator) {
 	}
 }
 
-func lowerContext(fsys fs.FS, language Language) *editorctx.Context {
+func lowerContext(fsys fs.FS, language lang.Language) *editorctx.Context {
 	if fsys == nil {
 		return nil
 	}
-	ctx, _ := editorctx.Read(fsys, editorctx.Dir(language.id())) // checked by validate
+	ctx, _ := editorctx.Read(fsys, editorctx.Dir(editorID(language))) // checked by validate
 	return ctx
 }
 

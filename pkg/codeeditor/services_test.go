@@ -10,15 +10,15 @@ import (
 	_ "github.com/Olian04/webui/pkg/codeeditor/css"
 	_ "github.com/Olian04/webui/pkg/codeeditor/html"
 	_ "github.com/Olian04/webui/pkg/codeeditor/json"
-	"github.com/Olian04/webui/pkg/codeeditor/lang"
 	_ "github.com/Olian04/webui/pkg/codeeditor/typescript"
+	"github.com/Olian04/webui/pkg/lang"
 	"github.com/Olian04/webui/pkg/webui"
 	"github.com/Olian04/webui/test/util/assert"
 )
 
 type doc struct{ Text string }
 
-func editor(language webui.Language) http.Handler {
+func editor(language lang.Language) http.Handler {
 	return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/e", View: webui.Editor[doc]{
 		Title: "Doc", Language: language,
 		Content: webui.String[doc]{
@@ -38,7 +38,7 @@ func get(h http.Handler, target string) *httptest.ResponseRecorder {
 func TestEachLanguageIsGivenTheServiceThatCoversItAndNoOther(t *testing.T) {
 	t.Parallel()
 
-	cases := map[webui.Language]string{
+	cases := map[lang.Language]string{
 		lang.JSON:       "json",
 		lang.CSS:        "css",
 		lang.SCSS:       "css",

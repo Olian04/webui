@@ -7,7 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/Olian04/webui/pkg/codeeditor/lang"
+	"github.com/Olian04/webui/pkg/lang"
 	"github.com/Olian04/webui/pkg/webui"
 	"github.com/Olian04/webui/test/util/assert"
 )
@@ -20,7 +20,7 @@ func ctxFiles(m map[string]string) fstest.MapFS {
 	return out
 }
 
-func editorWith(language webui.Language, ctx fstest.MapFS, store bool) webui.Editor[snippet] {
+func editorWith(language lang.Language, ctx fstest.MapFS, store bool) webui.Editor[snippet] {
 	content := snippetView
 	submit := webui.Action[snippet]{}
 	if store {
