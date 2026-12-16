@@ -40,11 +40,11 @@ func TestACodeColumnIsColouredOnTheServerAndItsMarkupIsText(t *testing.T) {
 	t.Parallel()
 
 	body := serve(cmdsApp(cmdName, cmdCommand, cmdQuery), http.MethodGet, "/admin/j").Body.String()
-	assert.Contains(t, body, `<code class="hl hl-cell"`)
-	assert.Contains(t, body, `<span class="k">SELECT</span>`)           // coloured, in the first paint
-	assert.Contains(t, body, `&lt;b&gt;now&lt;/b&gt;`)                  // what the model holds is text
-	assert.False(t, strings.Contains(body, `<b>now</b>`))               // and never markup
-	assert.Equal(t, strings.Count(body, `<code class="hl hl-cell"`), 5) // the empty command is a dash and has none
+	assert.Contains(t, body, `<dialog id="code-p-r0c2" class="preview-dialog code-dialog raise"`) // the code is the content of a dialog, once
+	assert.Contains(t, body, `<span class="k">SELECT</span>`)                                     // coloured, in the first paint
+	assert.Contains(t, body, `&lt;b&gt;now&lt;/b&gt;`)                                            // what the model holds is text
+	assert.False(t, strings.Contains(body, `<b>now</b>`))                                         // and never markup
+	assert.Equal(t, strings.Count(body, `<dialog `), 5)                                           // the empty command has none
 }
 
 func TestACodeColumnSortsFiltersAndExportsAsTheText(t *testing.T) {
@@ -104,17 +104,24 @@ func TestACodeInAReadOnlyFormIsColouredAndShowsEveryLine(t *testing.T) {
 		Fields: []webui.Accessor[cmd]{cmdCommand},
 	})
 	body := serve(h, http.MethodGet, "/admin/e").Body.String()
-	assert.Contains(t, body, `<code class="hl hl-cell"`)
-	assert.Contains(t, body, "</span> d") // a form is not a cell: nothing is cut
+	assert.Contains(t, body, `<code class="hl"`)
+	assert.False(t, strings.Contains(body, "<dialog ")) // a form shows all of it
+	assert.Contains(t, body, "</span> d")               // a form is not a cell: nothing is cut
 	assert.Contains(t, body, `<span class="nb">echo</span>`)
 	assert.Contains(t, body, "<span class=\"nb\">echo</span> a\n<span class=\"nb\">echo</span> b") // the lines are as they were written
 }
 
-func TestACodeCellScrollsAndOffersTheWholeWithScript(t *testing.T) {
+func TestACodeCellHasItsSizeForTheStylesheetAndItsCodeInADialogThatAButtonOpens(t *testing.T) {
 	t.Parallel()
 
 	body := serve(cmdsApp(cmdName, cmdCommand), http.MethodGet, "/admin/j").Body.String()
-	assert.Contains(t, body, `<span class="hl-wrap"><code class="hl hl-cell" tabindex="0" role="group" aria-label="Command">`) // focusable, so that the keyboard can scroll it
-	assert.Contains(t, body, `<span class="js-only"><button class="hl-inspect" type="button" data-inspect-code`)               // the button is for a page that has script
-	assert.Equal(t, strings.Count(body, "data-inspect-code"), 2)                                                               // the empty command has none
+	// The stylesheet says from these whether the code fits the column: lines, and characters in the longest.
+	assert.Contains(t, body, `style="--rows:1;--cols:`)
+	assert.Contains(t, body, `<button class="hl-open" type="button" commandfor="code-p-r0c1" command="show-modal" aria-haspopup="dialog">`)
+	assert.Contains(t, body, `1 line · 48 bytes`)                     // what the button says when the code does not fit
+	assert.Contains(t, body, `<dialog id="code-p-r0c1"`)              // and the dialog that it opens, whose code is the only copy
+	assert.Equal(t, strings.Count(body, `<pre class="hl"`), 2)        // and the empty command has none
+	assert.False(t, strings.Contains(body, "data-inspect-code"))      // no script is needed
+	assert.Equal(t, strings.Count(body, `commandfor="code-p-r`), 2*2) // a button and a Close for each dialog
+	assert.Equal(t, strings.Count(body, `command="show-modal"`), 2)
 }

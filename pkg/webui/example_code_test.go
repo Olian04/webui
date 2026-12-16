@@ -39,7 +39,7 @@ func ExampleCode() {
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/admin/rules", nil))
 	body := rec.Body.String()
-	for _, want := range []string{`<code class="hl hl-cell"`, `<span class="kr">rate</span>`, "&lt;b&gt;page&lt;/b&gt;"} {
+	for _, want := range []string{`<dialog id="code-p-r0c1"`, `<span class="kr">rate</span>`, "&lt;b&gt;page&lt;/b&gt;"} {
 		fmt.Println(strings.Contains(body, want))
 	}
 

@@ -881,55 +881,6 @@
       else reject(new Error('copy refused'));
     });
   }
-  // The whole of a table cell's code, in a dialog: one for the page, made when it is first wanted, and filled with a copy of the cell's own coloured markup, which holds all of the
-  // text (the cell only shows part of it). It is the dialog of a picture's preview, so it has the same focus, Escape, backdrop and top layer.
-  var codeDialog = null;
-  document.addEventListener('click', function (e) {
-    var btn = e.target.closest('[data-inspect-code]');
-    if (!btn) return;
-    var code = btn.closest('.hl-wrap') && btn.closest('.hl-wrap').querySelector('.hl-cell');
-    if (!code) return;
-    if (!codeDialog) {
-      codeDialog = document.createElement('dialog');
-      codeDialog.className = 'preview-dialog code-dialog raise';
-      codeDialog.setAttribute('closedby', 'any');
-      codeDialog.addEventListener('close', function () {
-        codeDialog.querySelector('.hl').textContent = '';
-      });
-      var title = document.createElement('div');
-      title.className = 'preview-name';
-      var pre = document.createElement('pre');
-      pre.className = 'hl';
-      pre.tabIndex = 0;
-      var close = document.createElement('button');
-      close.type = 'button';
-      close.className = 'btn btn-ghost btn-sm';
-      close.textContent = 'Close';
-      close.addEventListener('click', function () {
-        codeDialog.close();
-      });
-      codeDialog.append(title, pre, close);
-      document.body.appendChild(codeDialog);
-    }
-    var label = code.getAttribute('aria-label') || 'Code';
-    codeDialog.setAttribute('aria-label', label);
-    codeDialog.querySelector('.preview-name').textContent = label;
-    var pre = codeDialog.querySelector('.hl');
-    pre.setAttribute('aria-label', label);
-    pre.textContent = '';
-    Array.prototype.forEach.call(code.childNodes, function (n) {
-      pre.appendChild(n.cloneNode(true));
-    });
-    codeDialog.addEventListener(
-      'close',
-      function () {
-        btn.focus();
-      },
-      { once: true },
-    );
-    codeDialog.showModal();
-  });
-
   var copyTimers = new WeakMap();
   document.addEventListener('click', function (e) {
     var btn = e.target.closest('[data-copy-code]');

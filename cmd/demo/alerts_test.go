@@ -81,7 +81,7 @@ func TestSilencingInformationIsAButtonInThePanelsHead(t *testing.T) {
 func TestAnAlertsConditionIsColouredAsPromQLAndExportsAsTheText(t *testing.T) {
 	h := handler(t)
 	body := get(h, "/admin/alert").Body.String()
-	assert.Contains(t, body, `<code class="hl hl-cell"`)
+	assert.Contains(t, body, `<dialog id="code-p-r0c4" class="preview-dialog code-dialog raise"`)
 	assert.Contains(t, body, `<span class="k">max</span>`) // coloured on the server, so before any script runs
 
 	exported := get(h, "/admin/alert?alerts.export=csv").Body.String()

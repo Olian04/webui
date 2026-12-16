@@ -701,11 +701,11 @@ button.item-button {
   color: var(--text-faint-color);
 }
 /* A code block is a fact of a line of its own, with no dot to lead it: it is wide, and a dot that went with it to a line of its own would stand there alone. */
-.item-fact:has(.hl-wrap) {
+.item-fact:has(.hl) {
   flex: 1 1 100%;
   margin-top: 2px;
 }
-.item-fact:has(.hl-wrap) .item-sep {
+.item-fact:has(.hl) .item-sep {
   display: none;
 }
 .cards {
@@ -2531,20 +2531,8 @@ html.js button.toast-close-js {
 :is(.md-code pre, .hl) .ge {
   font-style: italic;
 }
-/* Code in a cell, an item or a read-only field (Code): the colours of a block's, in the code font, on the field a block is on (so the colours are read on it wherever it is, a hovered row
-   included). A line is not wrapped: a long one scrolls sideways, and a cell of more than three lines scrolls up and down, so that nothing is out of reach without script. */
-.hl-wrap {
-  position: relative;
-  display: inline-block; /* in a line of an item's facts it is one of them, and does not break the line */
-  vertical-align: top;
-  min-width: 0;
-  max-width: 100%;
-}
-td .hl-wrap {
-  display: block;
-  width: max-content;
-  max-width: min(100%, 44ch);
-}
+/* Code in an item, a card or a read-only field (Code): the colours of a block's, in the code font, on the field a block is on (so the colours are read on it wherever it is, a hovered
+   row included). A line is not wrapped: a long one scrolls sideways. */
 .hl {
   display: block;
   box-sizing: border-box;
@@ -2564,55 +2552,90 @@ td .hl-wrap {
   outline: 2px solid var(--focus-ring-color);
   outline-offset: 1px;
 }
-td .hl-cell {
-  max-height: calc(4.5em + 10px); /* three lines of code, and the block's padding and border */
-}
-.static .hl-wrap {
-  display: block;
+.static .hl {
   flex: 1 1 auto;
+  min-width: 0;
 }
-.hl-inspect {
-  display: none; /* only a table cell shows part of its code, and offers the rest */
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 22px;
-  height: 22px;
-  place-items: center;
-  border: 1px solid var(--border-color);
+/* Code in a table cell is the code when it fits the column, and a summary with a button when it does not: the cell's own width decides, so a column that is resized changes it, and no
+   script is involved. The server says how wide (--cols, the characters of the longest line) and how tall (--rows) the code is. .hl-box is the size the code has to fit, and .hl-state, which
+   is in the font the code is in so that a ch is the width of a character of it, works out --over (1 for code that does not fit: a line wider than the cell, or more than three lines) and
+   what is in it is drawn by it, in a style query. The code is the content of a dialog, once: drawn in the cell while it fits, and the one that the button opens in the page's top layer when
+   it does not. A browser that has no style queries draws the summary and the button, which always works. */
+@property --over {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+.hl-box {
+  container-type: inline-size;
+  position: relative;
+  z-index: 1; /* above the stretched link of a clickable row, so that the button and the code can be reached */
+}
+.hl-state {
+  --wide: clamp(0, sign(calc(var(--cols) * 1ch - 100cqw + 18px)), 1); /* 18px: the padding and the border of the block */
+  --tall: clamp(0, calc(var(--rows) - 3), 1);
+  --over: max(var(--wide), var(--tall));
+  font-family: ui-monospace, monospace;
+  font-size: 0.92em;
+}
+.hl-state .hl {
+  font-size: 1em;
+}
+.hl-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 4px;
+  white-space: nowrap;
+  border: 0;
   border-radius: var(--radius);
-  background: var(--surface-color);
+  background: none;
   color: var(--text-muted-color);
+  font: inherit;
+  font-family: inherit;
   cursor: pointer;
-  opacity: 0;
-  transition: opacity var(--motion-duration);
 }
-td .hl-inspect {
-  display: grid;
-}
-.hl-wrap:hover .hl-inspect,
-.hl-wrap:focus-within .hl-inspect,
-.hl-inspect:focus-visible {
-  opacity: 1;
-}
-@media (hover: none) {
-  .hl-inspect {
-    opacity: 1;
-  }
-}
-.hl-inspect:hover {
-  background: var(--hover-color);
+.hl-open:hover {
   color: var(--text-color);
+  text-decoration: underline;
 }
-.hl-inspect:focus-visible {
+.hl-open:focus-visible {
   outline: 2px solid var(--focus-ring-color);
   outline-offset: 1px;
 }
-.hl-inspect .icon {
+.hl-open .icon {
   width: 11px;
   height: 11px;
+  flex: none;
 }
-/* The whole of a cell's code, over the dimmed page, in the dialog of a picture's preview: as large as the window allows, with its lines as they are written. */
+@container style(--over: 0) {
+  .hl-open {
+    display: none;
+  }
+  dialog.code-dialog:not([open]) {
+    display: block;
+    position: static;
+    inset: auto;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    overflow: visible;
+    opacity: 1; /* a dialog that is not open is faded out, which is for a dialog */
+    transition: none;
+  }
+  dialog.code-dialog:not([open]) :is(.preview-name, .btn) {
+    display: none;
+  }
+}
+/* The whole of the code, over the dimmed page, in the dialog of a picture's preview: as large as the window allows, with its lines as they are written. */
 dialog.code-dialog {
   align-items: stretch;
   min-width: min(560px, calc(100vw - 32px));
