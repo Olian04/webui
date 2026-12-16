@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.mjs';
 
-// A Code column is coloured by the server: its colours are in the first paint, need no script, and stay readable on the row the pointer is over.
+// A Code column is coloured by the server: its colours are in the first paint, need no script, and stay readable on the row the pointer is over, since it is on a backdrop of its own.
 
 test.use({ viewport: { width: 1400, height: 900 } });
 
@@ -28,6 +28,7 @@ test.describe('without script', () => {
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto('/admin/alert');
       const cell = page.locator('td .hl-cell').first();
+      await expect(page.locator('.hl-inspect').first()).toBeHidden(); // the button is for a page with script
       await expect(cell).toBeVisible();
       const text = await cell.evaluate((el) => getComputedStyle(el).color);
       const tokens = await cell.locator('span').evaluateAll((els) => els.map((el) => getComputedStyle(el).color));
@@ -53,3 +54,66 @@ for (const scheme of ['dark', 'light']) {
     });
   }
 }
+
+test.describe('a cell that shows part of its code', () => {
+  test('scrolls and can be focused, and the table stays in its panel', async ({ page }) => {
+    await page.goto('/admin/alert');
+    const cell = page.locator('td .hl-cell').first();
+    expect(await cell.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true); // a long line is not wrapped
+    expect(await cell.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe('pre');
+    await cell.focus();
+    await expect(cell).toBeFocused();
+    const wide = await page.locator('table').first().evaluate((t) => t.scrollWidth > t.parentElement.clientWidth);
+    expect(wide).toBe(false);
+    const backdrop = await cell.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(document.body).getPropertyValue('--field-color')]);
+    expect(backdrop[0]).not.toBe('rgba(0, 0, 0, 0)'); // it has a backdrop
+  });
+
+  test('Inspect shows the whole code with its lines, and Escape gives the focus back', async ({ page }) => {
+    await page.goto('/admin/alert');
+    const row = page.locator('tbody tr').nth(1); // alt_001: a value over three lines
+    await row.locator('.hl-wrap').hover();
+    const button = row.locator('.hl-inspect');
+    await expect(button).toBeVisible();
+    await button.click();
+    const dialog = page.locator('dialog.code-dialog');
+    await expect(dialog).toBeVisible();
+    const text = await dialog.locator('.hl').innerText();
+    expect(text.split('\n').length).toBeGreaterThanOrEqual(3); // the lines are as they were written
+    expect(text).toContain('ingest_lag_seconds');
+    expect(await dialog.locator('.hl span').count()).toBeGreaterThan(1); // and still coloured
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(button).toBeFocused();
+    expect(await page.locator('dialog.code-dialog').count()).toBe(1); // one dialog for the page
+  });
+
+  test('is offered after the table is sorted again', async ({ page }) => {
+    await page.goto('/admin/alert');
+    await page.locator('a[href*="alerts.sort=raised"]').first().click();
+    await expect(page).toHaveURL(/alerts\.sort=raised/);
+    await page.locator('tbody tr').first().locator('.hl-wrap').hover();
+    await expect(page.locator('tbody tr').first().locator('.hl-inspect')).toBeVisible();
+  });
+
+  test('is always there on a screen that cannot hover', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
+    await context.request.post('/login', { form: { role: 'editor' } });
+    const page = await context.newPage();
+    await page.goto('/admin/alert');
+    expect(await page.locator('.hl-inspect').first().evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+    await context.close();
+  });
+
+  test('is not offered by a list, which shows all of its code', async ({ page }) => {
+    await page.goto('/admin/activity');
+    await expect(page.locator('.hl-inspect').first()).toBeHidden();
+  });
+});
+
+test('a read-only form keeps the lines of the code', async ({ page }) => {
+  await page.goto('/admin/alert/alt_001');
+  const code = page.locator('.static .hl');
+  expect((await code.innerText()).split('\n').length).toBe(3);
+  expect(await code.evaluate((el) => getComputedStyle(el).whiteSpace)).toBe('pre');
+});

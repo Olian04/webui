@@ -189,7 +189,7 @@ func TestTheCodeColoursOfAVisitorWhoAsksForMoreContrastMeetAAA(t *testing.T) {
 		bg := parseColour(t, field[strings.SplitN(name, ",", 2)[0]])
 		n := 0
 		for k, v := range tok {
-			if !strings.HasPrefix(k, "code-") || strings.HasSuffix(k, "-row-color") { // the colours for a hovered row are checked on the row, below
+			if !strings.HasPrefix(k, "code-") {
 				continue
 			}
 			n++
@@ -203,69 +203,17 @@ func TestTheCodeColoursOfAVisitorWhoAsksForMoreContrastMeetAAA(t *testing.T) {
 	}
 }
 
-// A code cell in a hovered row of a table is on the row's tint, and not on a code block's field: its colours are read on the tint, 4.5:1, and 7:1 for a visitor who asks for more
-// contrast, in each mode they are set in. A token has a colour of its own for a row where the block's is under that (--code-*-row-color), and the rule that uses it is checked to be
-// there.
-func TestTheCodeColoursMeetContrastOnAHoveredRowOfATable(t *testing.T) {
+// The code of a Code is drawn on the field that a code block is on, which is opaque, so the colours that are read at 4.5:1 and 7:1 on a block are read so wherever it is: in a cell of a
+// hovered row too, whose tint is not behind any token.
+func TestTheCodeOfACodeIsDrawnOnTheFieldOfACodeBlock(t *testing.T) {
 	t.Parallel()
 
-	css := assetSource(t, "tokens.css")
-	app := assetSource(t, "app.css")
-	base := map[string]map[string]string{
-		"dark":  tokens(t, css, ":root,\n[data-theme='dark']"),
-		"light": tokens(t, css, "[data-theme='light']"),
+	css := assetSource(t, "app.css")
+	i := strings.Index(css, "\n.hl {")
+	if i < 0 {
+		t.Fatal("app.css has no .hl rule")
 	}
-	for name, c := range map[string]struct {
-		theme, selector string
-		atLeast         float64
-	}{
-		"dark":                      {"dark", "", 4.5},
-		"light":                     {"light", "", 4.5},
-		"light, by the system":      {"light", "  :root:not([data-theme])", 4.5},
-		"more contrast, dark":       {"dark", "  :root,\n  [data-theme='dark']", 7},
-		"more contrast, light":      {"light", "  [data-theme='light']", 7},
-		"more contrast, light, sys": {"light", "    :root:not([data-theme])", 7},
-	} {
-		tok := map[string]string{}
-		for k, v := range base[c.theme] {
-			tok[k] = v
-		}
-		if c.selector != "" {
-			for k, v := range tokens(t, css, c.selector) {
-				tok[k] = v
-			}
-		}
-		if strings.HasPrefix(name, "more contrast") && c.theme == "dark" {
-			// the dark mode of more contrast sets all of its own
-			for k, v := range tokens(t, css, "  :root,\n  [data-theme='dark']") {
-				tok[k] = v
-			}
-		}
-		panel := parseColour(t, tok["surface-color"])
-		row := parseColour(t, tok["hover-color"]).over(panel)
-		n := 0
-		for k := range tok {
-			kind, ok := strings.CutPrefix(k, "code-")
-			if !ok || !strings.HasSuffix(kind, "-color") || strings.HasSuffix(kind, "-row-color") {
-				continue
-			}
-			kind = strings.TrimSuffix(kind, "-color")
-			n++
-			use := tok["code-"+kind+"-row-color"]
-			if use == "" {
-				use = tok[k]
-			}
-			if r := contrast(parseColour(t, use).over(row), row); r < c.atLeast {
-				t.Errorf("%s: the %s colour on a hovered row is %.2f:1, want at least %.1f:1 (set --code-%s-row-color)", name, kind, r, c.atLeast, kind)
-			}
-		}
-		if n != 9 {
-			t.Errorf("%s: %d code tokens, want 9", name, n)
-		}
-	}
-	for _, kind := range []string{"keyword", "string", "comment", "number", "function", "type", "tag", "attribute", "regexp"} {
-		if !strings.Contains(app, "var(--code-"+kind+"-row-color, var(--code-"+kind+"-color))") {
-			t.Errorf("no rule for a hovered row uses --code-%s-row-color", kind)
-		}
-	}
+	rule := css[i : i+strings.Index(css[i:], "}")]
+	assert.Contains(t, rule, "background: var(--field-color)")
+	assert.False(t, strings.Contains(css, "-row-color")) // no colour of its own for a row: the field is the same under it
 }

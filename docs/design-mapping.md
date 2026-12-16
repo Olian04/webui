@@ -50,7 +50,7 @@ into existence, and nothing is configured twice.
 | `List` | One panel containing a column of items: each a headline (a link in the app, or to another site), a badge, a line of small facts and a picture, with *Show more* when the source has more |
 | `Cards` | A `List` whose items are cards, in a grid that wraps or a row that scrolls sideways |
 | `Calendar` | One panel containing a month as a grid of days, each marked when it has items and a link when there is a page that says what is on it, with links to the months either side |
-| `Code` | A value that is code, coloured by the server as its language says, in a cell (its first three lines) or a read-only field (all of them); sorted, filtered and exported as its text |
+| `Code` | A value that is code, coloured by the server as its language says, on a backdrop, with its lines as written: in a cell (three lines, scrolling, with an Inspect dialog with script), an item or a read-only field (all of it); sorted, filtered and exported as its text |
 | `Trend` | A figure's shape and how much it moved, in a cell or a read-only field: a change with an arrow and its sign, in three digits, in green or red by whether the way it moved is the good one, and a small line chart of a list of numbers as an SVG with its values in words as its name; sorted and filtered by the change |
 | `Editor.Language`, `Diff.Language` | The highlighting of the text, and for an editor that can be edited the language service that may be loaded for it |
 | `Editor.Context` | What an editable editor's language service is given besides the text, as files the page names by address and the browser fetches |

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Olian04/webui/pkg/lang"
 	"github.com/Olian04/webui/pkg/webui"
 )
 
@@ -142,6 +143,7 @@ var (
 	dashboardName    = webui.String[Dashboard]{Label: "Name", Load: func(d Dashboard) string { return d.Name }}
 	dashboardOwner   = webui.String[Dashboard]{Label: "Owner", Load: func(d Dashboard) string { return "by " + d.Owner }}
 	dashboardPanels  = webui.Int[Dashboard]{Label: "Panels", Load: func(d Dashboard) int { return d.Panels }, Format: func(n int) string { return fmt.Sprintf("%d panels", n) }}
+	dashboardQuery   = webui.Code[Dashboard]{Label: "Query", Language: lang.PromQL, Load: func(d Dashboard) string { return d.Query }}
 	dashboardUpdated = webui.String[Dashboard]{Label: "Updated", Load: func(d Dashboard) string { return "changed " + d.Updated + " ago" }}
 )
 
@@ -159,7 +161,7 @@ var ActivityAlerts = webui.List[Alert]{
 		Page: AlertDetails,
 		Args: func(_ context.Context, a Alert) AlertArgs { return AlertArgs{ID: a.ID} },
 	},
-	Meta:  []webui.Accessor[Alert]{AlertDevice, Raised},
+	Meta:  []webui.Accessor[Alert]{AlertDevice, Raised, Condition},
 	Badge: Severity,
 }
 
@@ -202,7 +204,7 @@ var ActivityDashboards = webui.Cards[Dashboard]{
 		return service.Dashboards(), webui.Ready()
 	}},
 	Headline: dashboardName,
-	Meta:     []webui.Accessor[Dashboard]{dashboardOwner, dashboardPanels, dashboardUpdated},
+	Meta:     []webui.Accessor[Dashboard]{dashboardOwner, dashboardPanels, dashboardQuery, dashboardUpdated},
 	Image:    func(d Dashboard) string { return "/art/" + slug(d.Name) + ".png" },
 }
 

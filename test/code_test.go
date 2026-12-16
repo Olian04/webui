@@ -40,11 +40,11 @@ func TestACodeColumnIsColouredOnTheServerAndItsMarkupIsText(t *testing.T) {
 	t.Parallel()
 
 	body := serve(cmdsApp(cmdName, cmdCommand, cmdQuery), http.MethodGet, "/admin/j").Body.String()
-	assert.Contains(t, body, `<code class="hl hl-cell">`)
-	assert.Contains(t, body, `<span class="k">SELECT</span>`)            // coloured, in the first paint
-	assert.Contains(t, body, `&lt;b&gt;now&lt;/b&gt;`)                   // what the model holds is text
-	assert.False(t, strings.Contains(body, `<b>now</b>`))                // and never markup
-	assert.Equal(t, strings.Count(body, `<code class="hl hl-cell">`), 5) // the empty command is a dash and has none
+	assert.Contains(t, body, `<code class="hl hl-cell"`)
+	assert.Contains(t, body, `<span class="k">SELECT</span>`)           // coloured, in the first paint
+	assert.Contains(t, body, `&lt;b&gt;now&lt;/b&gt;`)                  // what the model holds is text
+	assert.False(t, strings.Contains(body, `<b>now</b>`))               // and never markup
+	assert.Equal(t, strings.Count(body, `<code class="hl hl-cell"`), 5) // the empty command is a dash and has none
 }
 
 func TestACodeColumnSortsFiltersAndExportsAsTheText(t *testing.T) {
@@ -104,7 +104,17 @@ func TestACodeInAReadOnlyFormIsColouredAndShowsEveryLine(t *testing.T) {
 		Fields: []webui.Accessor[cmd]{cmdCommand},
 	})
 	body := serve(h, http.MethodGet, "/admin/e").Body.String()
-	assert.Contains(t, body, `<code class="hl hl-cell">`)
+	assert.Contains(t, body, `<code class="hl hl-cell"`)
 	assert.Contains(t, body, "</span> d") // a form is not a cell: nothing is cut
 	assert.Contains(t, body, `<span class="nb">echo</span>`)
+	assert.Contains(t, body, "<span class=\"nb\">echo</span> a\n<span class=\"nb\">echo</span> b") // the lines are as they were written
+}
+
+func TestACodeCellScrollsAndOffersTheWholeWithScript(t *testing.T) {
+	t.Parallel()
+
+	body := serve(cmdsApp(cmdName, cmdCommand), http.MethodGet, "/admin/j").Body.String()
+	assert.Contains(t, body, `<span class="hl-wrap"><code class="hl hl-cell" tabindex="0" role="group" aria-label="Command">`) // focusable, so that the keyboard can scroll it
+	assert.Contains(t, body, `<span class="js-only"><button class="hl-inspect" type="button" data-inspect-code`)               // the button is for a page that has script
+	assert.Equal(t, strings.Count(body, "data-inspect-code"), 2)                                                               // the empty command has none
 }

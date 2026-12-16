@@ -700,6 +700,14 @@ button.item-button {
 .item-sep {
   color: var(--text-faint-color);
 }
+/* A code block is a fact of a line of its own, with no dot to lead it: it is wide, and a dot that went with it to a line of its own would stand there alone. */
+.item-fact:has(.hl-wrap) {
+  flex: 1 1 100%;
+  margin-top: 2px;
+}
+.item-fact:has(.hl-wrap) .item-sep {
+  display: none;
+}
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -2523,47 +2531,95 @@ html.js button.toast-close-js {
 :is(.md-code pre, .hl) .ge {
   font-style: italic;
 }
-/* Code in a cell, an item or a read-only field (Code): the same colours as a block's, in the code font. A cell shows its first lines, as a text does. */
+/* Code in a cell, an item or a read-only field (Code): the colours of a block's, in the code font, on the field a block is on (so the colours are read on it wherever it is, a hovered row
+   included). A line is not wrapped: a long one scrolls sideways, and a cell of more than three lines scrolls up and down, so that nothing is out of reach without script. */
+.hl-wrap {
+  position: relative;
+  display: inline-block; /* in a line of an item's facts it is one of them, and does not break the line */
+  vertical-align: top;
+  min-width: 0;
+  max-width: 100%;
+}
+td .hl-wrap {
+  display: block;
+  width: max-content;
+  max-width: min(100%, 44ch);
+}
 .hl {
+  display: block;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  background: var(--field-color);
   font-family: ui-monospace, monospace;
   font-size: 0.92em;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  line-height: 1.5;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+.hl:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 1px;
 }
 td .hl-cell {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  max-height: calc(4.5em + 10px); /* three lines of code, and the block's padding and border */
 }
-/* On a hovered row the code is on the row's tint, which is not a block's field, so the tokens that are under 4.5:1 there (7:1 for a visitor who asked for more contrast) have colours of their own. */
-tbody tr:hover .hl :is(.k, .kc, .kd, .kn, .kp, .kr, .nb, .bp, .ow) {
-  color: var(--code-keyword-row-color, var(--code-keyword-color));
+.static .hl-wrap {
+  display: block;
+  flex: 1 1 auto;
 }
-tbody tr:hover .hl .nt {
-  color: var(--code-tag-row-color, var(--code-tag-color));
+.hl-inspect {
+  display: none; /* only a table cell shows part of its code, and offers the rest */
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  background: var(--surface-color);
+  color: var(--text-muted-color);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--motion-duration);
 }
-tbody tr:hover .hl :is(.kt, .nc, .nn, .ne, .no) {
-  color: var(--code-type-row-color, var(--code-type-color));
+td .hl-inspect {
+  display: grid;
 }
-tbody tr:hover .hl :is(.nf, .fm) {
-  color: var(--code-function-row-color, var(--code-function-color));
+.hl-wrap:hover .hl-inspect,
+.hl-wrap:focus-within .hl-inspect,
+.hl-inspect:focus-visible {
+  opacity: 1;
 }
-tbody tr:hover .hl .na {
-  color: var(--code-attribute-row-color, var(--code-attribute-color));
+@media (hover: none) {
+  .hl-inspect {
+    opacity: 1;
+  }
 }
-tbody tr:hover .hl :is(.s, .sa, .sb, .sc, .dl, .sd, .s2, .se, .sh, .si, .sx, .s1, .ss, .gd) {
-  color: var(--code-string-row-color, var(--code-string-color));
+.hl-inspect:hover {
+  background: var(--hover-color);
+  color: var(--text-color);
 }
-tbody tr:hover .hl .sr {
-  color: var(--code-regexp-row-color, var(--code-regexp-color));
+.hl-inspect:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 1px;
 }
-tbody tr:hover .hl :is(.m, .mb, .mf, .mh, .mi, .il, .mo, .gi) {
-  color: var(--code-number-row-color, var(--code-number-color));
+.hl-inspect .icon {
+  width: 11px;
+  height: 11px;
 }
-tbody tr:hover .hl :is(.c, .ch, .cm, .c1, .cs, .cp, .cpf) {
-  color: var(--code-comment-row-color, var(--code-comment-color));
+/* The whole of a cell's code, over the dimmed page, in the dialog of a picture's preview: as large as the window allows, with its lines as they are written. */
+dialog.code-dialog {
+  align-items: stretch;
+  min-width: min(560px, calc(100vw - 32px));
+}
+dialog.code-dialog .hl {
+  max-height: calc(100vh - 150px);
+  min-height: 0;
 }
 .md-copy {
   position: absolute;

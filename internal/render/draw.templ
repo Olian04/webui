@@ -486,9 +486,16 @@ templ present(f ir.Field, text string, model any) {
 			@trend(f, model)
 		case ir.DisplayCode:
 			if text != "" {
-				<code class="hl hl-cell">
-					@templ.Raw(codeHTML(f, text))
-				</code>
+				<span class="hl-wrap">
+					<code class="hl hl-cell" tabindex="0" role="group" aria-label={ f.Label }>
+						@templ.Raw(codeHTML(f, text))
+					</code>
+					<span class="js-only">
+						<button class="hl-inspect" type="button" data-inspect-code aria-haspopup="dialog" aria-label={ "Inspect " + f.Label } title={ "Inspect " + f.Label }>
+							@c.Icon(c.IconProps{Name: c.IconSearch})
+						</button>
+					</span>
+				</span>
 			}
 		default:
 			if f.Multiline {
