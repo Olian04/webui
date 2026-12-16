@@ -1,0 +1,685 @@
+{
+ "version": "0.57.0",
+ "languages": [
+  {
+   "id": "abap",
+   "aliases": [
+    "abap",
+    "ABAP"
+   ]
+  },
+  {
+   "id": "aes",
+   "aliases": [
+    "aes",
+    "sophia",
+    "Sophia"
+   ]
+  },
+  {
+   "id": "apex",
+   "aliases": [
+    "Apex",
+    "apex"
+   ]
+  },
+  {
+   "id": "azcli",
+   "aliases": [
+    "Azure CLI",
+    "azcli"
+   ]
+  },
+  {
+   "id": "bat",
+   "aliases": [
+    "Batch",
+    "bat"
+   ]
+  },
+  {
+   "id": "bicep",
+   "aliases": [
+    "Bicep"
+   ]
+  },
+  {
+   "id": "c",
+   "aliases": [
+    "C",
+    "c"
+   ]
+  },
+  {
+   "id": "cameligo",
+   "aliases": [
+    "Cameligo"
+   ]
+  },
+  {
+   "id": "clojure",
+   "aliases": [
+    "clojure",
+    "Clojure"
+   ]
+  },
+  {
+   "id": "coffeescript",
+   "aliases": [
+    "CoffeeScript",
+    "coffeescript",
+    "coffee"
+   ]
+  },
+  {
+   "id": "cpp",
+   "aliases": [
+    "C++",
+    "Cpp",
+    "cpp"
+   ]
+  },
+  {
+   "id": "csharp",
+   "aliases": [
+    "C#",
+    "csharp"
+   ]
+  },
+  {
+   "id": "csp",
+   "aliases": [
+    "CSP",
+    "csp"
+   ]
+  },
+  {
+   "id": "css",
+   "aliases": [
+    "CSS",
+    "css"
+   ]
+  },
+  {
+   "id": "cypher",
+   "aliases": [
+    "Cypher",
+    "OpenCypher"
+   ]
+  },
+  {
+   "id": "dart",
+   "aliases": [
+    "Dart",
+    "dart"
+   ]
+  },
+  {
+   "id": "diff",
+   "aliases": [
+    "Diff",
+    "diff",
+    "patch"
+   ]
+  },
+  {
+   "id": "dockerfile",
+   "aliases": [
+    "Dockerfile"
+   ]
+  },
+  {
+   "id": "ecl",
+   "aliases": [
+    "ECL",
+    "Ecl",
+    "ecl"
+   ]
+  },
+  {
+   "id": "elixir",
+   "aliases": [
+    "Elixir",
+    "elixir",
+    "ex"
+   ]
+  },
+  {
+   "id": "flow9",
+   "aliases": [
+    "Flow9",
+    "Flow",
+    "flow9",
+    "flow"
+   ]
+  },
+  {
+   "id": "freemarker2",
+   "aliases": [
+    "FreeMarker2",
+    "Apache FreeMarker2"
+   ]
+  },
+  {
+   "id": "fsharp",
+   "aliases": [
+    "F#",
+    "FSharp",
+    "fsharp"
+   ]
+  },
+  {
+   "id": "go",
+   "aliases": [
+    "Go"
+   ]
+  },
+  {
+   "id": "graphql",
+   "aliases": [
+    "GraphQL",
+    "graphql",
+    "gql"
+   ]
+  },
+  {
+   "id": "handlebars",
+   "aliases": [
+    "Handlebars",
+    "handlebars",
+    "hbs"
+   ]
+  },
+  {
+   "id": "haskell",
+   "aliases": [
+    "Haskell",
+    "haskell"
+   ]
+  },
+  {
+   "id": "hcl",
+   "aliases": [
+    "Terraform",
+    "tf",
+    "HCL",
+    "hcl"
+   ]
+  },
+  {
+   "id": "html",
+   "aliases": [
+    "HTML",
+    "htm",
+    "html",
+    "xhtml"
+   ]
+  },
+  {
+   "id": "http",
+   "aliases": [
+    "HTTP",
+    "http"
+   ]
+  },
+  {
+   "id": "ini",
+   "aliases": [
+    "Ini",
+    "ini"
+   ]
+  },
+  {
+   "id": "java",
+   "aliases": [
+    "Java",
+    "java"
+   ]
+  },
+  {
+   "id": "javascript",
+   "aliases": [
+    "JavaScript",
+    "javascript",
+    "js"
+   ]
+  },
+  {
+   "id": "json",
+   "aliases": [
+    "JSON",
+    "json"
+   ]
+  },
+  {
+   "id": "julia",
+   "aliases": [
+    "julia",
+    "Julia"
+   ]
+  },
+  {
+   "id": "kotlin",
+   "aliases": [
+    "Kotlin",
+    "kotlin"
+   ]
+  },
+  {
+   "id": "less",
+   "aliases": [
+    "Less",
+    "less"
+   ]
+  },
+  {
+   "id": "lexon",
+   "aliases": [
+    "Lexon"
+   ]
+  },
+  {
+   "id": "liquid",
+   "aliases": [
+    "Liquid",
+    "liquid"
+   ]
+  },
+  {
+   "id": "lua",
+   "aliases": [
+    "Lua",
+    "lua"
+   ]
+  },
+  {
+   "id": "m3",
+   "aliases": [
+    "Modula-3",
+    "Modula3",
+    "modula3",
+    "m3"
+   ]
+  },
+  {
+   "id": "makefile",
+   "aliases": [
+    "Makefile",
+    "makefile",
+    "make"
+   ]
+  },
+  {
+   "id": "markdown",
+   "aliases": [
+    "Markdown",
+    "markdown"
+   ]
+  },
+  {
+   "id": "mdx",
+   "aliases": [
+    "MDX",
+    "mdx"
+   ]
+  },
+  {
+   "id": "mips",
+   "aliases": [
+    "MIPS",
+    "MIPS-V"
+   ]
+  },
+  {
+   "id": "msdax",
+   "aliases": [
+    "DAX",
+    "MSDAX"
+   ]
+  },
+  {
+   "id": "mysql",
+   "aliases": [
+    "MySQL",
+    "mysql"
+   ]
+  },
+  {
+   "id": "nginx",
+   "aliases": [
+    "Nginx",
+    "nginx"
+   ]
+  },
+  {
+   "id": "objective-c",
+   "aliases": [
+    "Objective-C"
+   ]
+  },
+  {
+   "id": "pascal",
+   "aliases": [
+    "Pascal",
+    "pas"
+   ]
+  },
+  {
+   "id": "pascaligo",
+   "aliases": [
+    "Pascaligo",
+    "ligo"
+   ]
+  },
+  {
+   "id": "perl",
+   "aliases": [
+    "Perl",
+    "pl"
+   ]
+  },
+  {
+   "id": "pgsql",
+   "aliases": [
+    "PostgreSQL",
+    "postgres",
+    "pg",
+    "postgre"
+   ]
+  },
+  {
+   "id": "php",
+   "aliases": [
+    "PHP",
+    "php"
+   ]
+  },
+  {
+   "id": "pla",
+   "aliases": []
+  },
+  {
+   "id": "plaintext",
+   "aliases": [
+    "Plain Text",
+    "text"
+   ]
+  },
+  {
+   "id": "postiats",
+   "aliases": [
+    "ATS",
+    "ATS/Postiats"
+   ]
+  },
+  {
+   "id": "powerquery",
+   "aliases": [
+    "PQ",
+    "M",
+    "Power Query",
+    "Power Query M"
+   ]
+  },
+  {
+   "id": "powershell",
+   "aliases": [
+    "PowerShell",
+    "powershell",
+    "ps",
+    "ps1"
+   ]
+  },
+  {
+   "id": "proto",
+   "aliases": [
+    "protobuf",
+    "Protocol Buffers"
+   ]
+  },
+  {
+   "id": "pug",
+   "aliases": [
+    "Pug",
+    "Jade",
+    "jade"
+   ]
+  },
+  {
+   "id": "python",
+   "aliases": [
+    "Python",
+    "py"
+   ]
+  },
+  {
+   "id": "qsharp",
+   "aliases": [
+    "Q#",
+    "qsharp"
+   ]
+  },
+  {
+   "id": "r",
+   "aliases": [
+    "R",
+    "r"
+   ]
+  },
+  {
+   "id": "razor",
+   "aliases": [
+    "Razor",
+    "razor"
+   ]
+  },
+  {
+   "id": "redis",
+   "aliases": [
+    "redis"
+   ]
+  },
+  {
+   "id": "redshift",
+   "aliases": [
+    "Redshift",
+    "redshift"
+   ]
+  },
+  {
+   "id": "restructuredtext",
+   "aliases": [
+    "reStructuredText",
+    "restructuredtext"
+   ]
+  },
+  {
+   "id": "ruby",
+   "aliases": [
+    "Ruby",
+    "rb"
+   ]
+  },
+  {
+   "id": "rust",
+   "aliases": [
+    "Rust",
+    "rust"
+   ]
+  },
+  {
+   "id": "sb",
+   "aliases": [
+    "Small Basic",
+    "sb"
+   ]
+  },
+  {
+   "id": "scala",
+   "aliases": [
+    "Scala",
+    "scala",
+    "SBT",
+    "Sbt",
+    "sbt",
+    "Dotty",
+    "dotty"
+   ]
+  },
+  {
+   "id": "scheme",
+   "aliases": [
+    "scheme",
+    "Scheme"
+   ]
+  },
+  {
+   "id": "scss",
+   "aliases": [
+    "Sass",
+    "sass",
+    "scss"
+   ]
+  },
+  {
+   "id": "shell",
+   "aliases": [
+    "Shell",
+    "sh"
+   ]
+  },
+  {
+   "id": "sol",
+   "aliases": [
+    "sol",
+    "solidity",
+    "Solidity"
+   ]
+  },
+  {
+   "id": "sparql",
+   "aliases": [
+    "sparql",
+    "SPARQL"
+   ]
+  },
+  {
+   "id": "sql",
+   "aliases": [
+    "SQL"
+   ]
+  },
+  {
+   "id": "st",
+   "aliases": [
+    "StructuredText",
+    "scl",
+    "stl"
+   ]
+  },
+  {
+   "id": "swift",
+   "aliases": [
+    "Swift",
+    "swift"
+   ]
+  },
+  {
+   "id": "systemverilog",
+   "aliases": [
+    "SV",
+    "sv",
+    "SystemVerilog",
+    "systemverilog"
+   ]
+  },
+  {
+   "id": "tcl",
+   "aliases": [
+    "tcl",
+    "Tcl",
+    "tcltk",
+    "TclTk",
+    "tcl/tk",
+    "Tcl/Tk"
+   ]
+  },
+  {
+   "id": "tex",
+   "aliases": [
+    "TeX",
+    "LaTeX",
+    "tex",
+    "latex"
+   ]
+  },
+  {
+   "id": "toml",
+   "aliases": [
+    "TOML",
+    "toml"
+   ]
+  },
+  {
+   "id": "twig",
+   "aliases": [
+    "Twig",
+    "twig"
+   ]
+  },
+  {
+   "id": "typescript",
+   "aliases": [
+    "TypeScript",
+    "ts",
+    "typescript"
+   ]
+  },
+  {
+   "id": "typespec",
+   "aliases": [
+    "TypeSpec"
+   ]
+  },
+  {
+   "id": "vb",
+   "aliases": [
+    "Visual Basic",
+    "vb"
+   ]
+  },
+  {
+   "id": "verilog",
+   "aliases": [
+    "V",
+    "v",
+    "Verilog",
+    "verilog"
+   ]
+  },
+  {
+   "id": "wgsl",
+   "aliases": [
+    "WebGPU Shading Language",
+    "WGSL",
+    "wgsl"
+   ]
+  },
+  {
+   "id": "xml",
+   "aliases": [
+    "XML",
+    "xml"
+   ]
+  },
+  {
+   "id": "yaml",
+   "aliases": [
+    "YAML",
+    "yaml",
+    "YML",
+    "yml"
+   ]
+  }
+ ]
+}

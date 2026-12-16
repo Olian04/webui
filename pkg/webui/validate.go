@@ -9,7 +9,9 @@ import (
 	"strings"
 
 	"github.com/Olian04/webui/internal/args"
+	"github.com/Olian04/webui/internal/langs"
 	"github.com/Olian04/webui/internal/theme"
+	"github.com/Olian04/webui/pkg/lang"
 )
 
 // viewKinds is what every error about a missing View says one may be, so that the four of them agree.
@@ -209,12 +211,18 @@ func needLoad(v *viewValidator, what string, loads bool) {
 	}
 }
 
-// validateLanguage reports a Language that is not one the editor highlights. where is the body, such as "Editor".
-func validateLanguage(v *viewValidator, where string, l Language) {
-	if !l.known() {
-		v.add(ErrInvalid, fmt.Sprintf("%s.Language %q is not a language the editor highlights", where, string(l)),
-			"Use one of the constants of pkg/codeeditor/lang, such as lang.JSON or lang.Go; there is one for each language the editor knows.")
+// validateLanguage reports a Language that the code editor does not highlight: one the server alone colours, or a number that is no language of package lang. where is the body, such as "Editor".
+func validateLanguage(v *viewValidator, where string, l lang.Language) {
+	if _, ok := langs.MonacoID(l); ok {
+		return
 	}
+	if !l.Valid() {
+		v.add(ErrInvalid, fmt.Sprintf("%s.Language is %d, which is not a language of package lang", where, uint16(l)),
+			"Use one of the constants of pkg/lang, such as lang.JSON or lang.Go, or lang.ByName for a name that is read at run time.")
+		return
+	}
+	v.add(ErrInvalid, fmt.Sprintf("%s.Language %q is colourable on the server (Markdown, Code) and is not highlighted by the code editor", where, l.String()),
+		"Use a language the editor highlights (lang.Go, lang.JSON, lang.TypeScript and most others), or leave Language unset for plain text.")
 }
 
 // eraseLoad is a body's Load with its model's type erased, as the IR holds it.

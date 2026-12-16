@@ -4,11 +4,12 @@ import (
 	"context"
 
 	"github.com/Olian04/webui/internal/ir"
+	"github.com/Olian04/webui/pkg/lang"
 )
 
 // Diff is a panel that shows two texts of one model and what changed between them,
 // side by side in a code editor when the page is wide enough and one above the other
-// when it is not, with both highlighted for the [Language]. It only reads: the two
+// when it is not, with both highlighted for the [lang.Language]. It only reads: the two
 // accessors have no Store.
 //
 // Like an [Editor] it is Monaco, and still works without script: the page then holds
@@ -35,7 +36,7 @@ type Diff[M any] struct {
 	Modified String[M]
 
 	// Language is the language of both texts. It is plain text by default.
-	Language Language
+	Language lang.Language
 }
 
 // ASSERT: Diff implements View
@@ -56,7 +57,7 @@ func (d Diff[M]) slot() placed { return placed{view: d} }
 
 func (d Diff[M]) lowerView(at ir.Pos) ir.Node {
 	n := &ir.Diff{
-		At: at, Title: d.Title, Description: d.Description, Language: d.Language.id(),
+		At: at, Title: d.Title, Description: d.Description, Language: editorID(d.Language),
 		Load:     eraseLoad(d.Load),
 		Original: fieldOf[M](d.Original, "o"),
 		Modified: fieldOf[M](d.Modified, "m"),

@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	_ "github.com/Olian04/webui/pkg/codeeditor" // the editor that an Editor and a Diff are drawn with, which a program imports to have
-	"github.com/Olian04/webui/pkg/codeeditor/lang"
+	"github.com/Olian04/webui/pkg/lang"
 	"github.com/Olian04/webui/pkg/webui"
 	"github.com/Olian04/webui/test/util/assert"
 	"github.com/Olian04/webui/test/util/page"
@@ -180,10 +180,30 @@ func TestAnEditorIsCheckedWhenTheAppCompiles(t *testing.T) {
 
 	run := func(context.Context, snippet) (webui.Outcome, error) { return webui.Success("Saved"), nil }
 	refuses(t, editorErrors(t, webui.Editor[snippet]{Content: snippetView}), "Editor", "Load")
-	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: snippetView, Language: "klingon"}), "\"klingon\"", "language")
+	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: snippetView, Language: lang.Language(9999)}), "9999", "not a language of package lang")
+	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: snippetView, Language: lang.Awk}), "Editor.Language", "\"awk\"", "server", "not highlighted by the code editor")
 	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: snippetText}), "Submit.Run")
 	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: snippetView, Submit: webui.Action[snippet]{Run: run}}), "Content", "Store")
 	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet}), "Content")
+}
+
+func TestAnEditorTakesTheLanguagesOfOurOwnGrammarsAndTheApproximations(t *testing.T) {
+	t.Parallel()
+
+	for l, id := range map[lang.Language]string{
+		lang.TOML: "toml", lang.Diff: "diff", lang.Makefile: "makefile", lang.Nginx: "nginx", lang.HTTP: "http", lang.TeX: "tex", lang.Haskell: "haskell",
+		lang.Terraform: "hcl", lang.Python2: "python", lang.SYSTEMD: "ini", lang.Vue: "html", lang.BashSession: "shell", lang.Elm: "haskell", lang.ERB: "html",
+	} {
+		editor := webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: snippetView, Language: l}
+		assert.Equal(t, len(pageOf(t, editorApp(editor), "/admin/e").ByAttr("data-language", id)), 1)
+		diff := webui.Diff[snippet]{Title: "Changes", Load: loadSnippet, Original: snippetOld, Modified: snippetView, Language: l}
+		assert.Equal(t, len(pageOf(t, editorApp(diff), "/admin/e").ByAttr("data-language", id)), 1) // MustCompile panics when the app is refused
+	}
+
+	// An approximation is highlighted as its relative and is given none of its language service: a Vue editor is not an HTML one.
+	save := func(context.Context, snippet) (webui.Outcome, error) { return webui.Success("Saved"), nil }
+	vue := editorApp(webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: snippetText, Language: lang.Vue, Submit: webui.Action[snippet]{Run: save}})
+	assert.False(t, strings.Contains(serve(vue, http.MethodGet, "/admin/e").Body.String(), `"html":`))
 }
 
 func TestADiffShowsWhatChangedAsAUnifiedDiffWithoutScript(t *testing.T) {
@@ -212,7 +232,8 @@ func TestADiffIsOnlyEverRead(t *testing.T) {
 	refuses(t, editorErrors(t, webui.Diff[snippet]{Original: snippetOld, Modified: snippetView}), "Diff", "Load")
 	refuses(t, editorErrors(t, webui.Diff[snippet]{Load: loadSnippet, Original: snippetText, Modified: snippetOld}), "Diff", "Store")
 	refuses(t, editorErrors(t, webui.Diff[snippet]{Load: loadSnippet, Original: snippetView, Modified: snippetView}), "Label")
-	refuses(t, editorErrors(t, webui.Diff[snippet]{Load: loadSnippet, Original: snippetOld, Modified: snippetView, Language: "klingon"}), "language")
+	refuses(t, editorErrors(t, webui.Diff[snippet]{Load: loadSnippet, Original: snippetOld, Modified: snippetView, Language: lang.Language(9999)}), "Diff.Language", "9999")
+	refuses(t, editorErrors(t, webui.Diff[snippet]{Load: loadSnippet, Original: snippetOld, Modified: snippetView, Language: lang.Awk}), "Diff.Language", "\"awk\"", "server")
 }
 
 func TestAFailingDiffLoadFailsThePanelAndNotThePage(t *testing.T) {

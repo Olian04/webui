@@ -8,14 +8,14 @@ import (
 	"testing"
 
 	_ "github.com/Olian04/webui/pkg/codeeditor/json"
-	"github.com/Olian04/webui/pkg/codeeditor/lang"
+	"github.com/Olian04/webui/pkg/lang"
 	"github.com/Olian04/webui/pkg/webui"
 	"github.com/Olian04/webui/test/util/assert"
 )
 
 type doc struct{ Text string }
 
-func app(language webui.Language, editable bool) http.Handler {
+func app(language lang.Language, editable bool) http.Handler {
 	text := webui.String[doc]{Label: "Text", Load: func(d doc) string { return d.Text }}
 	var submit webui.Action[doc]
 	if editable {

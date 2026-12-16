@@ -94,3 +94,10 @@ func TestTheEditorsAreGivenTheFolderOfContextTheProgramEmbeds(t *testing.T) {
 		assert.False(t, strings.Contains(body, "/_webui/code/"))
 	}
 }
+
+func TestTheLanguagesPageShowsAnEditorForEachGrammarOfOurOwn(t *testing.T) {
+	p := pageAt(t, handler(t), "/admin/languages")
+	for _, id := range []string{"toml", "diff", "makefile", "nginx", "http", "tex", "haskell", "hcl"} {
+		assert.Equal(t, len(p.ByAttr("data-language", id)), 1)
+	}
+}

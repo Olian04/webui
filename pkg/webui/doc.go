@@ -663,7 +663,7 @@
 // # Code editors
 //
 // An [Editor] shows one text of a model in a code editor, Monaco, the editor of VS
-// Code, with syntax highlighting for its [Language] and everything a code editor has.
+// Code, with syntax highlighting for its [lang.Language] and everything a code editor has.
 // Its Content is a [String]: with a Store the editor edits the text and saves it with
 // its Submit, as a [Form] does, and without one it is a viewer. A [Diff] shows what
 // changed between two texts, side by side when the page is wide enough, and only
