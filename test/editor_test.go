@@ -192,7 +192,7 @@ func TestAnEditorTakesTheLanguagesOfOurOwnGrammarsAndTheApproximations(t *testin
 
 	for l, id := range map[lang.Language]string{
 		lang.TOML: "toml", lang.Diff: "diff", lang.Makefile: "makefile", lang.Nginx: "nginx", lang.HTTP: "http", lang.TeX: "tex", lang.Haskell: "haskell",
-		lang.Terraform: "hcl", lang.Python2: "python", lang.SYSTEMD: "ini", lang.Vue: "html", lang.BashSession: "shell",
+		lang.Terraform: "hcl", lang.Python2: "python", lang.SYSTEMD: "ini", lang.Vue: "html", lang.BashSession: "shell", lang.Elm: "haskell", lang.ERB: "html",
 	} {
 		editor := webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: snippetView, Language: l}
 		assert.Equal(t, len(pageOf(t, editorApp(editor), "/admin/e").ByAttr("data-language", id)), 1)

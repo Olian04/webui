@@ -24,11 +24,26 @@ var lexerNamed = sync.OnceValue(func() map[string]chroma.Lexer {
 	return m
 })
 
+// lexerCalled finds chroma's lexer by any of the names and aliases that chroma gives it, in lower case, and by nothing else (never by file name, as above). It is for the languages that
+// have no constant in package lang, which are not worth one (Brainfuck, HolyC, Z80 assembly...) and are still coloured when a fence names them.
+var lexerCalled = sync.OnceValue(func() map[string]chroma.Lexer {
+	m := map[string]chroma.Lexer{}
+	for _, l := range lexers.GlobalLexerRegistry.Lexers {
+		c := l.Config()
+		for _, n := range append([]string{c.Name}, c.Aliases...) {
+			if _, taken := m[strings.ToLower(n)]; !taken {
+				m[strings.ToLower(n)] = l
+			}
+		}
+	}
+	return m
+})
+
 // lexerOf is the lexer for what a fence calls its language, or nil when the language is not one the server colours, or is not one at all.
 func lexerOf(name string) chroma.Lexer {
 	l, ok := lang.ByName(name)
 	if !ok {
-		return nil
+		return lexerCalled()[strings.ToLower(name)]
 	}
 	chromaName, ok := langs.ChromaName(l)
 	if !ok {

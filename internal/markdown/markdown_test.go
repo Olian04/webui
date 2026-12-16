@@ -140,17 +140,30 @@ func TestAFenceThatNamesALanguageIsColouredOnTheServer(t *testing.T) {
 	if strings.Contains(out, `class="w"`) {
 		t.Errorf("whitespace has an element of its own:\n%s", out)
 	}
-	for _, name := range []string{"golang", "Go", "toml", "diff", "makefile", "console", "js", "yml", "sh", "sql"} {
+	for _, name := range []string{"golang", "Go", "toml", "diff", "makefile", "console", "js", "yml", "sh", "sql", "less", "mdx", "brainfuck", "z80", "hexdump"} {
 		if !strings.Contains(Render("```"+name+"\nx = 1\n```\n", Options{}).HTML, "<span class=") {
 			t.Errorf("a %q fence is not coloured", name)
 		}
 	}
 }
 
+func TestAFenceInALanguageThatHasNoConstantIsColouredByChromasOwnNames(t *testing.T) {
+	t.Parallel()
+
+	if _, ok := lang.ByName("brainfuck"); ok {
+		t.Fatal("brainfuck has a constant, and this test is about the ones that do not")
+	}
+	has(t, Render("```brainfuck\n+[>+<-].\n```\n", Options{}).HTML, "<span class=")
+	// A name is looked up in a map, never matched as a file name (8 ms a miss): an unknown one is plain.
+	if out := Render("```nosuchlanguage\nx\n```\n", Options{}).HTML; strings.Contains(out, "<span class=\"k") {
+		t.Errorf("coloured:\n%s", out)
+	}
+}
+
 func TestAFenceWithNoKnownLanguageStaysPlain(t *testing.T) {
 	t.Parallel()
 
-	for _, src := range []string{"```\nplain\n```\n", "```less\n.a { b: c }\n```\n", "```nosuchlanguage\nx = 1\n```\n", "    indented\n"} {
+	for _, src := range []string{"```\nplain\n```\n", "```redis\nSET a 1\n```\n", "```nosuchlanguage\nx = 1\n```\n", "    indented\n"} {
 		if out := Render(src, Options{}).HTML; strings.Contains(out, "<span class=\"k") || strings.Contains(out, "<span class=\"n") {
 			t.Errorf("%q is coloured:\n%s", src, out)
 		}

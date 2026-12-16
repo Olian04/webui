@@ -49,12 +49,62 @@ var chromaOf = map[string]string{
 // notChromas are the Monaco languages that look like a chroma lexer by an alias and are not it: Monaco's st is IEC structured text, and not Smalltalk.
 var notChromas = map[string]bool{"st": true}
 
-// editedAs is the Monaco language that an editor highlights a chroma-only language with: a close relative, whose grammar is right for most of what is written in it and wrong for some (a
-// keyword that only one has is not coloured). It is a table, and not a rule, so that each approximation is somebody's decision and is listed in the docs. The target must be a language
-// that Monaco registers. An approximation is highlighted as its relative and is given none of its language service, which pkg/webui chooses by the constant of the language and not by the id.
+// noConstant are the chroma lexers that get no Language: esoteric, toy, vendor- or game-specific languages, which an app will not put in a column or an editor, and for which a constant would be a
+// public symbol and a row in every name table. A Markdown fence that names one is still coloured, by chroma's own names (internal/markdown). Adding a name here is cheap and removing one is a
+// breaking change, so it is a short list of languages that nobody is expected to miss.
+var noConstant = map[string]bool{
+	"Brainfuck": true, "HolyC": true, "Snobol": true, "MorrowindScript": true, "Lateralus": true, "lox": true, "Ring": true, "Turing": true, "Whiley": true, "WDTE": true,
+	"Newspeak": true, "Natural": true, "RPGLE": true, "OnesEnterprise": true, "microcad": true, "Plutus Core": true, "Spade": true, "stas": true, "ucode": true, "Tal": true,
+	"HLB": true, "Jungle": true, "Kakoune": true, "MCFunction": true, "SNBT": true, "TradingView": true, "MonkeyC": true, "SourcePawn": true, "Igor": true, "Io": true,
+	"Pony": true, "PSL": true, "Hexdump": true, "Z80 Assembly": true, "NDISASM": true, "VHS": true, "Markless": true, "Gemtext": true, "Zed": true, "Ragel": true,
+	"Promela": true, "OpenSCAD": true, "POVRay": true, "LilyPond": true, "MiniZinc": true, "AMPL": true, "Alloy": true, "Rexx": true, "QBasic": true, "BlitzBasic": true,
+	"AutoIt": true, "AutoHotkey": true, "ChaiScript": true, "CFEngine3": true, "cfstatement": true, "Termcap": true, "Terminfo": true, "TypoScript": true,
+	"TypoScriptCssData": true, "TypoScriptHtmlData": true, "Dylan": true, "Forth": true, "Factor": true, "APL": true, "BQN": true, "J": true,
+}
+
+// editedAs is the Monaco language that an editor highlights a chroma-only language with: a close relative, whose grammar is right for the syntax the two share and wrong for what only the
+// language has (a keyword that only one has is not coloured). It is a table, and not a rule, so that each approximation is somebody's decision and is listed in the docs, and each line says why
+// the relative is close and what it will miss. The target must be a language that the editor registers. An approximation is highlighted as its relative and is given none of its language
+// service, which pkg/webui chooses by the constant of the language and not by the id. The generated tables carry a comment at each one.
 var editedAs = map[string]string{
-	"Terraform": "hcl", "Python 2": "python", "SYSTEMD": "ini", "Desktop file": "ini", "properties": "ini", "PacmanConf": "ini",
-	"vue": "html", "Svelte": "html", "Angular2": "html", "Bash Session": "shell",
+	// Configuration in the shape of INI: sections and key = value. Terraform is HCL's own dialect (blocks and expressions are shared; the interpolation syntax is not new).
+	"Terraform": "hcl",
+	"SYSTEMD":   "ini", "Desktop file": "ini", "properties": "ini", "PacmanConf": "ini", "Xorg": "ini", "PkgConfig": "ini", "ISCdhcpd": "ini", "Gemfile.lock": "ini",
+	// Python and its dialects; what only the dialect has (Cython's cdef, GDScript's signal) is plain.
+	"Python 2": "python", "Cython": "python", "GDScript": "python", "GDScript3": "python", "Mojo": "python",
+	// HTML with a template language inside it: the markup is coloured, the template's tags and expressions are plain text.
+	"vue": "html", "Svelte": "html", "Angular2": "html", "ERB": "html", "Django/Jinja": "html", "Go HTML Template": "html", "PHTML": "html", "Smarty": "html",
+	"Mako": "html", "Cheetah": "html", "Mason": "html", "Myghty": "html", "Genshi HTML": "html",
+	"YAML+Jinja": "yaml", "DTD": "xml",
+	// Shells: the Bourne family's grammar, so fish's and tcsh's own control words (set, end, foreach) are plain.
+	"Bash Session": "shell", "Fish": "shell", "Tcsh": "shell",
+	// SQL with procedural or dialect parts: the statements are coloured, the dialect's own extensions are not.
+	"PL/pgSQL": "pgsql", "Transact-SQL": "sql", "Cassandra CQL": "sql", "Materialize SQL dialect": "sql",
+	// Scripting languages with a C or JavaScript-like surface; typed as TypeScript is the nearest, and the editor's TypeScript service is not given to them.
+	"ActionScript": "typescript", "ActionScript 3": "typescript", "Haxe": "typescript",
+	// Java-like and C#-like languages.
+	"Groovy": "java", "Ceylon": "java", "Vala": "csharp",
+	// The ML family, with F# as the nearest the editor has.
+	"OCaml": "fsharp", "ReasonML": "fsharp", "Standard ML": "fsharp",
+	// Haskell-like: the layout, the type signatures and the comments are shared.
+	"Elm": "haskell", "Idris": "haskell", "Agda": "haskell", "Lean4": "haskell",
+	// The Lisps, as Scheme.
+	"Common Lisp": "scheme", "EmacsLisp": "scheme", "Racket": "scheme", "Janet": "scheme", "Fennel": "scheme", "Hy": "scheme",
+	"Modula-2": "pascal", "Sass": "scss",
+	// Interface definition languages with protobuf's shape.
+	"Thrift": "proto", "Cap'n Proto": "proto", "Protocol Buffer Text Format": "proto",
+	// Shader and systems languages with a C++ surface.
+	"GLSL": "cpp", "HLSL": "cpp", "Metal": "cpp", "Arduino": "cpp", "Beef": "cpp", "C3": "cpp",
+	// Server configuration in nginx's shape: directives, blocks and values.
+	"ApacheConf": "nginx", "SquidConf": "nginx", "Lighttpd configuration file": "nginx", "Caddyfile": "nginx", "Caddyfile Directives": "nginx",
+}
+
+// servedAs is the chroma lexer that the server colours a Monaco-only language with, as editedAs is for the other side, for the same reasons: a close relative, right for what they share.
+// A Monaco-only language that is not here has no honest relative, and is refused where the server is asked for it.
+var servedAs = map[string]string{
+	"apex": "Java", "azcli": "Bash", "cameligo": "OCaml", "freemarker2": "HTML", "less": "CSS", "liquid": "Django/Jinja", "m3": "Modula-2", "mdx": "markdown", "mips": "GAS",
+	"pascaligo": "ObjectPascal", "postiats": "OCaml", "pug": "HTML", "qsharp": "C#", "razor": "HTML", "redshift": "PostgreSQL SQL dialect", "sb": "VB.net", "st": "ObjectPascal",
+	"typespec": "TypeScript",
 }
 
 // errGen is what every error of the generator is.
@@ -63,7 +113,8 @@ var errGen = errors.New("langs")
 type language struct {
 	Const, Name    string // the constant, and the canonical name
 	Monaco, Chroma string // Monaco's id and chroma's name, "" when the highlighter has none
-	Approximated   bool   // Monaco is the id of a relative's grammar, from editedAs
+	EditorApprox   bool   // Monaco is the id of a relative's grammar, from editedAs
+	ServerApprox   bool   // Chroma is the name of a relative's lexer, from servedAs
 	names          []ranked
 }
 
@@ -198,11 +249,31 @@ func generate(monacoPath string) (map[string][]byte, error) {
 			if err := claim(l, found); err != nil {
 				return nil, err
 			}
+		} else if to, ok := servedAs[m.ID]; ok {
+			if byName[to] == nil {
+				return nil, fmt.Errorf("%w: servedAs says %q is coloured as %q, and chroma has no such lexer", errGen, m.ID, to)
+			}
+			l.Chroma, l.ServerApprox = to, true
 		}
 		langs = append(langs, l)
 	}
+	for id := range servedAs {
+		if !monacoIDs[id] {
+			return nil, fmt.Errorf("%w: servedAs names %q, and Monaco has no such language", errGen, id)
+		}
+	}
+	for name := range noConstant {
+		switch c := byName[name]; {
+		case c == nil:
+			return nil, fmt.Errorf("%w: noConstant names %q, and chroma has no such lexer", errGen, name)
+		case c.used:
+			return nil, fmt.Errorf("%w: noConstant names %q, which is the lexer of a Monaco language", errGen, name)
+		case editedAs[name] != "":
+			return nil, fmt.Errorf("%w: %q is in both noConstant and editedAs", errGen, name)
+		}
+	}
 	for _, c := range chroma {
-		if c.used {
+		if c.used || noConstant[c.name] {
 			continue
 		}
 		l := &language{Chroma: c.name, Const: pascal(c.name), Name: canonical(c.name, c.aliases)}
@@ -210,19 +281,19 @@ func generate(monacoPath string) (map[string][]byte, error) {
 			if !monacoIDs[id] {
 				return nil, fmt.Errorf("%w: editedAs says %q is edited as %q, and Monaco has no such language", errGen, c.name, id)
 			}
-			l.Monaco, l.Approximated = id, true
+			l.Monaco, l.EditorApprox = id, true
 		}
 		langs = append(langs, l)
 	}
 	for name := range editedAs {
-		if byName[name] == nil {
-			return nil, fmt.Errorf("%w: editedAs names %q, and chroma has no such lexer", errGen, name)
+		if c := byName[name]; c == nil || c.used {
+			return nil, fmt.Errorf("%w: editedAs names %q, which is not a chroma-only lexer", errGen, name)
 		}
 	}
 	// What each is called, besides its canonical name: the names of chroma's lexer for it.
 	for _, l := range langs {
 		l.add(l.Name, rankCanonical)
-		if l.Chroma != "" {
+		if l.Chroma != "" && !l.ServerApprox { // a relative's names are the relative's
 			c := byName[l.Chroma]
 			l.add(c.name, rankOwn)
 			for _, a := range c.aliases {
@@ -268,7 +339,7 @@ func generate(monacoPath string) (map[string][]byte, error) {
 			fmt.Fprintf(&lang, "\t%s Language = iota\n", l.Const)
 			continue
 		}
-		fmt.Fprintf(&lang, "\t%s\n", l.Const)
+		fmt.Fprintf(&lang, "\t%s%s\n", l.Const, l.note())
 	}
 	lang.WriteString(")\n\n// count is the number of languages.\nconst count = " + strconv.Itoa(len(langs)) + "\n\n")
 	lang.WriteString("// names is the canonical name of each language, by the language.\nvar names = [count]string{\n")
@@ -293,24 +364,31 @@ func generate(monacoPath string) (map[string][]byte, error) {
 	for _, t := range []struct{ name, doc string }{{"monaco", "Monaco's id for each language, by the language, and \"\" for one that Monaco does not highlight"}, {"chroma", "the name of chroma's lexer for each language, by the language, and \"\" for one that chroma has none for"}} {
 		fmt.Fprintf(&tables, "// %s is %s.\nvar %s = [count]string{\n", t.name, t.doc, t.name)
 		for _, l := range langs {
-			v := l.Monaco
+			v, approx, as := l.Monaco, l.EditorApprox, "edited"
 			if t.name == "chroma" {
-				v = l.Chroma
+				v, approx, as = l.Chroma, l.ServerApprox, "coloured"
 			}
-			if v != "" {
-				fmt.Fprintf(&tables, "\tlang.%s: %s,\n", l.Const, strconv.Quote(v))
+			if v == "" {
+				continue
 			}
+			note := ""
+			if approx {
+				note = fmt.Sprintf(" // an approximation: %s is %s as %s", l.Name, as, v)
+			}
+			fmt.Fprintf(&tables, "\tlang.%s: %s,%s\n", l.Const, strconv.Quote(v), note)
 		}
 		tables.WriteString("}\n\n")
 	}
 
-	tables.WriteString("// approximated is the languages that the editor highlights with a relative's grammar, and not their own.\nvar approximated = [count]bool{\n")
-	for _, l := range langs {
-		if l.Approximated {
-			fmt.Fprintf(&tables, "\tlang.%s: true,\n", l.Const)
+	for _, t := range []struct{ name, doc string }{{"editorApproximated", "the languages that the editor highlights with a relative's grammar, and not their own"}, {"serverApproximated", "the languages that the server colours with a relative's lexer, and not their own"}} {
+		fmt.Fprintf(&tables, "// %s is %s.\nvar %s = [count]bool{\n", t.name, t.doc, t.name)
+		for _, l := range langs {
+			if (t.name == "editorApproximated" && l.EditorApprox) || (t.name == "serverApproximated" && l.ServerApprox) {
+				fmt.Fprintf(&tables, "\tlang.%s: true,\n", l.Const)
+			}
 		}
+		tables.WriteString("}\n\n")
 	}
-	tables.WriteString("}\n\n")
 
 	out := map[string][]byte{}
 	for name, src := range map[string][]byte{"pkg/lang/lang_gen.go": lang.Bytes(), "internal/langs/langs_gen.go": tables.Bytes()} {
@@ -321,6 +399,21 @@ func generate(monacoPath string) (map[string][]byte, error) {
 		out[name] = formatted
 	}
 	return out, nil
+}
+
+// note is the comment that says a language is approximated, and as what, for the generated tables and constants.
+func (l *language) note() string {
+	var n []string
+	if l.EditorApprox {
+		n = append(n, "the editor highlights it as "+l.Monaco)
+	}
+	if l.ServerApprox {
+		n = append(n, "the server colours it as "+l.Chroma)
+	}
+	if len(n) == 0 {
+		return ""
+	}
+	return " // " + strings.Join(n, "; ")
 }
 
 func (l *language) add(name string, rank int) {

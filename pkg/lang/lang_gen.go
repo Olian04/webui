@@ -10,43 +10,34 @@ const (
 	PlainText Language = iota
 	ABNF
 	AL
-	AMPL
 	ANTLR
-	APL
 	ATL
-	ATS
+	ATS // the server colours it as OCaml
 	Abap
-	ActionScript
-	ActionScript3
+	ActionScript  // the editor highlights it as typescript
+	ActionScript3 // the editor highlights it as typescript
 	Ada
 	Aes
-	Agda
-	Alloy
-	Angular2
-	ApacheConf
-	Apex
+	Agda       // the editor highlights it as haskell
+	Angular2   // the editor highlights it as html
+	ApacheConf // the editor highlights it as nginx
+	Apex       // the server colours it as Java
 	AppleScript
 	ArangoDBAQL
-	Arduino
+	Arduino // the editor highlights it as cpp
 	ArmAsm
 	Arturo
-	AutoHotkey
-	AutoIt
 	Awk
-	AzureCLI
+	AzureCLI // the server colours it as Bash
 	BNF
-	BQN
 	Ballerina
-	BashSession
+	BashSession // the editor highlights it as shell
 	Batch
-	Beef
+	Beef // the editor highlights it as cpp
 	BibTeX
 	Bicep
-	BlitzBasic
-	Brainfuck
 	C
-	C3
-	CFEngine3
+	C3 // the editor highlights it as cpp
 	CMake
 	COBOL
 	CPP
@@ -55,211 +46,172 @@ const (
 	CSV
 	CSharp
 	CUE
-	Caddyfile
-	CaddyfileDirectives
-	CameLIGO
-	CapNProto
-	CassandraCQL
-	Ceylon
-	Cfstatement
-	ChaiScript
+	Caddyfile           // the editor highlights it as nginx
+	CaddyfileDirectives // the editor highlights it as nginx
+	CameLIGO            // the server colours it as OCaml
+	CapNProto           // the editor highlights it as proto
+	CassandraCQL        // the editor highlights it as sql
+	Ceylon              // the editor highlights it as java
 	Chapel
-	Cheetah
+	Cheetah // the editor highlights it as html
 	Clojure
 	CoffeeScript
-	CommonLisp
+	CommonLisp // the editor highlights it as scheme
 	Coq
 	Core
 	Crystal
 	Cypher
-	Cython
+	Cython // the editor highlights it as python
 	D
-	DTD
+	DTD // the editor highlights it as xml
 	Dart
-	DesktopFile
+	DesktopFile // the editor highlights it as ini
 	Devicetree
 	Diff
-	DjangoJinja
+	DjangoJinja // the editor highlights it as html
 	Dns
 	Dockerfile
-	Dylan
 	EBNF
 	ECL
-	ERB
+	ERB // the editor highlights it as html
 	Elixir
-	Elm
-	EmacsLisp
+	Elm       // the editor highlights it as haskell
+	EmacsLisp // the editor highlights it as scheme
 	Erlang
 	FSharp
-	Factor
-	Fennel
-	Fish
+	Fennel // the editor highlights it as scheme
+	Fish   // the editor highlights it as shell
 	Flow9
-	Forth
 	Fortran
 	FortranFixed
-	Freemarker
+	Freemarker // the server colours it as HTML
 	GAS
-	GDScript
-	GDScript3
-	GLSL
-	GemfileLock
-	Gemtext
+	GDScript    // the editor highlights it as python
+	GDScript3   // the editor highlights it as python
+	GLSL        // the editor highlights it as cpp
+	GemfileLock // the editor highlights it as ini
 	Genshi
-	GenshiHTML
+	GenshiHTML // the editor highlights it as html
 	GenshiText
 	Gettext
 	Gherkin
 	Gleam
 	Gnuplot
 	Go
-	GoHTMLTemplate
+	GoHTMLTemplate // the editor highlights it as html
 	GoTemplate
 	GoTextTemplate
 	GraphQL
 	Groff
-	Groovy
+	Groovy // the editor highlights it as java
 	HCL
-	HLB
-	HLSL
+	HLSL // the editor highlights it as cpp
 	HTML
 	HTTP
 	Handlebars
 	Hare
 	Haskell
-	Haxe
-	Hexdump
-	HolyC
-	Hy
+	Haxe // the editor highlights it as typescript
+	Hy   // the editor highlights it as scheme
 	INI
-	ISCdhcpd
-	Idris
-	Igor
-	Io
-	J
+	ISCdhcpd // the editor highlights it as ini
+	Idris    // the editor highlights it as haskell
 	JSON
 	JSONata
-	Janet
+	Janet // the editor highlights it as scheme
 	Java
 	JavaScript
 	Jsonnet
 	Julia
-	Jungle
 	KDL
-	Kakoune
 	Kotlin
 	LLVM
-	Lateralus
-	Lean4
-	Less
+	Lean4 // the editor highlights it as haskell
+	Less  // the server colours it as CSS
 	Lexon
-	LighttpdConfigurationFile
-	LilyPond
-	Liquid
-	Lox
+	LighttpdConfigurationFile // the editor highlights it as nginx
+	Liquid                    // the server colours it as Django/Jinja
 	Lua
 	Luau
-	MCFunction
-	MDX
+	MDX // the server colours it as markdown
 	MLIR
 	MSDAX
 	Makefile
-	Mako
+	Mako // the editor highlights it as html
 	Markdown
-	Markless
-	Mason
-	MaterializeSQLDialect
+	Mason                 // the editor highlights it as html
+	MaterializeSQLDialect // the editor highlights it as sql
 	Mathematica
 	Matlab
 	Meson
-	Metal
-	Microcad
-	MiniZinc
-	Mips
+	Metal // the editor highlights it as cpp
+	Mips  // the server colours it as GAS
 	Modelica
-	Modula2
-	Modula3
-	Mojo
-	MonkeyC
+	Modula2 // the editor highlights it as pascal
+	Modula3 // the server colours it as Modula-2
+	Mojo    // the editor highlights it as python
 	MoonBit
 	MoonScript
-	MorrowindScript
 	MySQL
-	Myghty
+	Myghty // the editor highlights it as html
 	NASM
-	NDISASM
 	NSIS
-	Natural
-	Newspeak
 	Nginx
 	Nim
 	Nix
 	Nu
-	OCaml
+	OCaml // the editor highlights it as fsharp
 	ObjectiveC
 	Octave
 	Odin
-	OnesEnterprise
 	OpenEdgeABL
-	OpenSCAD
 	OrgMode
 	PHP
-	PHTML
+	PHTML // the editor highlights it as html
 	PLA
-	PLPgSQL
-	POVRay
+	PLPgSQL // the editor highlights it as pgsql
 	PRQL
-	PSL
-	PacmanConf
-	PascaLIGO
+	PacmanConf // the editor highlights it as ini
+	PascaLIGO  // the server colours it as ObjectPascal
 	Pascal
 	Perl
 	Pig
-	PkgConfig
-	PlutusCore
-	Pony
+	PkgConfig // the editor highlights it as ini
 	PostScript
 	PostgreSQL
 	PowerQuery
 	PowerShell
 	Prolog
 	PromQL
-	Promela
-	Properties
+	Properties // the editor highlights it as ini
 	Proto
-	ProtocolBufferTextFormat
-	Pug
+	ProtocolBufferTextFormat // the editor highlights it as proto
+	Pug                      // the server colours it as HTML
 	Puppet
 	Python
-	Python2
-	QBasic
+	Python2 // the editor highlights it as python
 	QML
-	QSharp
+	QSharp // the server colours it as C#
 	R
 	RGBDSAssembly
-	RPGLE
 	RPMSpec
-	Racket
-	Ragel
+	Racket // the editor highlights it as scheme
 	Raku
-	Razor
+	Razor // the server colours it as HTML
 	ReStructuredText
 	React
-	ReasonML
+	ReasonML // the editor highlights it as fsharp
 	Redis
-	Redshift
+	Redshift // the server colours it as PostgreSQL SQL dialect
 	Reg
 	Rego
-	Rexx
-	Ring
 	Ruby
 	Rust
 	SAS
 	SCSS
-	SNBT
 	SQL
-	SYSTEMD
-	Sass
+	SYSTEMD // the editor highlights it as ini
+	Sass    // the editor highlights it as scss
 	Scala
 	Scdoc
 	Scheme
@@ -268,81 +220,61 @@ const (
 	Shell
 	Sieve
 	Smali
-	SmallBasic
+	SmallBasic // the server colours it as VB.net
 	Smalltalk
-	Smarty
-	Snobol
+	Smarty // the editor highlights it as html
 	Sol
-	SourcePawn
-	Spade
 	Sparql
-	SquidConf
-	StandardML
-	Stas
-	StructuredText
+	SquidConf      // the editor highlights it as nginx
+	StandardML     // the editor highlights it as fsharp
+	StructuredText // the server colours it as ObjectPascal
 	Stylus
-	Svelte
+	Svelte // the editor highlights it as html
 	Swift
 	SystemVerilog
 	TASM
 	TOML
 	TableGen
-	Tal
 	Tcl
-	Tcsh
+	Tcsh // the editor highlights it as shell
 	TeX
 	Templ
-	Termcap
-	Terminfo
-	Terraform
-	Thrift
-	TradingView
-	TransactSQL
-	Turing
+	Terraform   // the editor highlights it as hcl
+	Thrift      // the editor highlights it as proto
+	TransactSQL // the editor highlights it as sql
 	Turtle
 	Twig
 	TypeScript
-	TypeSpec
-	TypoScript
-	TypoScriptCssData
-	TypoScriptHtmlData
+	TypeSpec // the server colours it as TypeScript
 	Typst
-	Ucode
 	V
 	VHDL
-	VHS
 	VShell
-	Vala
+	Vala // the editor highlights it as csharp
 	Verilog
 	VimL
 	VisualBasic
-	Vue
-	WDTE
+	Vue // the editor highlights it as html
 	WGSL
 	WebAssemblyTextFormat
 	WebVTT
-	Whiley
 	XML
-	Xorg
+	Xorg // the editor highlights it as ini
 	YAML
-	YAMLJinja
+	YAMLJinja // the editor highlights it as yaml
 	YANG
-	Z80Assembly
-	Zed
 	Zig
 )
 
 // count is the number of languages.
-const count = 323
+const count = 257
 
 // names is the canonical name of each language, by the language.
 var names = [count]string{
 	PlainText:                 "plaintext",
 	ABNF:                      "abnf",
 	AL:                        "al",
-	AMPL:                      "ampl",
 	ANTLR:                     "antlr",
-	APL:                       "apl",
 	ATL:                       "atl",
 	ATS:                       "postiats",
 	Abap:                      "abap",
@@ -351,7 +283,6 @@ var names = [count]string{
 	Ada:                       "ada",
 	Aes:                       "aes",
 	Agda:                      "agda",
-	Alloy:                     "alloy",
 	Angular2:                  "angular2",
 	ApacheConf:                "apacheconf",
 	Apex:                      "apex",
@@ -360,23 +291,17 @@ var names = [count]string{
 	Arduino:                   "arduino",
 	ArmAsm:                    "armasm",
 	Arturo:                    "arturo",
-	AutoHotkey:                "autohotkey",
-	AutoIt:                    "autoit",
 	Awk:                       "awk",
 	AzureCLI:                  "azcli",
 	BNF:                       "bnf",
-	BQN:                       "bqn",
 	Ballerina:                 "ballerina",
 	BashSession:               "bash-session",
 	Batch:                     "bat",
 	Beef:                      "beef",
 	BibTeX:                    "bibtex",
 	Bicep:                     "bicep",
-	BlitzBasic:                "blitzbasic",
-	Brainfuck:                 "brainfuck",
 	C:                         "c",
 	C3:                        "c3",
-	CFEngine3:                 "cfengine3",
 	CMake:                     "cmake",
 	COBOL:                     "cobol",
 	CPP:                       "cpp",
@@ -391,8 +316,6 @@ var names = [count]string{
 	CapNProto:                 "capnp",
 	CassandraCQL:              "cassandra",
 	Ceylon:                    "ceylon",
-	Cfstatement:               "cfstatement",
-	ChaiScript:                "chaiscript",
 	Chapel:                    "chapel",
 	Cheetah:                   "cheetah",
 	Clojure:                   "clojure",
@@ -412,7 +335,6 @@ var names = [count]string{
 	DjangoJinja:               "django",
 	Dns:                       "dns",
 	Dockerfile:                "dockerfile",
-	Dylan:                     "dylan",
 	EBNF:                      "ebnf",
 	ECL:                       "ecl",
 	ERB:                       "erb",
@@ -421,11 +343,9 @@ var names = [count]string{
 	EmacsLisp:                 "emacslisp",
 	Erlang:                    "erlang",
 	FSharp:                    "fsharp",
-	Factor:                    "factor",
 	Fennel:                    "fennel",
 	Fish:                      "fish",
 	Flow9:                     "flow9",
-	Forth:                     "forth",
 	Fortran:                   "fortran",
 	FortranFixed:              "fortranfixed",
 	Freemarker:                "freemarker2",
@@ -434,7 +354,6 @@ var names = [count]string{
 	GDScript3:                 "gdscript3",
 	GLSL:                      "glsl",
 	GemfileLock:               "gemfile.lock",
-	Gemtext:                   "gemtext",
 	Genshi:                    "genshi",
 	GenshiHTML:                "html+genshi",
 	GenshiText:                "genshitext",
@@ -450,7 +369,6 @@ var names = [count]string{
 	Groff:                     "groff",
 	Groovy:                    "groovy",
 	HCL:                       "hcl",
-	HLB:                       "hlb",
 	HLSL:                      "hlsl",
 	HTML:                      "html",
 	HTTP:                      "http",
@@ -458,15 +376,10 @@ var names = [count]string{
 	Hare:                      "hare",
 	Haskell:                   "haskell",
 	Haxe:                      "haxe",
-	Hexdump:                   "hexdump",
-	HolyC:                     "holyc",
 	Hy:                        "hy",
 	INI:                       "ini",
 	ISCdhcpd:                  "iscdhcpd",
 	Idris:                     "idris",
-	Igor:                      "igor",
-	Io:                        "io",
-	J:                         "j",
 	JSON:                      "json",
 	JSONata:                   "jsonata",
 	Janet:                     "janet",
@@ -474,53 +387,39 @@ var names = [count]string{
 	JavaScript:                "javascript",
 	Jsonnet:                   "jsonnet",
 	Julia:                     "julia",
-	Jungle:                    "jungle",
 	KDL:                       "kdl",
-	Kakoune:                   "kakoune",
 	Kotlin:                    "kotlin",
 	LLVM:                      "llvm",
-	Lateralus:                 "lateralus",
 	Lean4:                     "lean4",
 	Less:                      "less",
 	Lexon:                     "lexon",
 	LighttpdConfigurationFile: "lighty",
-	LilyPond:                  "lilypond",
 	Liquid:                    "liquid",
-	Lox:                       "lox",
 	Lua:                       "lua",
 	Luau:                      "luau",
-	MCFunction:                "mcfunction",
 	MDX:                       "mdx",
 	MLIR:                      "mlir",
 	MSDAX:                     "msdax",
 	Makefile:                  "makefile",
 	Mako:                      "mako",
 	Markdown:                  "markdown",
-	Markless:                  "markless",
 	Mason:                     "mason",
 	MaterializeSQLDialect:     "materialize",
 	Mathematica:               "mathematica",
 	Matlab:                    "matlab",
 	Meson:                     "meson",
 	Metal:                     "metal",
-	Microcad:                  "microcad",
-	MiniZinc:                  "minizinc",
 	Mips:                      "mips",
 	Modelica:                  "modelica",
 	Modula2:                   "modula-2",
 	Modula3:                   "m3",
 	Mojo:                      "mojo",
-	MonkeyC:                   "monkeyc",
 	MoonBit:                   "moonbit",
 	MoonScript:                "moonscript",
-	MorrowindScript:           "morrowindscript",
 	MySQL:                     "mysql",
 	Myghty:                    "myghty",
 	NASM:                      "nasm",
-	NDISASM:                   "ndisasm",
 	NSIS:                      "nsis",
-	Natural:                   "natural",
-	Newspeak:                  "newspeak",
 	Nginx:                     "nginx",
 	Nim:                       "nim",
 	Nix:                       "nix",
@@ -529,32 +428,25 @@ var names = [count]string{
 	ObjectiveC:                "objective-c",
 	Octave:                    "octave",
 	Odin:                      "odin",
-	OnesEnterprise:            "onesenterprise",
 	OpenEdgeABL:               "openedge",
-	OpenSCAD:                  "openscad",
 	OrgMode:                   "org",
 	PHP:                       "php",
 	PHTML:                     "phtml",
 	PLA:                       "pla",
 	PLPgSQL:                   "plpgsql",
-	POVRay:                    "povray",
 	PRQL:                      "prql",
-	PSL:                       "psl",
 	PacmanConf:                "pacmanconf",
 	PascaLIGO:                 "pascaligo",
 	Pascal:                    "pascal",
 	Perl:                      "perl",
 	Pig:                       "pig",
 	PkgConfig:                 "pkgconfig",
-	PlutusCore:                "plutus-core",
-	Pony:                      "pony",
 	PostScript:                "postscript",
 	PostgreSQL:                "pgsql",
 	PowerQuery:                "powerquery",
 	PowerShell:                "powershell",
 	Prolog:                    "prolog",
 	PromQL:                    "promql",
-	Promela:                   "promela",
 	Properties:                "properties",
 	Proto:                     "proto",
 	ProtocolBufferTextFormat:  "txtpb",
@@ -562,15 +454,12 @@ var names = [count]string{
 	Puppet:                    "puppet",
 	Python:                    "python",
 	Python2:                   "python2",
-	QBasic:                    "qbasic",
 	QML:                       "qml",
 	QSharp:                    "qsharp",
 	R:                         "r",
 	RGBDSAssembly:             "rgbasm",
-	RPGLE:                     "rpgle",
 	RPMSpec:                   "rpmspec",
 	Racket:                    "racket",
-	Ragel:                     "ragel",
 	Raku:                      "raku",
 	Razor:                     "razor",
 	ReStructuredText:          "restructuredtext",
@@ -580,13 +469,10 @@ var names = [count]string{
 	Redshift:                  "redshift",
 	Reg:                       "reg",
 	Rego:                      "rego",
-	Rexx:                      "rexx",
-	Ring:                      "ring",
 	Ruby:                      "ruby",
 	Rust:                      "rust",
 	SAS:                       "sas",
 	SCSS:                      "scss",
-	SNBT:                      "snbt",
 	SQL:                       "sql",
 	SYSTEMD:                   "systemd",
 	Sass:                      "sass",
@@ -601,14 +487,10 @@ var names = [count]string{
 	SmallBasic:                "sb",
 	Smalltalk:                 "smalltalk",
 	Smarty:                    "smarty",
-	Snobol:                    "snobol",
 	Sol:                       "sol",
-	SourcePawn:                "sourcepawn",
-	Spade:                     "spade",
 	Sparql:                    "sparql",
 	SquidConf:                 "squidconf",
 	StandardML:                "sml",
-	Stas:                      "stas",
 	StructuredText:            "st",
 	Stylus:                    "stylus",
 	Svelte:                    "svelte",
@@ -617,48 +499,34 @@ var names = [count]string{
 	TASM:                      "tasm",
 	TOML:                      "toml",
 	TableGen:                  "tablegen",
-	Tal:                       "tal",
 	Tcl:                       "tcl",
 	Tcsh:                      "tcsh",
 	TeX:                       "tex",
 	Templ:                     "templ",
-	Termcap:                   "termcap",
-	Terminfo:                  "terminfo",
 	Terraform:                 "terraform",
 	Thrift:                    "thrift",
-	TradingView:               "tradingview",
 	TransactSQL:               "transact-sql",
-	Turing:                    "turing",
 	Turtle:                    "turtle",
 	Twig:                      "twig",
 	TypeScript:                "typescript",
 	TypeSpec:                  "typespec",
-	TypoScript:                "typoscript",
-	TypoScriptCssData:         "typoscriptcssdata",
-	TypoScriptHtmlData:        "typoscripthtmldata",
 	Typst:                     "typst",
-	Ucode:                     "ucode",
 	V:                         "v",
 	VHDL:                      "vhdl",
-	VHS:                       "vhs",
 	VShell:                    "vsh",
 	Vala:                      "vala",
 	Verilog:                   "verilog",
 	VimL:                      "viml",
 	VisualBasic:               "vb",
 	Vue:                       "vue",
-	WDTE:                      "wdte",
 	WGSL:                      "wgsl",
 	WebAssemblyTextFormat:     "wast",
 	WebVTT:                    "webvtt",
-	Whiley:                    "whiley",
 	XML:                       "xml",
 	Xorg:                      "xorg",
 	YAML:                      "yaml",
 	YAMLJinja:                 "yaml+jinja",
 	YANG:                      "yang",
-	Z80Assembly:               "z80",
-	Zed:                       "zed",
 	Zig:                       "zig",
 }
 
@@ -667,10 +535,6 @@ var names = [count]string{
 // be found. See the package documentation for what calling it costs.
 func ByName(name string) (Language, bool) {
 	switch strings.ToLower(name) {
-	case "1s":
-		return OnesEnterprise, true
-	case "1s:enterprise":
-		return OnesEnterprise, true
 	case "abap":
 		return Abap, true
 	case "abl":
@@ -695,14 +559,8 @@ func ByName(name string) (Language, bool) {
 		return Aes, true
 	case "agda":
 		return Agda, true
-	case "ahk":
-		return AutoHotkey, true
 	case "al":
 		return AL, true
-	case "alloy":
-		return Alloy, true
-	case "ampl":
-		return AMPL, true
 	case "angular2":
 		return Angular2, true
 	case "ansible":
@@ -717,8 +575,6 @@ func ByName(name string) (Language, bool) {
 		return ApacheConf, true
 	case "apex":
 		return Apex, true
-	case "apl":
-		return APL, true
 	case "applescript":
 		return AppleScript, true
 	case "aql":
@@ -727,8 +583,6 @@ func ByName(name string) (Language, bool) {
 		return ArangoDBAQL, true
 	case "arduino":
 		return Arduino, true
-	case "arexx":
-		return Rexx, true
 	case "armasm":
 		return ArmAsm, true
 	case "art":
@@ -747,18 +601,12 @@ func ByName(name string) (Language, bool) {
 		return ATS, true
 	case "ats/postiats":
 		return ATS, true
-	case "autohotkey":
-		return AutoHotkey, true
-	case "autoit":
-		return AutoIt, true
 	case "awk":
 		return Awk, true
 	case "azcli":
 		return AzureCLI, true
 	case "azure cli":
 		return AzureCLI, true
-	case "b3d":
-		return BlitzBasic, true
 	case "ballerina":
 		return Ballerina, true
 	case "bash":
@@ -767,8 +615,6 @@ func ByName(name string) (Language, bool) {
 		return BashSession, true
 	case "bash-session":
 		return BashSession, true
-	case "basic":
-		return QBasic, true
 	case "bat":
 		return Batch, true
 	case "batch":
@@ -777,8 +623,6 @@ func ByName(name string) (Language, bool) {
 		return Batch, true
 	case "beef":
 		return Beef, true
-	case "bf":
-		return Brainfuck, true
 	case "bib":
 		return BibTeX, true
 	case "bibtex":
@@ -787,16 +631,8 @@ func ByName(name string) (Language, bool) {
 		return Bicep, true
 	case "bind":
 		return Dns, true
-	case "blitzbasic":
-		return BlitzBasic, true
 	case "bnf":
 		return BNF, true
-	case "bplus":
-		return BlitzBasic, true
-	case "bqn":
-		return BQN, true
-	case "brainfuck":
-		return Brainfuck, true
 	case "bsdmake":
 		return Makefile, true
 	case "c":
@@ -829,24 +665,10 @@ func ByName(name string) (Language, bool) {
 		return CassandraCQL, true
 	case "cassandra cql":
 		return CassandraCQL, true
-	case "cassette":
-		return VHS, true
 	case "ceylon":
 		return Ceylon, true
-	case "cf3":
-		return CFEngine3, true
-	case "cfengine3":
-		return CFEngine3, true
 	case "cfg":
 		return INI, true
-	case "cfs":
-		return Cfstatement, true
-	case "cfstatement":
-		return Cfstatement, true
-	case "chai":
-		return ChaiScript, true
-	case "chaiscript":
-		return ChaiScript, true
 	case "chapel":
 		return Chapel, true
 	case "cheetah":
@@ -945,8 +767,6 @@ func ByName(name string) (Language, bool) {
 		return Devicetree, true
 	case "duby":
 		return Ruby, true
-	case "dylan":
-		return Dylan, true
 	case "ebnf":
 		return EBNF, true
 	case "ecl":
@@ -977,8 +797,6 @@ func ByName(name string) (Language, bool) {
 		return FSharp, true
 	case "f90":
 		return Fortran, true
-	case "factor":
-		return Factor, true
 	case "fennel":
 		return Fennel, true
 	case "fish":
@@ -991,8 +809,6 @@ func ByName(name string) (Language, bool) {
 		return Flow9, true
 	case "fnl":
 		return Fennel, true
-	case "forth":
-		return Forth, true
 	case "fortran":
 		return Fortran, true
 	case "fortranfixed":
@@ -1019,10 +835,6 @@ func ByName(name string) (Language, bool) {
 		return GemfileLock, true
 	case "gemfilelock":
 		return GemfileLock, true
-	case "gemini":
-		return Gemtext, true
-	case "gemtext":
-		return Gemtext, true
 	case "genshi":
 		return Genshi, true
 	case "genshi html":
@@ -1039,10 +851,6 @@ func ByName(name string) (Language, bool) {
 		return Gleam, true
 	case "glsl":
 		return GLSL, true
-	case "gmi":
-		return Gemtext, true
-	case "gmni":
-		return Gemtext, true
 	case "gnuplot":
 		return Gnuplot, true
 	case "go":
@@ -1085,14 +893,8 @@ func ByName(name string) (Language, bool) {
 		return Handlebars, true
 	case "hcl":
 		return HCL, true
-	case "hexdump":
-		return Hexdump, true
-	case "hlb":
-		return HLB, true
 	case "hlsl":
 		return HLSL, true
-	case "holyc":
-		return HolyC, true
 	case "hs":
 		return Haskell, true
 	case "htm":
@@ -1121,18 +923,10 @@ func ByName(name string) (Language, bool) {
 		return Idris, true
 	case "idris":
 		return Idris, true
-	case "igor":
-		return Igor, true
-	case "igorpro":
-		return Igor, true
 	case "ini":
 		return INI, true
-	case "io":
-		return Io, true
 	case "iscdhcpd":
 		return ISCdhcpd, true
-	case "j":
-		return J, true
 	case "jade":
 		return Pug, true
 	case "janet":
@@ -1161,16 +955,6 @@ func ByName(name string) (Language, bool) {
 		return React, true
 	case "julia":
 		return Julia, true
-	case "jungle":
-		return Jungle, true
-	case "kak":
-		return Kakoune, true
-	case "kakoune":
-		return Kakoune, true
-	case "kakrc":
-		return Kakoune, true
-	case "kakscript":
-		return Kakoune, true
 	case "kdl":
 		return KDL, true
 	case "kid":
@@ -1179,8 +963,6 @@ func ByName(name string) (Language, bool) {
 		return Kotlin, true
 	case "ksh":
 		return Shell, true
-	case "lateralus":
-		return Lateralus, true
 	case "latex":
 		return TeX, true
 	case "lean":
@@ -1199,18 +981,12 @@ func ByName(name string) (Language, bool) {
 		return LighttpdConfigurationFile, true
 	case "ligo":
 		return PascaLIGO, true
-	case "lilypond":
-		return LilyPond, true
 	case "liquid":
 		return Liquid, true
 	case "lisp":
 		return CommonLisp, true
 	case "llvm":
 		return LLVM, true
-	case "lox":
-		return Lox, true
-	case "ltl":
-		return Lateralus, true
 	case "lua":
 		return Lua, true
 	case "luau":
@@ -1233,8 +1009,6 @@ func ByName(name string) (Language, bool) {
 		return MySQL, true
 	case "markdown":
 		return Markdown, true
-	case "markless":
-		return Markless, true
 	case "mason":
 		return Mason, true
 	case "materialize":
@@ -1249,10 +1023,6 @@ func ByName(name string) (Language, bool) {
 		return Awk, true
 	case "mbt":
 		return MoonBit, true
-	case "mcf":
-		return MCFunction, true
-	case "mcfunction":
-		return MCFunction, true
 	case "md":
 		return Markdown, true
 	case "mdx":
@@ -1261,16 +1031,10 @@ func ByName(name string) (Language, bool) {
 		return Meson, true
 	case "meson.build":
 		return Meson, true
-	case "mess":
-		return Markless, true
 	case "metal":
 		return Metal, true
 	case "mf":
 		return Makefile, true
-	case "microcad":
-		return Microcad, true
-	case "minizinc":
-		return MiniZinc, true
 	case "mips":
 		return Mips, true
 	case "mips-v":
@@ -1293,42 +1057,26 @@ func ByName(name string) (Language, bool) {
 		return Modula3, true
 	case "mojo":
 		return Mojo, true
-	case "monkeyc":
-		return MonkeyC, true
 	case "moon":
 		return MoonScript, true
 	case "moonbit":
 		return MoonBit, true
 	case "moonscript":
 		return MoonScript, true
-	case "morrowind":
-		return MorrowindScript, true
-	case "morrowindscript":
-		return MorrowindScript, true
 	case "msdax":
 		return MSDAX, true
-	case "mwscript":
-		return MorrowindScript, true
 	case "myghty":
 		return Myghty, true
 	case "mysql":
 		return MySQL, true
-	case "mzn":
-		return MiniZinc, true
 	case "mzsql":
 		return MaterializeSQLDialect, true
 	case "nasm":
 		return NASM, true
-	case "natural":
-		return Natural, true
 	case "nawk":
 		return Awk, true
 	case "nb":
 		return Mathematica, true
-	case "ndisasm":
-		return NDISASM, true
-	case "newspeak":
-		return Newspeak, true
 	case "ng2":
 		return Angular2, true
 	case "nginx":
@@ -1371,10 +1119,6 @@ func ByName(name string) (Language, bool) {
 		return Octave, true
 	case "odin":
 		return Odin, true
-	case "ones":
-		return OnesEnterprise, true
-	case "onesenterprise":
-		return OnesEnterprise, true
 	case "opencypher":
 		return Cypher, true
 	case "openedge":
@@ -1383,8 +1127,6 @@ func ByName(name string) (Language, bool) {
 		return OpenEdgeABL, true
 	case "openedgeabl":
 		return OpenEdgeABL, true
-	case "openscad":
-		return OpenSCAD, true
 	case "org":
 		return OrgMode, true
 	case "org mode":
@@ -1437,18 +1179,10 @@ func ByName(name string) (Language, bool) {
 		return PlainText, true
 	case "plaintext":
 		return PlainText, true
-	case "plc":
-		return PlutusCore, true
 	case "plpgsql":
 		return PLPgSQL, true
-	case "plutus core":
-		return PlutusCore, true
-	case "plutus-core":
-		return PlutusCore, true
 	case "po":
 		return Gettext, true
-	case "pony":
-		return Pony, true
 	case "posh":
 		return PowerShell, true
 	case "postgre":
@@ -1467,10 +1201,6 @@ func ByName(name string) (Language, bool) {
 		return PostScript, true
 	case "pot":
 		return Gettext, true
-	case "pov":
-		return POVRay, true
-	case "povray":
-		return POVRay, true
 	case "power query":
 		return PowerQuery, true
 	case "power query m":
@@ -1485,8 +1215,6 @@ func ByName(name string) (Language, bool) {
 		return OpenEdgeABL, true
 	case "prolog":
 		return Prolog, true
-	case "promela":
-		return Promela, true
 	case "promql":
 		return PromQL, true
 	case "properties":
@@ -1509,8 +1237,6 @@ func ByName(name string) (Language, bool) {
 		return PowerShell, true
 	case "psd1":
 		return PowerShell, true
-	case "psl":
-		return PSL, true
 	case "psm1":
 		return PowerShell, true
 	case "pug":
@@ -1539,8 +1265,6 @@ func ByName(name string) (Language, bool) {
 		return Cython, true
 	case "q#":
 		return QSharp, true
-	case "qbasic":
-		return QBasic, true
 	case "qbs":
 		return QML, true
 	case "qml":
@@ -1551,8 +1275,6 @@ func ByName(name string) (Language, bool) {
 		return R, true
 	case "racket":
 		return Racket, true
-	case "ragel":
-		return Ragel, true
 	case "raku":
 		return Raku, true
 	case "razor":
@@ -1579,22 +1301,14 @@ func ByName(name string) (Language, bool) {
 		return ReStructuredText, true
 	case "restructuredtext":
 		return ReStructuredText, true
-	case "rexx":
-		return Rexx, true
 	case "rgbasm":
 		return RGBDSAssembly, true
 	case "rgbds assembly":
 		return RGBDSAssembly, true
 	case "rhtml":
 		return ERB, true
-	case "ring":
-		return Ring, true
 	case "rkt":
 		return Racket, true
-	case "rpg iv":
-		return RPGLE, true
-	case "rpgle":
-		return RPGLE, true
 	case "rpmspec":
 		return RPMSpec, true
 	case "rs":
@@ -1655,22 +1369,12 @@ func ByName(name string) (Language, bool) {
 		return Smarty, true
 	case "sml":
 		return StandardML, true
-	case "snbt":
-		return SNBT, true
-	case "snobol":
-		return Snobol, true
 	case "sol":
 		return Sol, true
 	case "solidity":
 		return Sol, true
 	case "sophia":
 		return Aes, true
-	case "sourcepawn":
-		return SourcePawn, true
-	case "sp":
-		return SourcePawn, true
-	case "spade":
-		return Spade, true
 	case "sparql":
 		return Sparql, true
 	case "spec":
@@ -1681,8 +1385,6 @@ func ByName(name string) (Language, bool) {
 		return R, true
 	case "sql":
 		return SQL, true
-	case "sqlrpgle":
-		return RPGLE, true
 	case "squeak":
 		return Smalltalk, true
 	case "squid":
@@ -1699,8 +1401,6 @@ func ByName(name string) (Language, bool) {
 		return StandardML, true
 	case "starlark":
 		return Python, true
-	case "stas":
-		return Stas, true
 	case "stl":
 		return StructuredText, true
 	case "structuredtext":
@@ -1721,10 +1421,6 @@ func ByName(name string) (Language, bool) {
 		return TransactSQL, true
 	case "tablegen":
 		return TableGen, true
-	case "tal":
-		return Tal, true
-	case "tape":
-		return VHS, true
 	case "tasm":
 		return TASM, true
 	case "tcl":
@@ -1737,10 +1433,6 @@ func ByName(name string) (Language, bool) {
 		return Tcsh, true
 	case "templ":
 		return Templ, true
-	case "termcap":
-		return Termcap, true
-	case "terminfo":
-		return Terminfo, true
 	case "terraform":
 		return Terraform, true
 	case "tex":
@@ -1753,8 +1445,6 @@ func ByName(name string) (Language, bool) {
 		return Thrift, true
 	case "toml":
 		return TOML, true
-	case "tradingview":
-		return TradingView, true
 	case "transact-sql":
 		return TransactSQL, true
 	case "ts":
@@ -1763,12 +1453,8 @@ func ByName(name string) (Language, bool) {
 		return TransactSQL, true
 	case "tsx":
 		return TypeScript, true
-	case "turing":
-		return Turing, true
 	case "turtle":
 		return Turtle, true
-	case "tv":
-		return TradingView, true
 	case "twig":
 		return Twig, true
 	case "txtpb":
@@ -1777,20 +1463,10 @@ func ByName(name string) (Language, bool) {
 		return TypeScript, true
 	case "typespec":
 		return TypeSpec, true
-	case "typoscript":
-		return TypoScript, true
-	case "typoscriptcssdata":
-		return TypoScriptCssData, true
-	case "typoscripthtmldata":
-		return TypoScriptHtmlData, true
 	case "typst":
 		return Typst, true
-	case "ucode":
-		return Ucode, true
 	case "udiff":
 		return Diff, true
-	case "uxntal":
-		return Tal, true
 	case "v":
 		return V, true
 	case "v shell":
@@ -1809,8 +1485,6 @@ func ByName(name string) (Language, bool) {
 		return Verilog, true
 	case "vhdl":
 		return VHDL, true
-	case "vhs":
-		return VHS, true
 	case "vim":
 		return VimL, true
 	case "viml":
@@ -1833,8 +1507,6 @@ func ByName(name string) (Language, bool) {
 		return WebAssemblyTextFormat, true
 	case "wat":
 		return WebAssemblyTextFormat, true
-	case "wdte":
-		return WDTE, true
 	case "webassembly text format":
 		return WebAssemblyTextFormat, true
 	case "webgpu shading language":
@@ -1843,8 +1515,6 @@ func ByName(name string) (Language, bool) {
 		return WebVTT, true
 	case "wgsl":
 		return WGSL, true
-	case "whiley":
-		return Whiley, true
 	case "winbatch":
 		return Batch, true
 	case "xhtml":
@@ -1867,20 +1537,12 @@ func ByName(name string) (Language, bool) {
 		return YANG, true
 	case "yml":
 		return YAML, true
-	case "z80":
-		return Z80Assembly, true
-	case "z80 assembly":
-		return Z80Assembly, true
-	case "zed":
-		return Zed, true
 	case "zig":
 		return Zig, true
 	case "zone":
 		return Dns, true
 	case "zsh":
 		return Shell, true
-	case "µcad":
-		return Microcad, true
 	case "🔥":
 		return Mojo, true
 	}

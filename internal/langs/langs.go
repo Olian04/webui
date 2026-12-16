@@ -20,8 +20,13 @@ func ChromaName(l lang.Language) (string, bool) {
 	return chroma[l], true
 }
 
-// Approximated is whether the editor highlights the language with a relative's grammar (Terraform with HCL's), because Monaco has none of its own. Its colours are right for most of
-// what is written in it, and not for what the relative lacks.
-func Approximated(l lang.Language) bool {
-	return l.Valid() && approximated[l]
+// ApproximatedInEditor is whether the editor highlights the language with a relative's grammar (Terraform with HCL's), because Monaco has none of its own. Its colours are right for the
+// syntax that the two share, and not for what only the language has.
+func ApproximatedInEditor(l lang.Language) bool {
+	return l.Valid() && editorApproximated[l]
+}
+
+// ApproximatedOnServer is whether the server colours the language with a relative's lexer (Less with CSS's), because chroma has none of its own, with the same limits.
+func ApproximatedOnServer(l lang.Language) bool {
+	return l.Valid() && serverApproximated[l]
 }
