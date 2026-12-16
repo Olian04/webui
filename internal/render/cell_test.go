@@ -52,8 +52,8 @@ func TestAPlainCellIsWhatTheComponentsWrote(t *testing.T) {
 								Display: display, Multiline: multiline, Nullable: nullable,
 								Get: func(any) string { return text },
 							}}
-							fast := drawn(t, r.cell(col, nil, how.href, how.external, how.button, how.click, how.first))
-							slow := drawn(t, r.cellComponents(col, nil, how.href, how.external, how.button, how.click, how.first))
+							fast := drawn(t, r.cell(col, nil, how.href, how.external, how.button, how.click, how.first, ""))
+							slow := drawn(t, r.cellComponents(col, nil, how.href, how.external, how.button, how.click, how.first, ""))
 							if fast != slow {
 								t.Fatalf("text %q, %v, display %v, multiline %v, nullable %v, %+v:\nfast: %s\nslow: %s", text, align, display, multiline, nullable, how, fast, slow)
 							}
@@ -67,7 +67,7 @@ func TestAPlainCellIsWhatTheComponentsWrote(t *testing.T) {
 	assert.True(t, checked > 1500)
 	// What a cell says is the text it was given, whatever the text holds: markup in it is text.
 	for _, text := range texts {
-		cell := page.Parse(t, "<table><tbody><tr>"+drawn(t, r.cell(columnView{Field: ir.Field{Get: func(any) string { return text }}}, nil, "", false, false, "", false))+"</tr></tbody></table>")
+		cell := page.Parse(t, "<table><tbody><tr>"+drawn(t, r.cell(columnView{Field: ir.Field{Get: func(any) string { return text }}}, nil, "", false, false, "", false, ""))+"</tr></tbody></table>")
 		row := page.One(t, "the table", cell.ByRole("table", "")).Rows()
 		assert.Equal(t, len(row), 1)
 		assert.Equal(t, len(row[0]), 1)
@@ -84,7 +84,7 @@ func TestACellThatIsALinkLeadsOnlyWhereABrowserMayFollow(t *testing.T) {
 
 	link := func(href string) []page.Link {
 		field := ir.Field{Display: ir.DisplayLink, Get: func(any) string { return "go" }}
-		cell := drawn(t, r.cell(columnView{Field: field}, nil, href, true, false, "", true))
+		cell := drawn(t, r.cell(columnView{Field: field}, nil, href, true, false, "", true, ""))
 		return page.Parse(t, "<table><tbody><tr>"+cell+"</tr></tbody></table>").Links()
 	}
 	got := link("https://example.com/a b")

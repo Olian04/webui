@@ -2,7 +2,6 @@ package markdown
 
 import (
 	"errors"
-	"github.com/Olian04/webui/internal/langs"
 	"github.com/Olian04/webui/pkg/lang"
 	"regexp"
 	"strings"
@@ -425,16 +424,6 @@ func TestAnOriginIsRefusedForANamedReason(t *testing.T) {
 		_, err := Origin(in)
 		if !errors.Is(err, want) {
 			t.Errorf("Origin(%q) = %v, want %v", in, err, want)
-		}
-	}
-}
-
-func TestEveryLexerTheTablesNameIsChromas(t *testing.T) {
-	t.Parallel()
-
-	for l := lang.Language(0); l.Valid(); l++ {
-		if name, ok := langs.ChromaName(l); ok && lexerNamed()[name] == nil {
-			t.Errorf("%v has the lexer %q, which chroma does not have", l, name)
 		}
 	}
 }

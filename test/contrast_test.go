@@ -202,3 +202,18 @@ func TestTheCodeColoursOfAVisitorWhoAsksForMoreContrastMeetAAA(t *testing.T) {
 		}
 	}
 }
+
+// The code of a Code is drawn on the field that a code block is on, which is opaque, so the colours that are read at 4.5:1 and 7:1 on a block are read so wherever it is: in a cell of a
+// hovered row too, whose tint is not behind any token.
+func TestTheCodeOfACodeIsDrawnOnTheFieldOfACodeBlock(t *testing.T) {
+	t.Parallel()
+
+	css := assetSource(t, "app.css")
+	i := strings.Index(css, "\n.hl {")
+	if i < 0 {
+		t.Fatal("app.css has no .hl rule")
+	}
+	rule := css[i : i+strings.Index(css[i:], "}")]
+	assert.Contains(t, rule, "background: var(--field-color)")
+	assert.False(t, strings.Contains(css, "-row-color")) // no colour of its own for a row: the field is the same under it
+}

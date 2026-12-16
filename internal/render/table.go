@@ -26,6 +26,15 @@ func confirmID(at ir.Pos, kind string, n int) string {
 	return "confirm-" + ViewID(at) + "-" + kind + strconv.Itoa(n)
 }
 
+// codeID is the id of the dialog of the code in the cell of row i and column j, or "" for a cell that has none: one that is not code, and the first cell of a row whose click is an anchor
+// or a button, which cannot hold a button of its own.
+func codeID(v LoadedTable, col columnView, i, j int) string {
+	if col.Field.Display != ir.DisplayCode || (j == 0 && (v.Hrefs[i] != "" || v.clicks(i))) {
+		return ""
+	}
+	return "code-" + ViewID(v.Node.At) + "-r" + strconv.Itoa(i) + "c" + strconv.Itoa(j)
+}
+
 func ViewID(at ir.Pos) string {
 	var b strings.Builder
 	b.WriteString("p")

@@ -7,6 +7,8 @@ import (
 	"iter"
 	"regexp"
 	"strings"
+
+	"github.com/Olian04/webui/pkg/lang"
 )
 
 // Field is one accessor, lowered. The same Field can render as a table cell
@@ -122,6 +124,9 @@ type Field struct {
 
 	// Trend is set for a DisplayTrend field: the points it draws and the change it states.
 	Trend *Trend
+
+	// Language is the language of a DisplayCode field's text, which the server colours it as.
+	Language lang.Language
 }
 
 // Trend is a small chart of a list of numbers and, beside it, a change as a percent. Either may be absent for a model.
@@ -240,6 +245,7 @@ const (
 	DisplayLink           // a link: Get is the text it shows, and Link its address
 	DisplayTime           // a moment: Get is "2006-01-02 15:04" in UTC, or a date alone, and Num is Unix seconds
 	DisplayTrend          // a small chart of a list of numbers and a change as a percent, drawn where they are read; Trend says. Num is the change, NaN for none
+	DisplayCode           // code: Get is the text, which is sorted, filtered and exported as it is, and is drawn coloured as Language says, where it is read
 )
 
 // Ranged is whether a table filters the column by a minimum and a maximum, as it

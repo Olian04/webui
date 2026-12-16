@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/Olian04/webui/pkg/lang"
 	"github.com/Olian04/webui/pkg/webui"
 )
 
@@ -28,6 +29,14 @@ var (
 	Message = webui.String[Alert]{
 		Label: "Message",
 		Load:  func(a Alert) string { return a.Message },
+	}
+	// A Code is a value coloured as code, on the server, so the colours are in the first
+	// paint and a table that sorts, filters and exports it still does so by the text.
+	// PromQL is a language the code editor lacks and the server has.
+	Condition = webui.Code[Alert]{
+		Label:    "Condition",
+		Language: lang.PromQL,
+		Load:     func(a Alert) string { return a.Condition },
 	}
 	// A URL is a link, because the page says so: no other accessor makes a link of its
 	// value. It opens in a new tab, and only a path, http, https or mailto address is
@@ -71,7 +80,7 @@ var Alerts = webui.Page[webui.NoArgs]{
 		},
 		// Actions and bulk actions name rows by Key, never by position.
 		Key:         func(a Alert) string { return a.ID },
-		Columns:     []webui.Accessor[Alert]{AlertID, Severity, AlertDevice, Message, Raised},
+		Columns:     []webui.Accessor[Alert]{AlertID, Severity, AlertDevice, Message, Condition, Raised},
 		Actions:     []webui.Control[Alert]{Dismiss},
 		BulkActions: []webui.Action[[]Alert]{Acknowledge, Delete},
 	},
@@ -118,6 +127,7 @@ var AlertForm = webui.Form[Alert]{
 		webui.Group[Alert]{AlertID, Severity},
 		AlertDevice,
 		Message,
+		Condition,
 		Raised,
 		Runbook,
 	},

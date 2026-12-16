@@ -88,9 +88,11 @@ func (d Device) RecentChange() *float64 {
 
 type Alert struct {
 	ID, Device, Message string
-	Severity            AlertSeverity
-	Raised              time.Time
-	Acked               bool
+	// Condition is the PromQL expression that fired the alert.
+	Condition string
+	Severity  AlertSeverity
+	Raised    time.Time
+	Acked     bool
 }
 
 // Event is something a device did; Age is how many minutes ago.
@@ -200,6 +202,15 @@ type Person struct {
 type Dashboard struct {
 	Name, Owner, Updated string
 	Panels               int
+	Query                string // the PromQL of its main panel
+}
+
+// condition is the PromQL that fires an alert on a device when ingest lags more than seconds. A long one is written over lines, as it is in a rules file.
+func condition(device string, seconds int, long bool) string {
+	if long {
+		return fmt.Sprintf("max by (device) (\n  ingest_lag_seconds{device=%q}\n) > %d", device, seconds)
+	}
+	return fmt.Sprintf("max by (device) (ingest_lag_seconds{device=%q}) > %d", device, seconds)
 }
 
 // AuditEntry is something somebody did.
@@ -299,8 +310,9 @@ func newService() *Service {
 	for i := range 11 {
 		s.alerts = append(s.alerts, Alert{
 			ID: fmt.Sprintf("alt_%03d", i), Severity: severities[i%3], Device: s.devices[i*3+i%3].ID, // spread over the three sites; alt_000 is dev_27c38b
-			Message: fmt.Sprintf("Ingest lag above %ds", 5+i),
-			Raised:  epoch.Add(-time.Duration(i*53) * time.Minute),
+			Message:   fmt.Sprintf("Ingest lag above %ds", 5+i),
+			Condition: condition(s.devices[i*3+i%3].ID, 5+i, i%2 == 1),
+			Raised:    epoch.Add(-time.Duration(i*53) * time.Minute),
 		})
 	}
 	// A history to scroll: 43 entries, one every 37 minutes.
@@ -663,12 +675,12 @@ func (s *Service) OnCall() []Person {
 // Dashboards are the boards that exist.
 func (s *Service) Dashboards() []Dashboard {
 	return []Dashboard{
-		{"Ingest overview", "Ada", "2h", 12},
-		{"Sites", "Grace", "1d", 8},
-		{"Queue depth", "Linus", "3d", 5},
-		{"Disk and retention", "Margaret", "1w", 9},
-		{"Alert history", "Alan", "2w", 6},
-		{"Release health", "Ada", "1mo", 7},
+		{"Ingest overview", "Ada", "2h", 12, `sum(rate(ingest_bytes_total[5m]))`},
+		{"Sites", "Grace", "1d", 8, `count by (site) (up)`},
+		{"Queue depth", "Linus", "3d", 5, `max(queue_depth)`},
+		{"Disk and retention", "Margaret", "1w", 9, `1 - node_filesystem_avail_bytes / node_filesystem_size_bytes`},
+		{"Alert history", "Alan", "2w", 6, `sum by (severity) (ALERTS)`},
+		{"Release health", "Ada", "1mo", 7, `rate(http_requests_total{code=~"5.."}[5m])`},
 	}
 }
 

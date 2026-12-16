@@ -30,8 +30,8 @@ test.describe('the columns of a table', () => {
   test('each have a splitter, named for the column, and the selection and the actions have none', async ({ page }) => {
     await page.goto('/admin/alert');
     const alerts = page.getByRole('table', { name: /Alerts/ });
-    // the alerts have a selection, a column of actions on the right, and five columns of data
-    await expect(alerts.getByRole('separator')).toHaveCount(5);
+    // the alerts have a selection, a column of actions on the right, and six columns of data
+    await expect(alerts.getByRole('separator')).toHaveCount(6);
     await expect(alerts.getByRole('separator', { name: 'Resize Raised column' })).toBeVisible();
     await page.goto('/admin/device');
     const stored = splitterOf(page, 'Stored');

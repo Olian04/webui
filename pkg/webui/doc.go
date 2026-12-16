@@ -878,6 +878,20 @@
 //
 // See [ExampleTrend].
 //
+// # Code
+//
+// A value that is code is a [Code]: an accessor that shows its text in a monospace face, coloured as its Language says. The server colours it as the page is built, so the colours
+// are in the first paint and need no script and no editor, in a [Table] column, a list or card field and a read-only field of a [Form]. Its Language is a language of package
+// lang that the server has a lexer for (its own, or a relative's); one that only the code editor knows, such as lang.Redis, is an error when the app compiles, and the zero value is plain text.
+// What the model holds is text: a table sorts, filters, searches and exports it by that text, and markup in it is shown as it is written. The code is on a backdrop, the
+// field of a code block, with its lines as they were written and none wrapped. In a [Table] cell it is the code while it fits the column (a line is not wider than the cell, and there
+// are not more than three) and otherwise a summary, "3 lines · 84 bytes", with a button that opens all of it in a dialog; the stylesheet chooses from the width of the cell, so a column that
+// is resized changes it, and the dialog is the browser's own, so it needs no script. A list item, a card and a field show all of the code. It is not an [Editor]: it cannot be edited and loads
+// nothing in the browser; the Editor and the Diff stay for a text that is edited or compared.
+// A Code is never a headline.
+//
+// See [ExampleCode].
+//
 // # Items
 //
 // A [List] lists items of a model: each a headline over a line of small facts, with a badge beside the headline and a picture when it has them. [Cards] are the same

@@ -327,7 +327,7 @@ func (r *Renderer) tableRow(v LoadedTable, cols []columnView, i int, row any, ac
 			}
 		}
 		for j, col := range cols {
-			if err := r.cell(col, row, v.Hrefs[i], v.clickIsExternal(), v.clicks(i), v.rowClickValue(i), j == 0).Render(ctx, w); err != nil {
+			if err := r.cell(col, row, v.Hrefs[i], v.clickIsExternal(), v.clicks(i), v.rowClickValue(i), j == 0, codeID(v, col, i, j)).Render(ctx, w); err != nil {
 				return err //nolint:wrapcheck // a component's own error
 			}
 		}
@@ -373,10 +373,10 @@ templ (r *Renderer) rowActions(v LoadedTable, cols []columnView, i int, row any)
 // present it, and the text), each a closure and a context: it is written directly instead, as the components would have written it. Any cell that is more than that (an anchor or a
 // button, a badge, a bar, a link, a moment, a chart, text that keeps its lines, a value that may be empty) is drawn by cellComponents, as it was. cell_test.go draws both
 // for a matrix of cells and holds them to the same bytes.
-func (r *Renderer) cell(col columnView, row any, href string, external bool, button bool, click string, first bool) templ.Component {
+func (r *Renderer) cell(col columnView, row any, href string, external bool, button bool, click string, first bool, dialog string) templ.Component {
 	f := col.Field
 	if f.Display != ir.DisplayText || f.Multiline || f.Nullable {
-		return r.cellComponents(col, row, href, external, button, click, first)
+		return r.cellComponents(col, row, href, external, button, click, first, dialog)
 	}
 	// What is around the text: the row's one anchor or button, in the first cell, or nothing. What the anchor and the button write is what RowLink and RowButton write.
 	var before, after string
@@ -401,7 +401,7 @@ func (r *Renderer) cell(col columnView, row any, href string, external bool, but
 	})
 }
 
-templ (r *Renderer) cellComponents(col columnView, row any, href string, external bool, button bool, click string, first bool) {
+templ (r *Renderer) cellComponents(col columnView, row any, href string, external bool, button bool, click string, first bool, dialog string) {
 	@c.Cell(c.CellProps{Align: col.Align}) {
 		if first && href != "" {
 			@c.RowLink(href, external) {
@@ -411,9 +411,34 @@ templ (r *Renderer) cellComponents(col columnView, row any, href string, externa
 			@c.RowButton("_act", click) {
 				@value(col.Field, col.Field.Shown(ctx, row), row)
 			}
+		} else if dialog != "" {
+			@codeCell(col.Field, col.Field.Shown(ctx, row), dialog)
 		} else {
 			@value(col.Field, col.Field.Shown(ctx, row), row)
 		}
+	}
+}
+
+// codeCell is the code of a table cell: the code when it fits the column and a summary with a button when it does not (see .hl-state in the stylesheet). The code is in the dialog, and
+// only there, so there is one copy of it, and the button is the browser's own invoker, which needs no script.
+templ codeCell(f ir.Field, text string, id string) {
+	if text != "" {
+		<div class="hl-box">
+			<div class="hl-state" style={ templ.SafeCSS(codeSize(text)) }>
+				<button class="hl-open" type="button" commandfor={ id } command="show-modal" aria-haspopup="dialog">
+					@c.Icon(c.IconProps{Name: c.IconSearch})
+					{ codeSummary(text) }
+					<span class="sr-only">(open { f.Label })</span>
+				</button>
+				<dialog id={ id } class="preview-dialog code-dialog raise" closedby="any" aria-label={ f.Label }>
+					<div class="preview-name">{ f.Label }</div>
+					<pre class="hl" tabindex="0">
+						@templ.Raw(codeHTML(f, text))
+					</pre>
+					<button class="btn btn-ghost btn-sm" type="button" commandfor={ id } command="close" autofocus>Close</button>
+				</dialog>
+			</div>
+		</div>
 	}
 }
 
@@ -484,6 +509,12 @@ templ present(f ir.Field, text string, model any) {
 			}
 		case ir.DisplayTrend:
 			@trend(f, model)
+		case ir.DisplayCode:
+			if text != "" {
+				<code class="hl" tabindex="0" role="group" aria-label={ f.Label }>
+					@templ.Raw(codeHTML(f, text))
+				</code>
+			}
 		default:
 			if f.Multiline {
 				<span class="multiline">{ text }</span>

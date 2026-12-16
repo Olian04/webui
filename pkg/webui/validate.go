@@ -225,6 +225,20 @@ func validateLanguage(v *viewValidator, where string, l lang.Language) {
 		"Use a language the editor highlights (lang.Go, lang.JSON, lang.TypeScript and most others), or leave Language unset for plain text.")
 }
 
+// validateServerLanguage reports a Language that the server does not colour: one the code editor alone highlights, or a number that is no language of package lang. where is the field, such as "Table.Columns[2]".
+func validateServerLanguage(v *viewValidator, where string, l lang.Language) {
+	if _, ok := langs.ChromaName(l); ok {
+		return
+	}
+	if !l.Valid() {
+		v.add(ErrInvalid, fmt.Sprintf("%s.Language is %d, which is not a language of package lang", where, uint16(l)),
+			"Use one of the constants of pkg/lang, such as lang.JSON or lang.Go, or lang.ByName for a name that is read at run time.")
+		return
+	}
+	v.add(ErrInvalid, fmt.Sprintf("%s.Language %q is highlighted by the code editor (Editor, Diff) and is not coloured by the server", where, l.String()),
+		"Use a language the server colours (lang.Go, lang.JSON, lang.SQL and most others), or leave Language unset for plain text; an Editor shows this one.")
+}
+
 // eraseLoad is a body's Load with its model's type erased, as the IR holds it.
 func eraseLoad[M any](load func(context.Context) (M, Loaded)) func(context.Context) (any, error) {
 	return func(ctx context.Context) (any, error) {
