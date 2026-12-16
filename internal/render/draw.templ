@@ -484,6 +484,12 @@ templ present(f ir.Field, text string, model any) {
 			}
 		case ir.DisplayTrend:
 			@trend(f, model)
+		case ir.DisplayCode:
+			if text != "" {
+				<code class="hl hl-cell">
+					@templ.Raw(codeHTML(f, text))
+				</code>
+			}
 		default:
 			if f.Multiline {
 				<span class="multiline">{ text }</span>

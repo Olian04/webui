@@ -77,3 +77,14 @@ func TestSilencingInformationIsAButtonInThePanelsHead(t *testing.T) {
 	assert.False(t, shown(p, "alt_005")) // an info alert is gone
 	assert.True(t, shown(p, "alt_003"))  // a critical one is not
 }
+
+func TestAnAlertsConditionIsColouredAsPromQLAndExportsAsTheText(t *testing.T) {
+	h := handler(t)
+	body := get(h, "/admin/alert").Body.String()
+	assert.Contains(t, body, `<code class="hl hl-cell">`)
+	assert.Contains(t, body, `<span class="k">max</span>`) // coloured on the server, so before any script runs
+
+	exported := get(h, "/admin/alert?alerts.export=csv").Body.String()
+	assert.Contains(t, exported, `max by (device) (ingest_lag_seconds{device=""dev_27c38b""}) > 5`) // the text (CSV doubles the quotes), never markup
+	assert.False(t, strings.Contains(exported, "<span"))
+}

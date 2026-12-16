@@ -88,9 +88,11 @@ func (d Device) RecentChange() *float64 {
 
 type Alert struct {
 	ID, Device, Message string
-	Severity            AlertSeverity
-	Raised              time.Time
-	Acked               bool
+	// Condition is the PromQL expression that fired the alert.
+	Condition string
+	Severity  AlertSeverity
+	Raised    time.Time
+	Acked     bool
 }
 
 // Event is something a device did; Age is how many minutes ago.
@@ -299,8 +301,9 @@ func newService() *Service {
 	for i := range 11 {
 		s.alerts = append(s.alerts, Alert{
 			ID: fmt.Sprintf("alt_%03d", i), Severity: severities[i%3], Device: s.devices[i*3+i%3].ID, // spread over the three sites; alt_000 is dev_27c38b
-			Message: fmt.Sprintf("Ingest lag above %ds", 5+i),
-			Raised:  epoch.Add(-time.Duration(i*53) * time.Minute),
+			Message:   fmt.Sprintf("Ingest lag above %ds", 5+i),
+			Condition: fmt.Sprintf("max by (device) (ingest_lag_seconds{device=%q}) > %d", s.devices[i*3+i%3].ID, 5+i),
+			Raised:    epoch.Add(-time.Duration(i*53) * time.Minute),
 		})
 	}
 	// A history to scroll: 43 entries, one every 37 minutes.

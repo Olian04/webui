@@ -63,6 +63,11 @@
   --code-tag-color: #800000;
   --code-attribute-color: #e50000;
   --code-regexp-color: #811f3f;
+  /* A code cell in a hovered row of a table is on the row's tint, which is darker or lighter than a block's field: the colours below are these, moved as far as that takes, and a rule
+     of the stylesheet (tbody tr:hover .hl) uses them where there is one. */
+  --code-number-row-color: #087e53;
+  --code-type-row-color: #247790;
+  --code-attribute-row-color: #de0000;
   --border-color: rgba(36, 41, 46, 0.12);
   --border-strong-color: rgba(36, 41, 46, 0.24);
   --control-border-color: var(--border-strong-color);
@@ -107,6 +112,9 @@
     --code-tag-color: #800000;
     --code-attribute-color: #e50000;
     --code-regexp-color: #811f3f;
+    --code-number-row-color: #087e53;
+    --code-type-row-color: #247790;
+    --code-attribute-row-color: #de0000;
     --border-color: rgba(36, 41, 46, 0.12);
     --border-strong-color: rgba(36, 41, 46, 0.24);
     --control-border-color: var(--border-strong-color);
@@ -167,6 +175,11 @@
     --code-tag-color: #67a6da;
     --code-attribute-color: #9cdcfe;
     --code-regexp-color: #e38686;
+    --code-keyword-row-color: #85b8e1;
+    --code-string-row-color: #d8a894;
+    --code-comment-row-color: #9dbc8d;
+    --code-tag-row-color: #85b8e1;
+    --code-regexp-row-color: #e9a1a1;
   }
   [data-theme='light'] {
     --code-keyword-color: #0000ff;
@@ -178,6 +191,15 @@
     --code-tag-color: #800000;
     --code-attribute-color: #b00000;
     --code-regexp-color: #811f3f;
+    --code-keyword-row-color: #0000ff;
+    --code-string-row-color: #a31515;
+    --code-comment-row-color: #005f00;
+    --code-number-row-color: #075d3d;
+    --code-function-row-color: #644e1f;
+    --code-type-row-color: #1b586a;
+    --code-tag-row-color: #800000;
+    --code-attribute-row-color: #a70000;
+    --code-regexp-row-color: #811f3f;
   }
   @media (prefers-color-scheme: light) {
     :root:not([data-theme]) {
@@ -190,6 +212,15 @@
       --code-tag-color: #800000;
       --code-attribute-color: #b00000;
       --code-regexp-color: #811f3f;
+      --code-keyword-row-color: #0000ff;
+      --code-string-row-color: #a31515;
+      --code-comment-row-color: #005f00;
+      --code-number-row-color: #075d3d;
+      --code-function-row-color: #644e1f;
+      --code-type-row-color: #1b586a;
+      --code-tag-row-color: #800000;
+      --code-attribute-row-color: #a70000;
+      --code-regexp-row-color: #811f3f;
     }
   }
 }

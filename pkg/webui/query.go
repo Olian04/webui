@@ -142,6 +142,9 @@ func wholeOf(f float64) int {
 func (a String[M]) Filter(q PagedQuery) (text string, ok bool) { return q.text(a) }
 
 // Filter is the text typed into the column's filter, and whether there is one: see [String.Filter].
+func (a Code[M]) Filter(q PagedQuery) (text string, ok bool) { return q.text(a) }
+
+// Filter is the text typed into the column's filter, and whether there is one: see [String.Filter].
 func (a URL[M]) Filter(q PagedQuery) (text string, ok bool) { return q.text(a) }
 
 // Filter is the text typed into the column's filter, and whether there is one: see [String.Filter].
