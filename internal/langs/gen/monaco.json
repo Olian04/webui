@@ -115,6 +115,14 @@
    ]
   },
   {
+   "id": "diff",
+   "aliases": [
+    "Diff",
+    "diff",
+    "patch"
+   ]
+  },
+  {
    "id": "dockerfile",
    "aliases": [
     "Dockerfile"
@@ -183,6 +191,13 @@
    ]
   },
   {
+   "id": "haskell",
+   "aliases": [
+    "Haskell",
+    "haskell"
+   ]
+  },
+  {
    "id": "hcl",
    "aliases": [
     "Terraform",
@@ -198,6 +213,13 @@
     "htm",
     "html",
     "xhtml"
+   ]
+  },
+  {
+   "id": "http",
+   "aliases": [
+    "HTTP",
+    "http"
    ]
   },
   {
@@ -280,6 +302,14 @@
    ]
   },
   {
+   "id": "makefile",
+   "aliases": [
+    "Makefile",
+    "makefile",
+    "make"
+   ]
+  },
+  {
    "id": "markdown",
    "aliases": [
     "Markdown",
@@ -312,6 +342,13 @@
    "aliases": [
     "MySQL",
     "mysql"
+   ]
+  },
+  {
+   "id": "nginx",
+   "aliases": [
+    "Nginx",
+    "nginx"
    ]
   },
   {
@@ -565,6 +602,22 @@
     "TclTk",
     "tcl/tk",
     "Tcl/Tk"
+   ]
+  },
+  {
+   "id": "tex",
+   "aliases": [
+    "TeX",
+    "LaTeX",
+    "tex",
+    "latex"
+   ]
+  },
+  {
+   "id": "toml",
+   "aliases": [
+    "TOML",
+    "toml"
    ]
   },
   {

@@ -6,6 +6,7 @@
 // viewer, or a unified diff) that works without script; this replaces it with Monaco and
 // keeps the textarea in step, so the form posts as it always did.
 import * as monaco from 'monaco-editor/editor/editor.main.js';
+import { languages as ours } from './languages/index.js';
 
 const configElement = document.getElementById('webui-code');
 const config = configElement ? JSON.parse(configElement.textContent || '{}') : {};
@@ -62,6 +63,17 @@ if (!workers.ts) {
     monaco.typescript[d].setModeConfiguration(off(TS_KEYS));
     monaco.typescript[d].setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: true, noSuggestionDiagnostics: true });
   }
+}
+
+// The languages Monaco does not have, whose grammars are ours (see languages/index.js). Each is
+// registered at once, as Monaco's own are, and its grammar is loaded when an editor of it is made.
+for (const { id, aliases, extensions, filenames, load } of ours) {
+  monaco.languages.register({ id, aliases, extensions, filenames });
+  monaco.languages.onLanguage(id, async () => {
+    const { conf, language } = await load();
+    monaco.languages.setLanguageConfiguration(id, conf);
+    monaco.languages.setMonarchTokensProvider(id, language);
+  });
 }
 
 // ----------------------------------------------------------------------- theme

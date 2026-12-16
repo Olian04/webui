@@ -191,7 +191,7 @@ const (
 	NSIS
 	Natural
 	Newspeak
-	NginxConfigurationFile
+	Nginx
 	Nim
 	Nix
 	Nu
@@ -521,7 +521,7 @@ var names = [count]string{
 	NSIS:                      "nsis",
 	Natural:                   "natural",
 	Newspeak:                  "newspeak",
-	NginxConfigurationFile:    "nginx",
+	Nginx:                     "nginx",
 	Nim:                       "nim",
 	Nix:                       "nix",
 	Nu:                        "nu",
@@ -1332,9 +1332,9 @@ func ByName(name string) (Language, bool) {
 	case "ng2":
 		return Angular2, true
 	case "nginx":
-		return NginxConfigurationFile, true
+		return Nginx, true
 	case "nginx configuration file":
-		return NginxConfigurationFile, true
+		return Nginx, true
 	case "nim":
 		return Nim, true
 	case "nimrod":
@@ -1399,6 +1399,8 @@ func ByName(name string) (Language, bool) {
 		return Pascal, true
 	case "pascaligo":
 		return PascaLIGO, true
+	case "patch":
+		return Diff, true
 	case "perl":
 		return Perl, true
 	case "perl6":

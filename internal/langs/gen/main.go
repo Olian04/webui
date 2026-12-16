@@ -35,6 +35,7 @@ var constNames = map[string]string{
 	"restructuredtext": "ReStructuredText", "powerquery": "PowerQuery", "powershell": "PowerShell", "javascript": "JavaScript",
 	"coffeescript": "CoffeeScript", "typescript": "TypeScript", "typespec": "TypeSpec", "protobuf": "Protobuf", "freemarker2": "Freemarker", "postiats": "ATS", "m3": "Modula3",
 	"cameligo": "CameLIGO", "pascaligo": "PascaLIGO", "lexon": "Lexon", "redis": "Redis", "redshift": "Redshift", "sophia": "Sophia",
+	"toml": "TOML", "http": "HTTP", "tex": "TeX",
 }
 
 // chromaOf is the lexer of a Monaco language whose id, or one of whose names, is not the name of its lexer: chroma's name for it.
@@ -42,10 +43,19 @@ var chromaOf = map[string]string{
 	"csharp": "C#", "cpp": "C++", "bat": "Batchfile", "dockerfile": "Docker", "shell": "Bash", "pgsql": "PostgreSQL SQL dialect",
 	"protobuf": "Protocol Buffer", "vb": "VB.net", "pascal": "ObjectPascal", "msdax": "Dax", "wgsl": "WebGPU Shading Language",
 	"restructuredtext": "reStructuredText", "objective-c": "Objective-C",
+	"nginx": "Nginx configuration file",
 }
 
 // notChromas are the Monaco languages that look like a chroma lexer by an alias and are not it: Monaco's st is IEC structured text, and not Smalltalk.
 var notChromas = map[string]bool{"st": true}
+
+// editedAs is the Monaco language that an editor highlights a chroma-only language with: a close relative, whose grammar is right for most of what is written in it and wrong for some (a
+// keyword that only one has is not coloured). It is a table, and not a rule, so that each approximation is somebody's decision and is listed in the docs. The target must be a language
+// that Monaco registers. An approximation is highlighted as its relative and is given none of its language service, which pkg/webui chooses by the constant of the language and not by the id.
+var editedAs = map[string]string{
+	"Terraform": "hcl", "Python 2": "python", "SYSTEMD": "ini", "Desktop file": "ini", "properties": "ini", "PacmanConf": "ini",
+	"vue": "html", "Svelte": "html", "Angular2": "html", "Bash Session": "shell",
+}
 
 // errGen is what every error of the generator is.
 var errGen = errors.New("langs")
@@ -53,6 +63,7 @@ var errGen = errors.New("langs")
 type language struct {
 	Const, Name    string // the constant, and the canonical name
 	Monaco, Chroma string // Monaco's id and chroma's name, "" when the highlighter has none
+	Approximated   bool   // Monaco is the id of a relative's grammar, from editedAs
 	names          []ranked
 }
 
@@ -127,6 +138,10 @@ func generate(monacoPath string) (map[string][]byte, error) {
 		byName[l.name] = l
 	}
 
+	monacoIDs := map[string]bool{}
+	for _, m := range mf.Languages {
+		monacoIDs[m.ID] = true
+	}
 	var langs []*language
 	claim := func(l *language, c *lexer) error {
 		if c.used {
@@ -191,7 +206,18 @@ func generate(monacoPath string) (map[string][]byte, error) {
 			continue
 		}
 		l := &language{Chroma: c.name, Const: pascal(c.name), Name: canonical(c.name, c.aliases)}
+		if id, ok := editedAs[c.name]; ok {
+			if !monacoIDs[id] {
+				return nil, fmt.Errorf("%w: editedAs says %q is edited as %q, and Monaco has no such language", errGen, c.name, id)
+			}
+			l.Monaco, l.Approximated = id, true
+		}
 		langs = append(langs, l)
+	}
+	for name := range editedAs {
+		if byName[name] == nil {
+			return nil, fmt.Errorf("%w: editedAs names %q, and chroma has no such lexer", errGen, name)
+		}
 	}
 	// What each is called, besides its canonical name: the names of chroma's lexer for it.
 	for _, l := range langs {
@@ -277,6 +303,14 @@ func generate(monacoPath string) (map[string][]byte, error) {
 		}
 		tables.WriteString("}\n\n")
 	}
+
+	tables.WriteString("// approximated is the languages that the editor highlights with a relative's grammar, and not their own.\nvar approximated = [count]bool{\n")
+	for _, l := range langs {
+		if l.Approximated {
+			fmt.Fprintf(&tables, "\tlang.%s: true,\n", l.Const)
+		}
+	}
+	tables.WriteString("}\n\n")
 
 	out := map[string][]byte{}
 	for name, src := range map[string][]byte{"pkg/lang/lang_gen.go": lang.Bytes(), "internal/langs/langs_gen.go": tables.Bytes()} {

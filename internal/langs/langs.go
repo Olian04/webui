@@ -19,3 +19,9 @@ func ChromaName(l lang.Language) (string, bool) {
 	}
 	return chroma[l], true
 }
+
+// Approximated is whether the editor highlights the language with a relative's grammar (Terraform with HCL's), because Monaco has none of its own. Its colours are right for most of
+// what is written in it, and not for what the relative lacks.
+func Approximated(l lang.Language) bool {
+	return l.Valid() && approximated[l]
+}

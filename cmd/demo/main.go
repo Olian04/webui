@@ -95,6 +95,7 @@ var app = webui.App{
 			webui.NavPage{Page: Retention, Label: "Retention and archival policy for every kind of collected event"}, // no Icon: the place of one stays empty, and the label is cut short when it is wider than the sidebar
 			webui.NavPage{Page: Configuration, Label: "Config", Icon: fontawesome.FileCode},
 			webui.NavPage{Page: PagingRule, Label: "Paging rule", Icon: fontawesome.Code},
+			webui.NavPage{Page: Languages, Label: "Languages", Icon: fontawesome.Code},
 		}},
 		webui.NavGroup{Label: "Operations", Icon: fontawesome.Gears, Items: []webui.NavItem{
 			webui.NavPage{Page: System, Label: "System", Icon: fontawesome.WaveSquare},
@@ -111,7 +112,7 @@ var app = webui.App{
 			webui.NavURL{Label: "The library's reference", Icon: fontawesome.ArrowUpRightFromSquare, URL: "https://pkg.go.dev/github.com/Olian04/webui/pkg/webui"},
 		}},
 	},
-	Pages: webui.Pages{Overview, Devices, NewDevicePage, Details, Compare, Sites, SiteDetail, Alerts, AlertDetails, Activity, ReleaseDay, Ingest, Retention, Configuration, PagingRule, System, Audit, FirmwarePage, FilesRoot, FilesAt, HandbookRunbook, HandbookIncidents, HandbookSinks, HandbookGlossary, HealthChecks},
+	Pages: webui.Pages{Overview, Devices, NewDevicePage, Details, Compare, Sites, SiteDetail, Alerts, AlertDetails, Activity, ReleaseDay, Ingest, Retention, Configuration, PagingRule, Languages, System, Audit, FirmwarePage, FilesRoot, FilesAt, HandbookRunbook, HandbookIncidents, HandbookSinks, HandbookGlossary, HealthChecks},
 }
 
 var (

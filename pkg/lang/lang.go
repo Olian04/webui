@@ -7,6 +7,9 @@
 // table and not a convention: the integers are assigned when the package is generated, and change when a highlighter is upgraded, so a program names a language by its constant,
 // or by [Language.String] and [ByName], and does not store the integer. The zero value is plain text.
 //
+// The editor highlights a few languages that Monaco lacks with grammars of this repository's own (TOML, diff, Makefile, nginx, HTTP, TeX, Haskell), and a few of chroma's with a close relative's
+// grammar (Terraform as HCL, Vue as HTML); see the design decisions for which.
+//
 // ByName is a generated switch that costs a program nothing until it calls it, as the lookup of an icon by name does.
 package lang
 

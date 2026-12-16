@@ -116,7 +116,7 @@ for (const [pkg, id] of Object.entries(services)) {
 
 // --------------------------------------------------------------------- languages
 // Monaco highlights what its definitions register, and the json feature registers json. What it is called, and by what else, is written for internal/langs/gen, which joins it
-// with chroma's and writes pkg/lang. A definition is an object literal with a loader that is not run: the loader is left out and the rest is read.
+// with chroma's and writes pkg/lang. A definition is an object literal with a loader that is not run: the loader is left out and the rest is read. Ours are added to them.
 const definitions = path.join(monacoDir, 'esm/vs/languages/definitions');
 const found = new Map([
   ['plaintext', { id: 'plaintext', aliases: ['Plain Text', 'text'] }],
@@ -129,6 +129,13 @@ for (const dir of fs.readdirSync(definitions).sort()) {
     const l = new Function('return (' + m[1].replace(/loader:\s*\(\)\s*=>\s*import\([^)]*\)/g, 'loader: null') + ')')();
     if (/^[a-z0-9-]+$/.test(l.id)) found.set(l.id, { id: l.id, aliases: l.aliases ?? [] }); // freemarker also registers dotted variants of itself
   }
+}
+// The grammars of our own (src/languages) are for the languages that Monaco does not register; one that it does is left to it, and is an error here, so that ours is
+// dropped on purpose and not shadowed.
+const { languages: ours } = await import(path.join(here, 'src/languages/index.js'));
+for (const l of ours) {
+  if (found.has(l.id)) throw new Error(`src/languages/${l.id}.js: monaco ${version} registers ${l.id} itself; remove ours`);
+  found.set(l.id, { id: l.id, aliases: l.aliases });
 }
 const languages = [...found.values()].sort((a, b) => a.id.localeCompare(b.id));
 fs.writeFileSync(path.join(root, 'internal/langs/gen/monaco.json'), JSON.stringify({ version, languages }, null, 1) + '\n');
