@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/Olian04/webui/pkg/lang"
 	"github.com/Olian04/webui/pkg/webui"
 )
 
@@ -141,6 +142,17 @@ var (
 		Load:  func(s Settings) string { return s.Label },
 		Store: func(s *Settings, v string) { s.Label = v },
 	}
+	// A Code with a Store is edited in the code editor, inside the form: Monaco at the height of Rows lines, scrolling past them, and a text box without script. It is JSON, so the editor checks the syntax
+	// as you type, which is why the language must be one that the editor highlights, and the program imports the language service for it.
+	Sinks = webui.Code[Settings]{
+		Label:    "Sink options",
+		Help:     "What the sinks are given besides the events: a code editor in a form field.",
+		Load:     func(s Settings) string { return s.Sinks },
+		Store:    func(s *Settings, v string) { s.Sinks = v },
+		Language: lang.JSON,
+		Rows:     6,
+		Rules:    webui.StringRules{MaxLen: 4096},
+	}
 	// DateOnly makes a moment a date: the input picks a day, and it is stored as midnight UTC.
 	CertEnds = webui.Time[Settings]{
 		Label: "Certificate ends", DateOnly: true,
@@ -179,6 +191,7 @@ var Ingest = webui.Page[webui.NoArgs]{
 			CertEnds,
 			webui.Group[Settings]{Logo, Certificate},
 			webui.Group[Settings]{Latency, SilencedTo},
+			Sinks,
 		},
 		Submit: SaveIngest,
 	},

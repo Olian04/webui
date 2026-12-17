@@ -886,8 +886,16 @@
 // What the model holds is text: a table sorts, filters, searches and exports it by that text, and markup in it is shown as it is written. The code is on a backdrop, the
 // field of a code block, with its lines as they were written and none wrapped. In a [Table] cell it is the code while it fits the column (a line is not wider than the cell, and there
 // are not more than three) and otherwise a summary, "3 lines · 84 bytes", with a button that opens all of it in a dialog; the stylesheet chooses from the width of the cell, so a column that
-// is resized changes it, and the dialog is the browser's own, so it needs no script. A list item, a card and a field show all of the code. It is not an [Editor]: it cannot be edited and loads
-// nothing in the browser; the Editor and the Diff stay for a text that is edited or compared.
+// is resized changes it, and the dialog is the browser's own, so it needs no script. A list item, a card and a field show the code at most Rows lines high (see below), and scroll past them.
+// Read like this it loads nothing in the browser.
+//
+// With a Store a Code in a [Form] is edited, in the code editor that an [Editor] is drawn with, inside its field: Monaco at the height of Rows lines, scrolling inside, a plain text box without
+// script, and the form's own Save, Required, MaxLen and leave warning. The language must then be one that the code editor highlights (not the same set as the server's, which is checked
+// when the app compiles), the program must carry the editor (see [Editor]), and Context gives the editor's language service what an Editor's does. A visitor who may not save the form, and
+// a Code with a Store in a table, a list or cards, see the code coloured and edit nothing. An Editor is still the way to a panel that is only an editor, and to a [Diff].
+//
+// Rows is the height of the code in lines wherever it is a field, an item or a card, edited or only read, and 1 to 40. Left out it is 8. The 8 is arbitrary: it is a placeholder until a default
+// is chosen on grounds of use, and an app that cares sets Rows.
 // A Code is never a headline.
 //
 // See [ExampleCode].

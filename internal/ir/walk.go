@@ -35,12 +35,21 @@ func Itemses(n Node) []*Items {
 	return out
 }
 
-// Editors is every form under n that is a code editor, in the order the page shows them.
-func Editors(n Node) []*Form {
-	var out []*Form
+// Editors is every code editor under n, in the order the page shows them: a form that is one, and a field of a form that is a Code with a Store.
+func Editors(n Node) []*Editor {
+	var out []*Editor
 	Walk(n, func(n Node) {
-		if f, ok := n.(*Form); ok && f.Editor != nil {
-			out = append(out, f)
+		f, ok := n.(*Form)
+		if !ok {
+			return
+		}
+		if f.Editor != nil {
+			out = append(out, f.Editor)
+		}
+		for fld := range Flatten(f.Fields) {
+			if fld.Code != nil {
+				out = append(out, fld.Code)
+			}
 		}
 	})
 	return out

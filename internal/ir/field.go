@@ -127,6 +127,27 @@ type Field struct {
 
 	// Language is the language of a DisplayCode field's text, which the server colours it as.
 	Language lang.Language
+
+	// Rows is the height of a DisplayCode field's code in lines where it is drawn in a form, a list or cards: at most this many, and it scrolls past them. 0 is the default.
+	Rows int
+
+	// Code is set for a DisplayCode field that is edited, as a Form's is when it is a code editor: the language the editor highlights, the service that covers it and what the service is
+	// given. Nil for a field that is only read. Like an Editor's, it goes only to a visitor who may edit.
+	Code *Editor
+}
+
+// The height of the code of a Code field, in lines: the default for none, and the most.
+const (
+	DefaultCodeRows = 8
+	MaxCodeRows     = 40
+)
+
+// CodeRows is the height of a Code field's code in lines: its Rows, or the default for none.
+func (f Field) CodeRows() int {
+	if f.Rows > 0 {
+		return f.Rows
+	}
+	return DefaultCodeRows
 }
 
 // Trend is a small chart of a list of numbers and, beside it, a change as a percent. Either may be absent for a model.

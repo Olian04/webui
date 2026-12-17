@@ -23,7 +23,7 @@ func streamable(body ir.Node) bool {
 	ir.Walk(body, func(n ir.Node) {
 		switch n := n.(type) {
 		case *ir.Form:
-			ok = ok && n.Editor == nil
+			ok = ok && n.Editor == nil && !hasCodeField(n)
 		case *ir.Diff, *ir.Markdown:
 			ok = false
 		}

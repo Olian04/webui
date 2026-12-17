@@ -511,7 +511,7 @@ templ present(f ir.Field, text string, model any) {
 			@trend(f, model)
 		case ir.DisplayCode:
 			if text != "" {
-				<code class="hl" tabindex="0" role="group" aria-label={ f.Label }>
+				<code class="hl" tabindex="0" role="group" aria-label={ f.Label } style={ "--code-rows:" + strconv.Itoa(f.CodeRows()) }>
 					@templ.Raw(codeHTML(f, text))
 				</code>
 			}
@@ -632,6 +632,11 @@ templ (r *Renderer) input(fv fieldView) {
 					Invalid: fv.Error != "", Help: fv.hasHelp(), Autofocus: fv.Autofocus, Validity: fv.Validity,
 					CurrentName: fv.currentName(), CurrentHref: fv.currentHref(), CurrentThumb: fv.currentThumb(), CurrentSize: fv.currentSize(), Remove: fv.removable(), Attrs: fv.Attrs,
 				})
+			case fv.Field.Code != nil:
+				// A Code that is edited: the code editor of an Editor, in the field. It has the class of an editor's panel, which script looks for to put the message of an empty one where it belongs.
+				<div class="code-body code-field" style={ "--code-rows:" + strconv.Itoa(fv.Field.CodeRows()) }>
+					@codeEditor(fv, fv.Field.Code)
+				</div>
 			case fv.Field.Multiline:
 				@c.Textarea(c.TextareaProps{
 					ID: fv.ID, Name: fv.Name, Value: fv.Value, Placeholder: fv.Field.Placeholder, Invalid: fv.Error != "", Help: fv.hasHelp(), Autofocus: fv.Autofocus,
@@ -1035,44 +1040,53 @@ templ (r *Renderer) editorBody(v LoadedForm) {
 	{{ f := v.Node.Fields[0] }}
 	{{ fv := r.fieldView(ctx, v, f) }}
 	<div class="panel-body code-body">
-		<div
-			class="code-editor"
-			data-code-editor
-			data-language={ v.Node.Editor.Language }
-			data-label={ f.Label }
-			if !fv.ReadOnly && v.Node.Editor.Context != nil {
-				data-context={ v.Node.Editor.Context.ID }
-			}
-		>
-			if fv.ReadOnly {
-				<pre class="code-view" tabindex="0" aria-label={ f.Label }>{ "\n" + fv.Value }</pre>
-			} else {
-				<textarea
-					class="code-text"
-					id={ fv.ID }
-					name={ fv.Name }
-					aria-label={ f.Label }
-					spellcheck="false"
-					autocomplete="off"
-					autocapitalize="off"
-					wrap="off"
-					required?={ fv.Rules.Required }
-					if fv.Rules.MaxLen > 0 {
-						maxlength={ strconv.Itoa(fv.Rules.MaxLen) }
-					}
-					if fv.Error != "" {
-						aria-invalid="true"
-						aria-describedby={ fv.ID + "-error" }
-					}
-					{ fv.Validity... }
-				>{ "\n" + fv.Value }</textarea>
-			}
-		</div>
+		@codeEditor(fv, v.Node.Editor)
 		if fv.Error != "" {
 			<div class="err code-error" id={ fv.ID + "-error" }>
 				@c.Icon(c.IconProps{Name: c.IconAlert})
 				{ fv.Error }
 			</div>
+		}
+	</div>
+}
+
+// codeEditor is the text of a code editor and what script mounts Monaco over: a textarea when it is edited and the text in a block when it is not. An Editor's panel and a Code field of a
+// form both draw it here, so that the two cannot differ in what they hand the script.
+templ codeEditor(fv fieldView, e *ir.Editor) {
+	<div
+		class="code-editor"
+		data-code-editor
+		data-language={ e.Language }
+		data-label={ fv.Field.Label }
+		if !fv.ReadOnly && e.Context != nil {
+			data-context={ e.Context.ID }
+		}
+	>
+		if fv.ReadOnly {
+			<pre class="code-view" tabindex="0" aria-label={ fv.Field.Label }>{ "\n" + fv.Value }</pre>
+		} else {
+			<textarea
+				class="code-text"
+				id={ fv.ID }
+				name={ fv.Name }
+				aria-label={ fv.Field.Label }
+				spellcheck="false"
+				autocomplete="off"
+				autocapitalize="off"
+				wrap="off"
+				required?={ fv.Rules.Required }
+				if fv.Rules.MaxLen > 0 {
+					maxlength={ strconv.Itoa(fv.Rules.MaxLen) }
+				}
+				if fv.Rules.MinLen > 0 {
+					minlength={ strconv.Itoa(fv.Rules.MinLen) }
+				}
+				if fv.Error != "" {
+					aria-invalid="true"
+					aria-describedby={ fv.ID + "-error" }
+				}
+				{ fv.Validity... }
+			>{ "\n" + fv.Value }</textarea>
 		}
 	</div>
 }

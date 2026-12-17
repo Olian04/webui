@@ -102,7 +102,7 @@ func (e Editor[M]) validateView(v *viewValidator) {
 	needLoad(v, "an Editor", e.Load != nil)
 	validateAccessors(v, []Accessor[M]{e.Content}, accessorSite{where: "Editor.Content", uniqueLbl: true})
 	validateLanguage(v, "Editor", e.Language)
-	e.validateContext(v)
+	validateContext(v, "Editor.Context", "Content", e.Context, e.Language, e.editable())
 	switch {
 	case e.editable() && e.Submit.Run == nil:
 		v.add(ErrMissing, "an Editor with a Store has no Submit.Run", "Set Submit.Run to say what saving does, or remove Content.Store to make it a viewer.")
@@ -122,24 +122,26 @@ func (e Editor[M]) lowerView(at ir.Pos) ir.Node {
 	return out
 }
 
-func (e Editor[M]) validateContext(v *viewValidator) {
-	if e.Context == nil {
+// validateContext checks the Context of an Editor or of a Code that is edited, and notes the files it gives the page's language service. where is the field as an error names it, such as
+// "Editor.Context", and noStore says what lacks a Store, such as "Content".
+func validateContext(v *viewValidator, where, noStore string, fsys fs.FS, language lang.Language, editable bool) {
+	if fsys == nil {
 		return
 	}
-	dir := editorctx.Dir(editorID(e.Language))
+	dir := editorctx.Dir(editorID(language))
 	switch {
-	case !e.editable():
-		v.add(ErrConflict, "Editor.Context is set but Content has no Store",
-			"A viewer loads no language service, so nothing would read the context: set Content.Store to make it an editor, or remove Context.")
+	case !editable:
+		v.add(ErrConflict, where+" is set but "+noStore+" has no Store",
+			"Only what is edited loads a language service, so nothing would read the context: add a Store to make it an editor, or remove Context.")
 		return
 	case dir == "":
-		v.add(ErrConflict, fmt.Sprintf("Editor.Context is set but the language %q takes none", editorID(e.Language)),
-			"Context is for TypeScript, JavaScript and JSON editors; remove it, or change Language.")
+		v.add(ErrConflict, fmt.Sprintf("%s is set but the language %q takes none", where, editorID(language)),
+			"Context is for TypeScript, JavaScript and JSON; remove it, or change Language.")
 		return
 	}
-	ctx, problems := editorctx.Read(e.Context, dir)
+	ctx, problems := editorctx.Read(fsys, dir)
 	for _, p := range problems {
-		v.add(ErrInvalid, "Editor.Context: "+p.Detail, p.Fix)
+		v.add(ErrInvalid, where+": "+p.Detail, p.Fix)
 	}
 	if ctx == nil {
 		return

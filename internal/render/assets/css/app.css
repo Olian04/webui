@@ -2308,6 +2308,16 @@ html.js button.toast-close-js {
   height: max(16rem, calc(100vh - var(--content-chrome) - 8rem));
   height: max(16rem, calc(100dvh - var(--content-chrome) - 8rem));
 }
+/* A Code that is edited is an editor of --code-rows lines inside its field, with the border of an input: 20px is a line of the editor and 20px the padding above and below the text. */
+.code-field .code-editor {
+  height: calc(var(--code-rows) * 20px + 20px + 2px);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.code-field .code-editor:focus-within {
+  border-color: var(--focus-ring-color);
+}
 .code-text,
 .code-view {
   display: block;
@@ -2547,6 +2557,15 @@ html.js button.toast-close-js {
   tab-size: 2;
   white-space: pre;
   overflow: auto;
+}
+/* Where code is a field, a list item or a card, it is at most --code-rows lines high (the server sets it from Rows) and scrolls past them; the 10px are the padding and the border. A table cell has its own
+   rule, which the server sets from the code, and a block with no --code-rows is as tall as its code. */
+.hl {
+  max-height: calc(var(--code-rows, 1000) * 1lh + 10px);
+}
+td .hl,
+.hl-state .hl {
+  max-height: none;
 }
 .hl:focus-visible {
   outline: 2px solid var(--focus-ring-color);
