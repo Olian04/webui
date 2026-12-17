@@ -1769,7 +1769,7 @@ func codeBlock(f ir.Field, text string, id string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = c.Icon(c.IconProps{Name: c.IconExpand}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = c.Icon(c.IconProps{Name: c.IconSearch}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

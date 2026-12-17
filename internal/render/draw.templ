@@ -452,7 +452,7 @@ templ codeBlock(f ir.Field, text string, id string) {
 	} else {
 		<div class="code-wrap">
 			<button class="code-expand" type="button" commandfor={ id } command="show-modal" aria-haspopup="dialog" title="Open">
-				@c.Icon(c.IconProps{Name: c.IconExpand})
+				@c.Icon(c.IconProps{Name: c.IconSearch})
 				<span class="sr-only">Open { f.Label }</span>
 			</button>
 			<dialog id={ id } class="preview-dialog code-dialog code-read raise" closedby="any" aria-label={ f.Label }>

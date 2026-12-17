@@ -187,6 +187,11 @@ func TestCodeThatIsEditedOrReadHasADialogThatHoldsItOnce(t *testing.T) {
 	assert.Contains(t, body, `<button class="code-expand" type="button" commandfor="p-f0-full" command="show-modal"`)
 	assert.Contains(t, body, `<dialog id="p-f0-full" class="preview-dialog code-dialog code-read raise" closedby="any" aria-label="Snippet">`) // the dialog of a cell's code
 	assert.Equal(t, strings.Count(body, `<span class="nt">&#34;a&#34;</span>`), 1) // not a second copy for the dialog
+	button := func(page string) string {
+		i := strings.Index(page, `<button class="code-expand"`)
+		return page[i : i+strings.Index(page[i:], "</button>")]
+	}
+	assert.Contains(t, button(body), "#webui-search") // the magnifying glass of a cell's code, for a preview
 
 	// A field that is edited: the editor is in the dialog, and so is the textarea that the form posts.
 	body = serve(codeForm(nil, nil, snippetCode(nil)), http.MethodGet, "/admin/e").Body.String()
@@ -194,6 +199,7 @@ func TestCodeThatIsEditedOrReadHasADialogThatHoldsItOnce(t *testing.T) {
 	assert.Contains(t, dialog, `data-code-editor`)
 	assert.Contains(t, dialog, `<textarea class="code-text" id="p-f0" name="f0"`)
 	assert.Equal(t, strings.Count(body, `<dialog `), 1)
+	assert.Contains(t, button(body), "#webui-expand") // the expand of the large modal, for an editor
 
 	// An Editor panel is drawn by the same function, so it has the same.
 	body = serve(editorApp(webui.Editor[snippet]{
