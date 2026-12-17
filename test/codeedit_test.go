@@ -141,7 +141,6 @@ func TestACodeThatCannotBeEditedIsACompileErrorThatSaysWhy(t *testing.T) {
 	}{
 		{"a language the editor does not highlight", form(snippetCode(func(c *webui.Code[snippet]) { c.Language = lang.PromQL })), []string{"Language", "code editor"}},
 		{"rows below none", form(snippetCode(func(c *webui.Code[snippet]) { c.Rows = -1 })), []string{"Rows"}},
-		{"rows above the most", form(snippetCode(func(c *webui.Code[snippet]) { c.Rows = 41 })), []string{"Rows", "40"}},
 		{"a pattern", form(snippetCode(func(c *webui.Code[snippet]) {
 			c.Rules = webui.StringRules{Pattern: &webui.PatternRule{Expr: `[a-z]+`, Message: "words"}}
 		})), []string{"Pattern"}},

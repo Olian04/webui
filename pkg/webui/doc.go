@@ -894,7 +894,7 @@
 // when the app compiles), the program must carry the editor (see [Editor]), and Context gives the editor's language service what an Editor's does. A visitor who may not save the form, and
 // a Code with a Store in a table, a list or cards, see the code coloured and edit nothing. An Editor is still the way to a panel that is only an editor, and to a [Diff].
 //
-// Rows is the height of the code in lines wherever it is a field, an item or a card, edited or only read, and 1 to 40. Left out it is 8. The 8 is arbitrary: it is a placeholder until a default
+// Rows is the height of the code in lines wherever it is a field, an item or a card, edited or only read, and a positive number of lines. Left out it is 8. The 8 is arbitrary: it is a placeholder until a default
 // is chosen on grounds of use, and an app that cares sets Rows.
 // A Code is never a headline.
 //

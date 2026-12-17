@@ -136,11 +136,8 @@ type Field struct {
 	Code *Editor
 }
 
-// The height of the code of a Code field, in lines: the default for none, and the most.
-const (
-	DefaultCodeRows = 8
-	MaxCodeRows     = 40
-)
+// DefaultCodeRows is the height of the code of a Code field, in lines, for none: a placeholder, not a reasoned default.
+const DefaultCodeRows = 8
 
 // CodeRows is the height of a Code field's code in lines: its Rows, or the default for none.
 func (f Field) CodeRows() int {

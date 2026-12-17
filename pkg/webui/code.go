@@ -56,7 +56,7 @@ type Code[M any] struct {
 	// Store.
 	Rules StringRules
 
-	// Rows is how many lines high the code is, where it is a field, a list item or a card: the editor is that high, and what is only read is at most that high and scrolls past it. 1 to 40, and 0
+	// Rows is how many lines high the code is, where it is a field, a list item or a card: the editor is that high, and what is only read is at most that high and scrolls past it. a number of lines, and 0
 	// is 8, a placeholder that is to be decided. See the type.
 	Rows int
 
@@ -90,8 +90,8 @@ func (a Code[M]) validateAccessor(v *viewValidator, at string, site accessorSite
 		return
 	}
 	validateValue(v, at, site, seen, a.Label, a.Load == nil, "func(M) string, returning the code")
-	if a.Rows < 0 || a.Rows > ir.MaxCodeRows {
-		v.add(ErrOutOfRange, fmt.Sprintf("%s.Rows is %d", at, a.Rows), fmt.Sprintf("Use 1 to %d lines, or 0 for the default of %d.", ir.MaxCodeRows, ir.DefaultCodeRows))
+	if a.Rows < 0 {
+		v.add(ErrOutOfRange, fmt.Sprintf("%s.Rows is %d", at, a.Rows), fmt.Sprintf("Use a number of lines, or 0 for the default of %d.", ir.DefaultCodeRows))
 	}
 	if a.Store == nil {
 		validateServerLanguage(v, at, a.Language)
