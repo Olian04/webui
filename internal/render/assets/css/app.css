@@ -708,6 +708,15 @@ button.item-button {
 .item-fact:has(.hl) .item-sep {
   display: none;
 }
+/* The fact after a code block starts a line, since the block has the one above: its dot would stand at the start of it. */
+.item-fact:has(.hl) + .item-fact > .item-sep {
+  display: none;
+}
+/* What holds the code may be narrower than the code, which scrolls, so that the button beside it stays in the item or the card and is not pushed out of it by a long line. */
+.item-fact:has(.hl) > :not(.item-sep) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));

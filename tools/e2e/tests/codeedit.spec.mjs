@@ -268,3 +268,18 @@ for (const [what, url] of [['a list item', '/admin/activity'], ['a read-only fie
     expect(apart).toBe(true);
   });
 }
+
+test('in a card a long query scrolls in its own box, its button stays in the card, and no dot starts the line after it', async ({ page }) => {
+  await page.goto('/admin/activity');
+  const cards = page.locator('.panel', { hasText: 'Dashboards' }).locator('.item-card');
+  await expect(cards.first()).toBeVisible();
+  for (let i = 0; i < await cards.count(); i++) {
+    const card = await cards.nth(i).boundingBox();
+    const button = await cards.nth(i).locator('.code-expand').boundingBox();
+    expect(button.x).toBeGreaterThanOrEqual(card.x);
+    expect(button.x + button.width).toBeLessThanOrEqual(card.x + card.width + 0.5);
+  }
+  // the fact after the code has no dot of its own: it starts a line
+  const sep = cards.first().locator('.item-fact:has(.hl) + .item-fact > .item-sep');
+  await expect(sep).toBeHidden();
+});
