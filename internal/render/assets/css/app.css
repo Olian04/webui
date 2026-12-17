@@ -2696,6 +2696,22 @@ dialog.code-dialog .hl {
   color: var(--text-muted-color);
   cursor: pointer;
 }
+/* Code that is read has its button beside it, not over it: a short block has no corner that is empty, and a button over the text hides the end of a line. The editor keeps its button over its corner,
+   which is clear of the text there (the gutter and the scrollbar are what is near). */
+.code-wrap:has(> dialog .hl) {
+  display: flex;
+  gap: 6px;
+}
+.code-wrap:has(> dialog .hl) > dialog.code-full:not([open]) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.code-wrap:has(> dialog .hl) > .code-expand {
+  position: static;
+  flex: none;
+  align-self: flex-start;
+  order: 2;
+}
 .code-expand:hover {
   background: var(--hover-color);
   color: var(--text-color);
@@ -2798,7 +2814,7 @@ dialog.code-full[open] .code-editor {
     > form
     > .panel-body.pad
     > .field:has(.code-wrap)
-    :is(.code-body, .static, .code-wrap, dialog.code-full:not([open])) {
+    :is(.code-body, .static, .code-wrap:has(.code-editor), dialog.code-full:not([open])) {
     flex: 1 1 auto;
     display: flex;
     flex-direction: column;

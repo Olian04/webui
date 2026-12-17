@@ -254,3 +254,17 @@ for (const js of [false, true]) {
     });
   });
 }
+
+// The button of code that is read is beside it, so that it hides no text: in a list item and in a read-only field alike.
+for (const [what, url] of [['a list item', '/admin/activity'], ['a read-only field', '/admin/alert/alt_001']]) {
+  test(`the expand button of code in ${what} does not cover the code`, async ({ page }) => {
+    await page.goto(url);
+    const code = page.locator('.hl').first();
+    const button = page.locator('.code-expand').first();
+    await expect(button).toBeVisible();
+    const a = await code.boundingBox();
+    const b = await button.boundingBox();
+    const apart = b.x >= a.x + a.width - 0.5 || b.x + b.width <= a.x + 0.5 || b.y >= a.y + a.height - 0.5 || b.y + b.height <= a.y + 0.5;
+    expect(apart).toBe(true);
+  });
+}
