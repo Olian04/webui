@@ -175,8 +175,8 @@ func TestACodeInALanguageOnlyTheEditorHighlightsIsReadPlainByAVisitorWhoCannotEd
 	assert.Contains(t, rec.Body.String(), `&#34;a&#34;`) // the text, escaped, and not coloured
 }
 
-// Code, edited or read, opens over the whole window from a button, and the dialog it opens is where the code is: once, in its place.
-func TestCodeThatIsEditedOrReadHasAFullScreenDialogThatHoldsItOnce(t *testing.T) {
+// Code, edited or read, opens from a button, and the dialog it opens is where the code is: once, in its place. Read code opens in the dialog of a table cell's code, and an editor in a large modal.
+func TestCodeThatIsEditedOrReadHasADialogThatHoldsItOnce(t *testing.T) {
 	t.Parallel()
 
 	two := func(c webui.Code[snippet]) []webui.Accessor[snippet] { return []webui.Accessor[snippet]{c} }
@@ -185,7 +185,7 @@ func TestCodeThatIsEditedOrReadHasAFullScreenDialogThatHoldsItOnce(t *testing.T)
 	// A field that is read.
 	body := serve(codeForm(nil, nil, two(read)...), http.MethodGet, "/admin/e").Body.String()
 	assert.Contains(t, body, `<button class="code-expand" type="button" commandfor="p-f0-full" command="show-modal"`)
-	assert.Contains(t, body, `<dialog id="p-f0-full" class="code-full" closedby="closerequest" aria-label="Snippet">`)
+	assert.Contains(t, body, `<dialog id="p-f0-full" class="preview-dialog code-dialog code-read raise" closedby="any" aria-label="Snippet">`) // the dialog of a cell's code
 	assert.Equal(t, strings.Count(body, `<span class="nt">&#34;a&#34;</span>`), 1) // not a second copy for the dialog
 
 	// A field that is edited: the editor is in the dialog, and so is the textarea that the form posts.
@@ -203,7 +203,7 @@ func TestCodeThatIsEditedOrReadHasAFullScreenDialogThatHoldsItOnce(t *testing.T)
 	assert.Contains(t, body, `<dialog id="p-f0-full" class="code-full"`)
 }
 
-func TestCodeInAnItemHasItsFullScreenDialogAndAnIdThatIsUnique(t *testing.T) {
+func TestCodeInAnItemHasItsDialogAndAnIdThatIsUnique(t *testing.T) {
 	t.Parallel()
 
 	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/j", View: webui.List[cmd]{

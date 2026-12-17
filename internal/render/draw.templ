@@ -442,23 +442,31 @@ templ codeCell(f ir.Field, text string, id string) {
 	}
 }
 
-// codeBlock is code that is read where it is a field, an item or a card, with the button that opens it over the whole window. id is the dialog's, and "" leaves the button out, which is where
-// there is nothing to give it (see codeFull), and the block is as it is without one: at most Rows lines high.
+// codeBlock is code that is read where it is a field, an item or a card, with the button that opens it in the dialog that the code of a table cell opens in (see codeCell). id is the dialog's, and
+// "" leaves the button out, which is where there is nothing to give it, and the block is as it is without one: at most Rows lines high.
 templ codeBlock(f ir.Field, text string, id string) {
 	if id == "" {
 		<code class="hl" tabindex="0" role="group" aria-label={ f.Label } style={ codeBlockStyle(f, text) }>
 			@templ.Raw(codeHTML(f, text))
 		</code>
 	} else {
-		@codeFull(id, f.Label) {
-			<code class="hl" tabindex="0" role="group" aria-label={ f.Label } style={ codeBlockStyle(f, text) }>
-				@templ.Raw(codeHTML(f, text))
-			</code>
-		}
+		<div class="code-wrap">
+			<button class="code-expand" type="button" commandfor={ id } command="show-modal" aria-haspopup="dialog" title="Open">
+				@c.Icon(c.IconProps{Name: c.IconExpand})
+				<span class="sr-only">Open { f.Label }</span>
+			</button>
+			<dialog id={ id } class="preview-dialog code-dialog code-read raise" closedby="any" aria-label={ f.Label }>
+				<div class="preview-name">{ f.Label }</div>
+				<code class="hl" tabindex="0" role="group" aria-label={ f.Label } style={ codeBlockStyle(f, text) }>
+					@templ.Raw(codeHTML(f, text))
+				</code>
+				<button class="btn btn-ghost btn-sm" type="button" commandfor={ id } command="close" autofocus>Close</button>
+			</dialog>
+		</div>
 	}
 }
 
-// codeFull is code, read or edited, that can be opened over the whole window. The dialog is where the code is, once, and it is drawn in its place while it is closed (see .code-full in the stylesheet,
+// codeFull is the code of an editor, that can be opened in a large modal. The dialog is where the code is, once, and it is drawn in its place while it is closed (see .code-full in the stylesheet,
 // as for the code of a table cell): so the button needs no script, and nothing is moved when it opens, which is why an editor that script has mounted, and the textarea in the form that holds its text,
 // are as they were. The bar, with the name and the way out, is only drawn when it is open.
 templ codeFull(id string, label string) {

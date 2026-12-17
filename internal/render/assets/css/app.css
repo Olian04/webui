@@ -2680,7 +2680,7 @@ dialog.code-dialog .hl {
   max-height: calc(100vh - 150px);
   min-height: 0;
 }
-/* Code that can be opened over the whole window: an editor, or code that is read where it is a field, an item or a card. The dialog is where the code is, once, and while it is closed it is drawn in its
+/* Code that can be opened: an editor, in a large modal (.code-full), or code that is read where it is a field, an item or a card, in the dialog of a table cell's code (.code-read). The dialog is where the code is, once, and while it is closed it is drawn in its
    place, as the code of a table cell is (the browser's rules for a dialog are all undone), so the button that opens it needs no script and nothing is moved when it opens: a Monaco editor and the textarea
    in the form are as they were. Open, it is the window. The bar with the name and the way out is only drawn then. */
 .code-wrap {
@@ -2711,7 +2711,7 @@ dialog.code-dialog .hl {
   display: flex;
   gap: 6px;
 }
-.code-wrap:has(> dialog .hl) > dialog.code-full:not([open]) {
+.code-wrap:has(> dialog .hl) > dialog.code-read:not([open]) {
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -2733,8 +2733,10 @@ dialog.code-dialog .hl {
   width: 12px;
   height: 12px;
 }
-dialog.code-full:not([open]) {
+dialog.code-full:not([open]),
+dialog.code-read:not([open]) {
   display: block;
+  min-width: 0; /* a code dialog is as wide as 560px when it is open */
   position: static;
   inset: auto;
   width: auto;
@@ -2751,8 +2753,13 @@ dialog.code-full:not([open]) {
   opacity: 1; /* a dialog that is not open is faded out, which is for a dialog */
   transition: none;
 }
-dialog.code-full:not([open]) .code-full-bar {
+dialog.code-full:not([open]) .code-full-bar,
+dialog.code-read:not([open]) :is(.preview-name, .btn) {
   display: none;
+}
+/* Code that is read is in the dialog that the code of a table cell opens in (.code-dialog): in its place it is at most Rows lines high, and when it is open it is as large as the window allows. */
+dialog.code-read:not([open]) .hl {
+  max-height: calc(var(--code-rows, 1000) * 1lh + 10px);
 }
 dialog.code-full[open] {
   display: flex;
@@ -2823,7 +2830,7 @@ dialog.code-full[open] .code-editor {
     > form
     > .panel-body.pad
     > .field:has(.code-wrap)
-    :is(.code-body, .static, .code-wrap:has(.code-editor), dialog.code-full:not([open])) {
+    :is(.code-body, .static, .code-wrap:has(.code-editor), dialog:is(.code-full, .code-read):not([open])) {
     flex: 1 1 auto;
     display: flex;
     flex-direction: column;
@@ -2832,7 +2839,7 @@ dialog.code-full[open] .code-editor {
   :is(.stack, .col, [data-tabbody]) > .panel > .panel-body > form > .panel-body.pad > .field:has(.code-wrap) .code-editor {
     flex: 1 1 auto;
   }
-  :is(.stack, .col, [data-tabbody]) > .panel > .panel-body > form > .panel-body.pad > .field:has(.code-wrap) dialog.code-full:not([open]) .hl {
+  :is(.stack, .col, [data-tabbody]) > .panel > .panel-body > form > .panel-body.pad > .field:has(.code-wrap) dialog.code-read:not([open]) .hl {
     flex: 1 1 calc(var(--code-rows, 1000) * 1lh + 10px);
     max-height: calc(var(--code-lines, 1000) * 1lh + 10px);
   }

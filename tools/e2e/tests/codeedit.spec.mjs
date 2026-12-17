@@ -124,27 +124,27 @@ test('a long code that is only read is at most the default eight lines high and 
 const viewport = { width: 1400, height: 1000 };
 
 for (const js of [false, true]) {
-  test.describe(`full screen, with script ${js ? 'on' : 'off'}`, () => {
+  test.describe(`the dialogs of code, with script ${js ? 'on' : 'off'}`, () => {
     test.use({ javaScriptEnabled: js });
 
-    test('code that is only read opens in a large modal, whole, and Close gives the focus back', async ({ page }) => {
+    test('code that is only read opens in the dialog of a table cell, whole, and Close gives the focus back', async ({ page }) => {
       await page.goto('/admin/alert/alt_001');
       await page.locator('.static .hl').first().evaluate((el) => { el.textContent = Array.from({ length: 30 }, (_, i) => `line ${i}`).join('\n'); el.style.setProperty('--code-lines', '30'); });
       const button = page.locator('.code-expand').first();
-      const dialog = page.locator('dialog.code-full').first();
-      await expect(dialog.locator('.code-full-bar')).toBeHidden(); // in its place the dialog has no bar
+      const dialog = page.locator('dialog.code-read').first();
+      await expect(dialog.locator('.preview-name')).toBeHidden(); // in its place the dialog has no name and no Close
       await button.click();
       await expect(dialog).toBeVisible();
       expect(await dialog.evaluate((el) => el.matches(':modal'))).toBe(true);
+      expect(await dialog.evaluate((el) => el.classList.contains('code-dialog') && el.classList.contains('preview-dialog'))).toBe(true); // the dialog of a cell's code
+      await expect(dialog.locator('.preview-name')).toBeVisible();
       const box = await dialog.boundingBox();
-      expect(Math.round(box.width)).toBe(viewport.width - 32); // a large modal with the page around it, as the preview of a picture: not the window
-      expect(Math.round(box.height)).toBe(viewport.height - 32);
-      expect(Math.round(box.x)).toBe(16);
-      expect(Math.round(box.y)).toBe(16);
+      expect(box.width).toBeLessThan(viewport.width - 32 + 1);
+      expect(box.height).toBeLessThan(viewport.height - 32 + 1);
       const code = dialog.locator('.hl');
       expect(await code.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true); // all 30 lines, not the cap of eight
       await dialog.getByRole('button', { name: 'Close' }).click();
-      await expect(dialog.locator('.code-full-bar')).toBeHidden();
+      await expect(dialog.locator('.preview-name')).toBeHidden();
       await expect(button).toBeFocused();
     });
 
