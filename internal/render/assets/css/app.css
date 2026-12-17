@@ -2663,6 +2663,109 @@ dialog.code-dialog .hl {
   max-height: calc(100vh - 150px);
   min-height: 0;
 }
+/* Code that can be opened over the whole window: an editor, or code that is read where it is a field, an item or a card. The dialog is where the code is, once, and while it is closed it is drawn in its
+   place, as the code of a table cell is (the browser's rules for a dialog are all undone), so the button that opens it needs no script and nothing is moved when it opens: a Monaco editor and the textarea
+   in the form are as they were. Open, it is the window. The bar with the name and the way out is only drawn then. */
+.code-wrap {
+  position: relative;
+  z-index: 1; /* above the stretched link of a clickable item, so that the button and the code can be reached */
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.code-expand {
+  position: absolute;
+  top: 6px;
+  right: 22px; /* clear of the scrollbar, the editor's and the block's */
+  z-index: 5;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  background: var(--surface-color);
+  color: var(--text-muted-color);
+  cursor: pointer;
+}
+.code-expand:hover {
+  background: var(--hover-color);
+  color: var(--text-color);
+}
+.code-expand:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 1px;
+}
+.code-expand .icon {
+  width: 12px;
+  height: 12px;
+}
+dialog.code-full:not([open]) {
+  display: block;
+  position: static;
+  inset: auto;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  overflow: visible;
+}
+dialog.code-full:not([open]) .code-full-bar {
+  display: none;
+}
+dialog.code-full[open] {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100vw;
+  width: 100dvw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface-color);
+  color: var(--text-color);
+}
+dialog.code-full::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+.code-wrap:has(> dialog[open]) > .code-expand {
+  display: none;
+}
+.code-full-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+.code-full-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+dialog.code-full[open] .hl,
+dialog.code-full[open] .code-editor {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  height: auto;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
 .md-copy {
   position: absolute;
   top: 4px;

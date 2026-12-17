@@ -41,8 +41,9 @@ const (
 	IconSortDesc  IconName = "chevron-down"
 	IconMenu      IconName = "bars"
 	IconMore      IconName = "ellipsis"
-	IconCopy      IconName = "copy"  // the Markdown renderer's copy button, and what the script that copies shows for a moment
-	IconCopied    IconName = "check" // in place of the copy, once it has been copied
+	IconCopy      IconName = "copy"   // the Markdown renderer's copy button, and what the script that copies shows for a moment
+	IconCopied    IconName = "check"  // in place of the copy, once it has been copied
+	IconExpand    IconName = "expand" // the button that opens code, edited or only read, over the whole window
 )
 
 // IconSet is where the icons that the library draws are: the address of the file of icons that the app serves, which has each of them. It travels in the context of a request, since an

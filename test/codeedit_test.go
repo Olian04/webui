@@ -174,3 +174,44 @@ func TestACodeInALanguageOnlyTheEditorHighlightsIsReadPlainByAVisitorWhoCannotEd
 	assert.Contains(t, rec.Body.String(), `<code class="hl" tabindex="0" role="group" aria-label="Snippet"`)
 	assert.Contains(t, rec.Body.String(), `&#34;a&#34;`) // the text, escaped, and not coloured
 }
+
+// Code, edited or read, opens over the whole window from a button, and the dialog it opens is where the code is: once, in its place.
+func TestCodeThatIsEditedOrReadHasAFullScreenDialogThatHoldsItOnce(t *testing.T) {
+	t.Parallel()
+
+	two := func(c webui.Code[snippet]) []webui.Accessor[snippet] { return []webui.Accessor[snippet]{c} }
+	read := webui.Code[snippet]{Label: "Snippet", Language: lang.JSON, Load: func(s snippet) string { return s.Text }}
+
+	// A field that is read.
+	body := serve(codeForm(nil, nil, two(read)...), http.MethodGet, "/admin/e").Body.String()
+	assert.Contains(t, body, `<button class="code-expand" type="button" commandfor="p-f0-full" command="show-modal"`)
+	assert.Contains(t, body, `<dialog id="p-f0-full" class="code-full" closedby="closerequest" aria-label="Snippet">`)
+	assert.Equal(t, strings.Count(body, `<span class="nt">&#34;a&#34;</span>`), 1) // not a second copy for the dialog
+
+	// A field that is edited: the editor is in the dialog, and so is the textarea that the form posts.
+	body = serve(codeForm(nil, nil, snippetCode(nil)), http.MethodGet, "/admin/e").Body.String()
+	dialog := body[strings.Index(body, `<dialog id="p-f0-full"`):strings.Index(body, `</dialog>`)]
+	assert.Contains(t, dialog, `data-code-editor`)
+	assert.Contains(t, dialog, `<textarea class="code-text" id="p-f0" name="f0"`)
+	assert.Equal(t, strings.Count(body, `<dialog `), 1)
+
+	// An Editor panel is drawn by the same function, so it has the same.
+	body = serve(editorApp(webui.Editor[snippet]{
+		Title: "Snippets", Load: loadSnippet, Language: lang.JSON, Content: snippetView,
+	}), http.MethodGet, "/admin/e").Body.String()
+	assert.Contains(t, body, `command="show-modal"`)
+	assert.Contains(t, body, `<dialog id="p-f0-full" class="code-full"`)
+}
+
+func TestCodeInAnItemHasItsFullScreenDialogAndAnIdThatIsUnique(t *testing.T) {
+	t.Parallel()
+
+	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/j", View: webui.List[cmd]{
+		Headline: cmdName, Meta: []webui.Accessor[cmd]{cmdCommand, cmdQuery},
+		Loader:   webui.RowsLoader[cmd]{Load: func(context.Context) ([]cmd, webui.Loaded) { return cmds[:2], webui.Ready() }},
+	}}}}.MustCompile("/admin")
+	body := serve(h, http.MethodGet, "/admin/j").Body.String()
+	assert.Equal(t, strings.Count(body, `<dialog id="code-p-i`), 4) // two items, two facts each
+	assert.Equal(t, strings.Count(body, `<dialog id="code-p-i0f0"`), 1)
+	assert.Equal(t, strings.Count(body, `<dialog id="code-p-i1f1"`), 1)
+}

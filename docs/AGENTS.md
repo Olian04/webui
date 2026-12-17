@@ -59,6 +59,7 @@ The runnable `Example` functions in `pkg/webui` are the documentation's tests, a
 | `docs/design.md`         | The visual language: tokens, metrics, components, states.                     |
 | `docs/design-mapping.md` | Which declared type produces which design element, and where the two disagree. |
 | `docs/design-decisions.md` | Why the API is shaped as it is, and what each decision costs. |
+| `docs/no-script-tricks.md` | The tricks that give interactivity and fancy UI without script (an inline `<dialog>` that is also a full-screen modal, `commandfor`, container style queries, `:has()`, checkbox toggles, `<details>`...), where each is used and what it costs. Read it before building a control with script; add the next one you find. |
 | `docs/terminology.md`    | The words: which are the library's (what a user reads and writes) and which are the internals', and which word each retired. A new term goes in it first; `TestThePublicDocsSayNoInternalWord` (`pkg/webui/words_test.go`) fails when the documentation of an exported name, a compile error, the README's user half or the skill uses a word of the insides. |
 
 `internal/render` implements `design.md`. Every colour, radius and elevation is a

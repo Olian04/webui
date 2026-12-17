@@ -442,6 +442,41 @@ templ codeCell(f ir.Field, text string, id string) {
 	}
 }
 
+// codeBlock is code that is read where it is a field, an item or a card, with the button that opens it over the whole window. id is the dialog's, and "" leaves the button out, which is where
+// there is nothing to give it (see codeFull), and the block is as it is without one: at most Rows lines high.
+templ codeBlock(f ir.Field, text string, id string) {
+	if id == "" {
+		<code class="hl" tabindex="0" role="group" aria-label={ f.Label } style={ "--code-rows:" + strconv.Itoa(f.CodeRows()) }>
+			@templ.Raw(codeHTML(f, text))
+		</code>
+	} else {
+		@codeFull(id, f.Label) {
+			<code class="hl" tabindex="0" role="group" aria-label={ f.Label } style={ "--code-rows:" + strconv.Itoa(f.CodeRows()) }>
+				@templ.Raw(codeHTML(f, text))
+			</code>
+		}
+	}
+}
+
+// codeFull is code, read or edited, that can be opened over the whole window. The dialog is where the code is, once, and it is drawn in its place while it is closed (see .code-full in the stylesheet,
+// as for the code of a table cell): so the button needs no script, and nothing is moved when it opens, which is why an editor that script has mounted, and the textarea in the form that holds its text,
+// are as they were. The bar, with the name and the way out, is only drawn when it is open.
+templ codeFull(id string, label string) {
+	<div class="code-wrap">
+		<button class="code-expand" type="button" commandfor={ id } command="show-modal" aria-haspopup="dialog" title="Full screen">
+			@c.Icon(c.IconProps{Name: c.IconExpand})
+			<span class="sr-only">Open { label } full screen</span>
+		</button>
+		<dialog id={ id } class="code-full" closedby="closerequest" aria-label={ label }>
+			<div class="code-full-bar">
+				<span class="code-full-name">{ label }</span>
+				<button class="btn btn-ghost btn-sm" type="button" commandfor={ id } command="close">Close</button>
+			</div>
+			{ children... }
+		</dialog>
+	</div>
+}
+
 // value is a field's value as the field says to show it: text, a badge, or a
 // bar. A table cell and a read-only form field show it the same way. text is what is
 // shown, and model what a link or a <time> element holds, which the text may not be.
@@ -511,9 +546,7 @@ templ present(f ir.Field, text string, model any) {
 			@trend(f, model)
 		case ir.DisplayCode:
 			if text != "" {
-				<code class="hl" tabindex="0" role="group" aria-label={ f.Label } style={ "--code-rows:" + strconv.Itoa(f.CodeRows()) }>
-					@templ.Raw(codeHTML(f, text))
-				</code>
+				@codeBlock(f, text, "")
 			}
 		default:
 			if f.Multiline {
@@ -622,6 +655,8 @@ templ (r *Renderer) input(fv fieldView) {
 				<div class="static" role="group" aria-labelledby={ fv.ID + "-label" }>
 					if fv.Value == "" && (fv.Field.Display == ir.DisplayText || fv.Field.Display == ir.DisplayTime || fv.Field.Display == ir.DisplayLink || fv.Field.Display == ir.DisplaySelect) {
 						@dash()
+					} else if fv.Field.Display == ir.DisplayCode && fv.Value != "" {
+						@codeBlock(fv.Field, fv.Value, fv.ID+"-full")
 					} else {
 						@value(fv.Field, fv.Value, fv.Model)
 					}
@@ -1053,6 +1088,12 @@ templ (r *Renderer) editorBody(v LoadedForm) {
 // codeEditor is the text of a code editor and what script mounts Monaco over: a textarea when it is edited and the text in a block when it is not. An Editor's panel and a Code field of a
 // form both draw it here, so that the two cannot differ in what they hand the script.
 templ codeEditor(fv fieldView, e *ir.Editor) {
+	@codeFull(fv.ID+"-full", fv.Field.Label) {
+		@codeEditorBox(fv, e)
+	}
+}
+
+templ codeEditorBox(fv fieldView, e *ir.Editor) {
 	<div
 		class="code-editor"
 		data-code-editor
@@ -1190,8 +1231,12 @@ templ itemHeadline(v LoadedItems, i int, row any) {
 }
 
 // itemFact is one of an item's small facts as its field shows it.
-templ itemFact(f ir.Field, row any) {
-	@value(f, f.Shown(ctx, row), row)
+templ itemFact(f ir.Field, row any, id string) {
+	if shown := f.Shown(ctx, row); f.Display == ir.DisplayCode && shown != "" {
+		@codeBlock(f, shown, id)
+	} else {
+		@value(f, shown, row)
+	}
 }
 
 // itemBadge is an item's badge: a select, drawn as it is in a cell.
@@ -1205,11 +1250,11 @@ func (r *Renderer) item(v LoadedItems, i int, row any) c.ItemProps {
 	if v.Node.Badge != nil {
 		p.Badge = itemBadge(*v.Node.Badge, row)
 	}
-	for _, f := range v.Node.Meta {
+	for k, f := range v.Node.Meta {
 		if f.Get != nil && f.Get(row) == "" {
 			continue
 		}
-		p.Meta = append(p.Meta, itemFact(f, row))
+		p.Meta = append(p.Meta, itemFact(f, row, "code-"+ViewID(v.Node.At)+"-i"+strconv.Itoa(i)+"f"+strconv.Itoa(k)))
 	}
 	return p
 }

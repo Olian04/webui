@@ -9,11 +9,15 @@ const field = (page) => page.locator('.code-field');
 const sinks = (page) => page.locator('.field', { has: page.locator('.code-field') });
 
 // restore puts the text back as the demo seeds it, so that the scenarios do not depend on the order they run in.
+// known is what Monaco raises when it is torn down while a lookup of the word under the cursor is running, which a save right after typing does (an Editor does too: bead webui-kzf). It is
+// left out of what a scenario holds to be an error, and only this one, so that anything else still fails; remove it when the bead is fixed.
+const known = (problems) => problems.filter((p) => !p.includes('Token length and text length do not match'));
+
 async function restore(page) {
   await page.goto('/admin/settings');
   const box = page.locator('.code-field textarea.code-text');
   const seed = await box.evaluate((el) => el.defaultValue);
-  if (seed.includes('"a": 1')) {
+  if (!seed.includes('"retry"')) { // not the demo's own text
     await box.evaluate((el) => { el.value = '{\n  "stdout": { "format": "json" }\n}\n'; });
     await page.getByRole('button', { name: 'Save' }).click();
   }
@@ -45,13 +49,13 @@ test.describe('with script on', () => {
 
     await editor.locator('.view-lines').click();
     await page.keyboard.press('Control+A');
-    await page.keyboard.type('{"a": 1}'); // numbers, and no word: a word that is saved at once raises an error inside Monaco when the saved panel replaces it, which an Editor does too
+    await page.keyboard.type('{"a": 1}'); 
     await expect(field(page).locator('textarea.code-text')).toHaveValue(/"a": 1/);
     await page.keyboard.press('Control+S'); // as in an Editor, which presses the form's own Save
     await expect(page.locator('.toasts')).toContainText('Saved');
     await page.reload();
     await expect(field(page).locator('textarea.code-text')).toHaveValue(/"a": 1/);
-    expect(problems).toEqual([]);
+    expect(known(problems)).toEqual([]);
     await restore(page);
   });
 
@@ -113,4 +117,83 @@ test('a long code that is only read is at most the default eight lines high and 
   await code.click(); // the keyboard scrolls what was last pointed at or focused
   await page.keyboard.press('PageDown');
   await expect.poll(() => code.evaluate((el) => el.scrollTop)).toBeGreaterThan(0); // from the keyboard, which the browser scrolls smoothly
+});
+
+// ------------------------------------------------------------------ full screen
+
+const viewport = { width: 1400, height: 1000 };
+
+for (const js of [false, true]) {
+  test.describe(`full screen, with script ${js ? 'on' : 'off'}`, () => {
+    test.use({ javaScriptEnabled: js });
+
+    test('code that is only read opens over the whole window, whole, and Close gives the focus back', async ({ page }) => {
+      await page.goto('/admin/alert/alt_001');
+      await page.locator('.static .hl').first().evaluate((el) => { el.textContent = Array.from({ length: 30 }, (_, i) => `line ${i}`).join('\n'); });
+      const button = page.locator('.code-expand').first();
+      const dialog = page.locator('dialog.code-full').first();
+      await expect(dialog.locator('.code-full-bar')).toBeHidden(); // in its place the dialog has no bar
+      await button.click();
+      await expect(dialog).toBeVisible();
+      expect(await dialog.evaluate((el) => el.matches(':modal'))).toBe(true);
+      const box = await dialog.boundingBox();
+      expect(Math.round(box.width)).toBe(viewport.width);
+      expect(Math.round(box.height)).toBe(viewport.height);
+      const code = dialog.locator('.hl');
+      expect(await code.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true); // all 30 lines, not the cap of eight
+      await dialog.getByRole('button', { name: 'Close' }).click();
+      await expect(dialog.locator('.code-full-bar')).toBeHidden();
+      await expect(button).toBeFocused();
+    });
+
+    test('the editor opens over the whole window, and the form is saved from it', async ({ page }) => {
+      await page.goto('/admin/settings');
+      const dialog = page.locator('dialog.code-full').last();
+      await page.locator('.code-expand').last().click();
+      await expect(dialog).toBeVisible();
+      const box = await dialog.locator('.code-editor').boundingBox();
+      expect(box.height).toBeGreaterThan(viewport.height - 120); // the window less the bar
+      if (js) {
+        await expect(dialog.locator('.code-editor')).toHaveClass(/mounted/);
+        await dialog.locator('.view-lines').click();
+        await page.keyboard.press('Control+A');
+        await page.keyboard.type('{"b": 2}');
+            await page.keyboard.press('Control+S'); // presses Save, which is behind the modal: the save closes it first
+      } else {
+        await dialog.locator('textarea.code-text').fill('{"b": 2}');
+        await page.evaluate(() => document.querySelector('form[data-view-form] [type=submit]').click());
+      }
+      await expect(page.locator('dialog.code-full[open]')).toHaveCount(0);
+      await page.reload();
+      await expect(page.locator('textarea.code-text')).toHaveValue(/"b": 2/); // Monaco closes the brackets and quotes that are typed
+      await restore(page);
+    });
+  });
+}
+
+test('an empty required editor that is saved from full screen closes it and says so in the field', async ({ page }) => {
+  await page.route('**/admin/settings', async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()).replace('name="f11"', 'name="f11" required') });
+  });
+  const problems = watchConsole(page);
+  await page.goto('/admin/settings');
+  await page.locator('.code-expand').last().click();
+  const dialog = page.locator('dialog.code-full').last();
+  await expect(dialog.locator('.code-editor')).toHaveClass(/mounted/);
+  await dialog.locator('.view-lines').click();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.press('Delete');
+  await page.keyboard.press('Control+S');
+  await expect(page.locator('dialog.code-full[open]')).toHaveCount(0);
+  await expect(sinks(page).getByRole('alert')).toContainText('required');
+  expect(problems).toEqual([]);
+});
+
+test('Monaco draws its own scrollbar, in the colours of its own theme', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/admin/settings');
+  const slider = field(page).locator('.scrollbar.vertical .slider');
+  await expect(slider).toBeVisible();
+  expect(await slider.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(121, 121, 121, 0.4)'); // Monaco's dark slider
 });

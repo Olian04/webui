@@ -142,7 +142,6 @@ function defineThemes() {
     'editorSuggestWidget.border': colour('--border-strong-color', '#3a3d44'),
     'editorHoverWidget.background': colour('--raised-color', '#22252b'),
     'editorHoverWidget.border': colour('--border-strong-color', '#3a3d44'),
-    'scrollbarSlider.background': colour('--border-strong-color', '#3a3d4488'),
     'editorGutter.background': colour('--surface-color', '#181b1f'),
     'diffEditor.insertedTextBackground': '#2ea04333',
     'diffEditor.removedTextBackground': '#f8514933',

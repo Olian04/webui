@@ -217,3 +217,22 @@ func TestTheCodeOfACodeIsDrawnOnTheFieldOfACodeBlock(t *testing.T) {
 	assert.Contains(t, rule, "background: var(--field-color)")
 	assert.False(t, strings.Contains(css, "-row-color")) // no colour of its own for a row: the field is the same under it
 }
+
+// The expand button of a code block is drawn only in colours whose contrast the palette test already holds: --text-muted-color on --surface-color, and on the hovered row's tint.
+func TestTheExpandButtonOfACodeIsDrawnInColoursThePaletteTestHolds(t *testing.T) {
+	t.Parallel()
+
+	css := assetSource(t, "app.css")
+	rule := func(selector string) string {
+		i := strings.Index(css, "\n"+selector+" {")
+		if i < 0 {
+			t.Fatalf("app.css has no %s rule", selector)
+		}
+		return css[i : i+strings.Index(css[i:], "}")]
+	}
+	base, hover := rule(".code-expand"), rule(".code-expand:hover")
+	assert.Contains(t, base, "background: var(--surface-color)")
+	assert.Contains(t, base, "color: var(--text-muted-color)")
+	assert.Contains(t, hover, "background: var(--hover-color)")
+	assert.Contains(t, hover, "color: var(--text-color)")
+}
