@@ -56,7 +56,7 @@ type Code[M any] struct {
 	// Store.
 	Rules StringRules
 
-	// Rows is how many lines high the code is, where it is a field, a list item or a card: the editor is that high, and what is only read is at most that high and scrolls past it. a number of lines, and 0
+	// Rows is how many lines high the code is, where it is a field, a list item or a card: the editor is that high, and what is only read is at most that high and scrolls past it. Positive, and 0
 	// is 8, a placeholder that is to be decided. See the type.
 	Rows int
 
