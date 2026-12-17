@@ -887,7 +887,7 @@
 // field of a code block, with its lines as they were written and none wrapped. In a [Table] cell it is the code while it fits the column (a line is not wider than the cell, and there
 // are not more than three) and otherwise a summary, "3 lines · 84 bytes", with a button that opens all of it in a dialog; the stylesheet chooses from the width of the cell, so a column that
 // is resized changes it, and the dialog is the browser's own, so it needs no script. A list item, a card and a field show the code at most Rows lines high (see below), and scroll past them.
-// Read like this it loads nothing in the browser. The editor, and the code that is read in a field, an item or a card, each has a button in its corner that opens it over the whole window, for
+// Read like this it loads nothing in the browser. The editor, and the code that is read in a field, an item or a card, each has a button in its corner that opens it in a large modal, for
 // a long edit or a long read; it needs no script.
 //
 // With a Store a Code in a [Form] is edited, in the code editor that an [Editor] is drawn with, inside its field: Monaco at the height of Rows lines, scrolling inside, a plain text box without

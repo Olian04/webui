@@ -110,7 +110,7 @@ test('a long code that is only read is at most the default eight lines high and 
   const lh = await code.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
   const short = await code.evaluate((el) => el.getBoundingClientRect().height);
   expect(short).toBeLessThan(8 * lh); // three lines: its own height
-  await code.evaluate((el) => { el.textContent = Array.from({ length: 30 }, (_, i) => `line ${i}`).join('\n'); });
+  await code.evaluate((el) => { el.textContent = Array.from({ length: 30 }, (_, i) => `line ${i}`).join('\n'); el.style.setProperty('--code-lines', '30'); });
   const height = await code.evaluate((el) => el.getBoundingClientRect().height);
   expect(Math.round(height)).toBe(Math.round(8 * lh + 10));
   expect(await code.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
@@ -127,9 +127,9 @@ for (const js of [false, true]) {
   test.describe(`full screen, with script ${js ? 'on' : 'off'}`, () => {
     test.use({ javaScriptEnabled: js });
 
-    test('code that is only read opens over the whole window, whole, and Close gives the focus back', async ({ page }) => {
+    test('code that is only read opens in a large modal, whole, and Close gives the focus back', async ({ page }) => {
       await page.goto('/admin/alert/alt_001');
-      await page.locator('.static .hl').first().evaluate((el) => { el.textContent = Array.from({ length: 30 }, (_, i) => `line ${i}`).join('\n'); });
+      await page.locator('.static .hl').first().evaluate((el) => { el.textContent = Array.from({ length: 30 }, (_, i) => `line ${i}`).join('\n'); el.style.setProperty('--code-lines', '30'); });
       const button = page.locator('.code-expand').first();
       const dialog = page.locator('dialog.code-full').first();
       await expect(dialog.locator('.code-full-bar')).toBeHidden(); // in its place the dialog has no bar
@@ -137,8 +137,10 @@ for (const js of [false, true]) {
       await expect(dialog).toBeVisible();
       expect(await dialog.evaluate((el) => el.matches(':modal'))).toBe(true);
       const box = await dialog.boundingBox();
-      expect(Math.round(box.width)).toBe(viewport.width);
-      expect(Math.round(box.height)).toBe(viewport.height);
+      expect(Math.round(box.width)).toBe(viewport.width - 32); // a large modal with the page around it, as the preview of a picture: not the window
+      expect(Math.round(box.height)).toBe(viewport.height - 32);
+      expect(Math.round(box.x)).toBe(16);
+      expect(Math.round(box.y)).toBe(16);
       const code = dialog.locator('.hl');
       expect(await code.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true); // all 30 lines, not the cap of eight
       await dialog.getByRole('button', { name: 'Close' }).click();
@@ -146,19 +148,19 @@ for (const js of [false, true]) {
       await expect(button).toBeFocused();
     });
 
-    test('the editor opens over the whole window, and the form is saved from it', async ({ page }) => {
+    test('the editor opens in a large modal, and the form is saved from it', async ({ page }) => {
       await page.goto('/admin/settings');
       const dialog = page.locator('dialog.code-full').last();
       await page.locator('.code-expand').last().click();
       await expect(dialog).toBeVisible();
       const box = await dialog.locator('.code-editor').boundingBox();
-      expect(box.height).toBeGreaterThan(viewport.height - 120); // the window less the bar
+      expect(box.height).toBeGreaterThan(viewport.height - 32 - 100); // the modal less the bar
       if (js) {
         await expect(dialog.locator('.code-editor')).toHaveClass(/mounted/);
         await dialog.locator('.view-lines').click();
         await page.keyboard.press('Control+A');
         await page.keyboard.type('{"b": 2}');
-            await page.keyboard.press('Control+S'); // presses Save, which is behind the modal: the save closes it first
+        await page.keyboard.press('Control+S'); // presses Save, which is behind the modal: the save closes it first
       } else {
         await dialog.locator('textarea.code-text').fill('{"b": 2}');
         await page.evaluate(() => document.querySelector('form[data-view-form] [type=submit]').click());
@@ -197,3 +199,58 @@ test('Monaco draws its own scrollbar, in the colours of its own theme', async ({
   await expect(slider).toBeVisible();
   expect(await slider.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(121, 121, 121, 0.4)'); // Monaco's dark slider
 });
+
+test("Monaco's scrollbar thumb has nothing of the switch's: no knob and no pill", async ({ page }) => {
+  await page.goto('/admin/settings');
+  const slider = field(page).locator('.scrollbar.vertical .slider');
+  await expect(slider).toBeVisible();
+  expect(await slider.evaluate((el) => getComputedStyle(el, '::before').content)).toBe('none');
+  expect(await slider.evaluate((el) => getComputedStyle(el).cursor)).not.toBe('pointer');
+});
+
+// ------------------------------------------------------------------ Rows is the least, and a form that is taller than its fields gives the rest
+
+for (const js of [false, true]) {
+  test.describe(`a form taller than its fields, with script ${js ? 'on' : 'off'}`, () => {
+    test.use({ javaScriptEnabled: js });
+
+    test('the editor is Rows lines at least, takes the height that is left, and the foot stays at the bottom', async ({ page }) => {
+      await page.goto('/admin/settings');
+      const panel = sinks(page).locator('xpath=ancestor::div[contains(concat(" ",normalize-space(@class)," ")," panel ")][1]');
+      const editor = field(page).locator('.code-editor');
+      const alone = await editor.evaluate((el) => el.getBoundingClientRect().height);
+      expect(alone).toBe(6 * 20 + 22);
+      const height = await panel.evaluate((el) => el.getBoundingClientRect().height);
+      // the page has one panel and nothing beside it: put it in a row of columns with a taller one beside it, as an app would
+      await panel.evaluate((el, h) => {
+        const row = document.createElement('div');
+        row.className = 'columns';
+        const a = document.createElement('div');
+        a.className = 'col';
+        const b = document.createElement('div');
+        b.className = 'col';
+        b.innerHTML = `<div style="height:${h + 400}px"></div>`; // a column with nothing in it is not one
+        el.replaceWith(row);
+        a.append(el);
+        row.append(a, b);
+      }, height);
+      await expect.poll(() => editor.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(alone + 350);
+      const foot = await panel.locator('.panel-foot').boundingBox();
+      const box = await panel.boundingBox();
+      expect(Math.round(foot.y + foot.height)).toBeGreaterThanOrEqual(Math.round(box.y + box.height) - 2);
+      if (js) await expect.poll(() => editor.locator('.monaco-editor').evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(alone + 340);
+      else expect(await editor.locator('textarea.code-text').evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(alone + 340);
+    });
+
+    test('code that is read is as tall as its code up to the room there is, and at most Rows alone', async ({ page }) => {
+      await page.goto('/admin/alert/alt_001');
+      const code = page.locator('.static .hl').first();
+      await code.evaluate((el) => { el.textContent = Array.from({ length: 30 }, (_, i) => `line ${i}`).join('\n'); el.style.setProperty('--code-lines', '30'); }); // the server counts them; the page has been written over
+      expect(await code.evaluate((el) => el.scrollHeight > el.clientHeight + 1)).toBe(true); // the cap, Rows lines
+      const panel = code.locator('xpath=ancestor::div[contains(concat(" ",normalize-space(@class)," ")," panel ")][1]');
+      const height = await panel.evaluate((el) => el.getBoundingClientRect().height);
+      await panel.evaluate((el, h) => { el.style.minHeight = `${h + 600}px`; }, height);
+      await expect.poll(() => code.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true); // all of it, now that there is room
+    });
+  });
+}

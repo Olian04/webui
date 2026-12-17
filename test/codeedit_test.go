@@ -95,7 +95,7 @@ func TestACodeInAFormThatTheGuardRefusesIsReadAsColouredCodeAndLoadsNoEditor(t *
 	p := page.Parse(t, body)
 	_, editable := p.Field("f0")
 	assert.False(t, editable)
-	assert.Contains(t, body, `<code class="hl" tabindex="0" role="group" aria-label="Snippet" style="--code-rows:6;">`)
+	assert.Contains(t, body, `<code class="hl" tabindex="0" role="group" aria-label="Snippet" style="--code-rows:6;--code-lines:2;">`)
 	assert.False(t, strings.Contains(body, "monaco")) // no editor is sent to someone who cannot edit
 }
 
@@ -105,8 +105,8 @@ func TestTheRowsOfACodeAreTheHeightOfWhatIsReadAndWhatIsEdited(t *testing.T) {
 	read := func(rows int) string {
 		return serve(codeForm(nil, nil, webui.Code[snippet]{Label: "Snippet", Language: lang.JSON, Rows: rows, Load: func(s snippet) string { return s.Text }}), http.MethodGet, "/admin/e").Body.String()
 	}
-	assert.Contains(t, read(0), `style="--code-rows:8;"`) // the default, which is a placeholder
-	assert.Contains(t, read(3), `style="--code-rows:3;"`)
+	assert.Contains(t, read(0), `style="--code-rows:8;--code-lines:2;"`) // the default, which is a placeholder
+	assert.Contains(t, read(3), `style="--code-rows:3;--code-lines:2;"`)
 	assert.Contains(t, serve(codeForm(nil, nil, snippetCode(func(c *webui.Code[snippet]) { c.Rows = 0 })), http.MethodGet, "/admin/e").Body.String(), `code-field" style="--code-rows:8;"`)
 }
 

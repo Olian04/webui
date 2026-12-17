@@ -446,12 +446,12 @@ templ codeCell(f ir.Field, text string, id string) {
 // there is nothing to give it (see codeFull), and the block is as it is without one: at most Rows lines high.
 templ codeBlock(f ir.Field, text string, id string) {
 	if id == "" {
-		<code class="hl" tabindex="0" role="group" aria-label={ f.Label } style={ "--code-rows:" + strconv.Itoa(f.CodeRows()) }>
+		<code class="hl" tabindex="0" role="group" aria-label={ f.Label } style={ codeBlockStyle(f, text) }>
 			@templ.Raw(codeHTML(f, text))
 		</code>
 	} else {
 		@codeFull(id, f.Label) {
-			<code class="hl" tabindex="0" role="group" aria-label={ f.Label } style={ "--code-rows:" + strconv.Itoa(f.CodeRows()) }>
+			<code class="hl" tabindex="0" role="group" aria-label={ f.Label } style={ codeBlockStyle(f, text) }>
 				@templ.Raw(codeHTML(f, text))
 			</code>
 		}
