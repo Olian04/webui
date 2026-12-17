@@ -153,8 +153,8 @@ for (const js of [false, true]) {
       const dialog = page.locator('dialog.code-full').last();
       await page.locator('.code-expand').last().click();
       await expect(dialog).toBeVisible();
-      const box = await dialog.locator('.code-editor').boundingBox();
-      expect(box.height).toBeGreaterThan(viewport.height - 32 - 100); // the modal less the bar
+      // the dialog fades in from nothing, and a box that is read in its first frame can still be empty: wait for it to be the size of the modal
+      await expect.poll(async () => (await dialog.locator('.code-editor').boundingBox()).height).toBeGreaterThan(viewport.height - 32 - 100); // the modal less the bar
       if (js) {
         await expect(dialog.locator('.code-editor')).toHaveClass(/mounted/);
         await dialog.locator('.view-lines').click();
