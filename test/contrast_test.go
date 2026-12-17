@@ -217,3 +217,48 @@ func TestTheCodeOfACodeIsDrawnOnTheFieldOfACodeBlock(t *testing.T) {
 	assert.Contains(t, rule, "background: var(--field-color)")
 	assert.False(t, strings.Contains(css, "-row-color")) // no colour of its own for a row: the field is the same under it
 }
+
+// The expand button of a code block is drawn only in colours whose contrast the palette test already holds: --text-muted-color on --surface-color, and on the hovered row's tint.
+func TestTheExpandButtonOfACodeIsDrawnInColoursThePaletteTestHolds(t *testing.T) {
+	t.Parallel()
+
+	css := assetSource(t, "app.css")
+	rule := func(selector string) string {
+		i := strings.Index(css, "\n"+selector+" {")
+		if i < 0 {
+			t.Fatalf("app.css has no %s rule", selector)
+		}
+		return css[i : i+strings.Index(css[i:], "}")]
+	}
+	base, hover := rule(".code-expand"), rule(".code-expand:hover")
+	assert.Contains(t, base, "background: var(--surface-color)")
+	assert.Contains(t, base, "color: var(--text-muted-color)")
+	assert.Contains(t, hover, "background: var(--hover-color)")
+	assert.Contains(t, hover, "color: var(--text-color)")
+}
+
+// The switch's thumb and track are styled under .switch: Monaco draws its scrollbar thumb as a bare .slider, and a rule on the bare class gives it the switch's knob.
+func TestNoRuleStylesABareSliderOutsideASwitch(t *testing.T) {
+	t.Parallel()
+
+	css := assetSource(t, "app.css")
+	for _, line := range strings.Split(css, "\n") {
+		if strings.Contains(line, ".slider") && !strings.Contains(line, ".switch") && !strings.HasPrefix(strings.TrimSpace(line), "/*") && !strings.Contains(line, "A slider with no value") {
+			t.Errorf("a rule selects a bare .slider: %q", strings.TrimSpace(line))
+		}
+	}
+}
+
+// The rows of a code editor are the least it is high, not the height it is, so that a form taller than its fields can give it the height that is left.
+func TestTheRowsOfACodeEditorAreItsMinimumHeight(t *testing.T) {
+	t.Parallel()
+
+	css := assetSource(t, "app.css")
+	i := strings.Index(css, "\n.code-field .code-editor {")
+	if i < 0 {
+		t.Fatal("app.css has no .code-field .code-editor rule")
+	}
+	rule := css[i : i+strings.Index(css[i:], "}")]
+	assert.Contains(t, rule, "min-height: calc(var(--code-rows)")
+	assert.Contains(t, rule, "\n  height: auto;") // not the editor's own height, which is a window's less its chrome
+}

@@ -105,7 +105,8 @@ func TestACodeInAReadOnlyFormIsColouredAndShowsEveryLine(t *testing.T) {
 	})
 	body := serve(h, http.MethodGet, "/admin/e").Body.String()
 	assert.Contains(t, body, `<code class="hl"`)
-	assert.False(t, strings.Contains(body, "<dialog ")) // a form shows all of it
+	assert.Equal(t, strings.Count(body, `<dialog `), 1) // the code is in a dialog that is drawn in its place and opens over the window: once
+	assert.Equal(t, strings.Count(body, `<span class="nb">echo</span> a`), 1)
 	assert.Contains(t, body, "</span> d")               // a form is not a cell: nothing is cut
 	assert.Contains(t, body, `<span class="nb">echo</span>`)
 	assert.Contains(t, body, "<span class=\"nb\">echo</span> a\n<span class=\"nb\">echo</span> b") // the lines are as they were written

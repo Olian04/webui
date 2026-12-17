@@ -121,6 +121,7 @@ type Settings struct {
 	CertEnds   time.Time  // midnight UTC of the day the certificate stops being valid
 	Logo       *Blob      // the image in the header of the reports
 	CertFile   *Blob      // the certificate itself, as a PDF
+	Sinks      string     // what the sinks are given besides the events, as JSON
 }
 
 // Blob is a file that the demo keeps, in memory: the library keeps none, so what an app does with the bytes of an upload is its own.
@@ -287,7 +288,8 @@ func newService() *Service {
 		config: Config{Current: seedConfig, Deployed: seedConfig},
 		rule:   seedRule,
 		settings: Settings{Name: "eu-north-1", Port: 8125, SampleRate: 0.25, MaxLoad: 80, Maintain: epoch.Add(36 * time.Hour), Compress: true,
-			Contact: "oncall@example.com", OnCall: "+46701234567", Label: "#2f9e8f", CertEnds: time.Date(2027, 1, 15, 0, 0, 0, 0, time.UTC)},
+			Contact: "oncall@example.com", OnCall: "+46701234567", Label: "#2f9e8f", CertEnds: time.Date(2027, 1, 15, 0, 0, 0, 0, time.UTC),
+			Sinks: seedSinks},
 		retention: RetentionPolicy{Days: 30},
 		started:   time.Now().Add(-9*24*time.Hour - 4*time.Hour),
 	}
@@ -805,3 +807,18 @@ func (s *Service) SetRetention(v RetentionPolicy) {
 	s.mu.Unlock()
 	s.record("saved retention", fmt.Sprintf("%d days", v.Days))
 }
+
+// seedSinks is longer than the editor that shows it is high, so that it scrolls inside it.
+const seedSinks = `{
+  "stdout": { "format": "json" },
+  "file": {
+    "path": "/var/log/collector/events.log",
+    "rotate": { "size": "64MB", "keep": 7 }
+  },
+  "http": {
+    "url": "https://sink.example.com/events",
+    "batch": 500,
+    "retry": { "attempts": 5, "backoff": "2s" }
+  }
+}
+`

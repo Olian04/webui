@@ -67,6 +67,13 @@ func (p *Program) form(ctx context.Context, req *Request, page *ir.Page, n *ir.F
 		}
 		req.code.Add(service)
 	}
+	// A Code that is edited is a code editor in the field: the page carries the editor, and the service and the context of the language, for a visitor who may edit it.
+	for f := range ir.Flatten(n.Fields) {
+		if f.Code != nil && f.Writable() && n.Submit != nil && !view.SubmitRefused {
+			req.code.Add(f.Code.Service)
+			req.code.AddContext(f.Code.Context)
+		}
+	}
 	return p.render.Form(view)
 }
 

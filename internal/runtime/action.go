@@ -632,10 +632,20 @@ func parseAct(s string) (kind string, index int, key string, ok bool) {
 	return "", 0, "", false
 }
 
-// hasEditor reports whether any panel is a code editor.
+// hasEditor reports whether any panel is a code editor, or has a field that is one.
 func hasEditor(panels map[string]ir.Node) bool {
 	for _, n := range panels {
-		if f, ok := n.(*ir.Form); ok && f.Editor != nil {
+		if f, ok := n.(*ir.Form); ok && (f.Editor != nil || hasCodeField(f)) {
+			return true
+		}
+	}
+	return false
+}
+
+// hasCodeField reports whether a form has a Code that is edited.
+func hasCodeField(f *ir.Form) bool {
+	for fld := range ir.Flatten(f.Fields) {
+		if fld.Code != nil {
 			return true
 		}
 	}

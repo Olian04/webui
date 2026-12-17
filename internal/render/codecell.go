@@ -46,3 +46,10 @@ func codeSummary(text string) string {
 	}
 	return strconv.Itoa(lines) + noun + " · " + rules.Size(int64(len(text)))
 }
+
+// codeBlockStyle is the style of a code that is read where it is a field, an item or a card: Rows, which is as many lines as it is at most when nothing gives it more room, and how many lines it
+// has, which is as many as it is at most when something does (a form taller than its fields).
+func codeBlockStyle(f ir.Field, text string) string {
+	lines, _ := codeLines(text)
+	return "--code-rows:" + strconv.Itoa(f.CodeRows()) + ";--code-lines:" + strconv.Itoa(lines)
+}

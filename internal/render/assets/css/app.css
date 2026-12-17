@@ -276,7 +276,7 @@ a.side-brand:hover {
   width: 0;
   height: 0;
 }
-.slider {
+.switch > .slider {
   position: absolute;
   inset: 0;
   background: var(--control-border-color);
@@ -284,7 +284,7 @@ a.side-brand:hover {
   cursor: pointer;
   transition: background-color var(--motion-duration);
 }
-.slider::before {
+.switch > .slider::before {
   content: '';
   position: absolute;
   height: 12px;
@@ -295,12 +295,12 @@ a.side-brand:hover {
   background: var(--surface-color);
   transition: transform var(--motion-duration);
 }
-[data-theme='light'] .slider::before {
+[data-theme='light'] .switch > .slider::before {
   background: #fff;
   box-shadow: 0 1px 2px rgb(0 0 0/0.25);
 }
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme]) .slider::before {
+  :root:not([data-theme]) .switch > .slider::before {
     background: #fff;
     box-shadow: 0 1px 2px rgb(0 0 0/0.25);
   }
@@ -2308,6 +2308,24 @@ html.js button.toast-close-js {
   height: max(16rem, calc(100vh - var(--content-chrome) - 8rem));
   height: max(16rem, calc(100dvh - var(--content-chrome) - 8rem));
 }
+/* A Code that is edited is an editor of at least --code-rows lines inside its field, with the border of an input: 20px is a line of the editor and 20px the padding above and below the text. It is
+   as high as that unless the form is taller than its fields (see below), which gives it the height that is left. What is in it fills it by being placed in it, not by a height that is a share of
+   one that is not set. */
+.code-field .code-editor {
+  height: auto;
+  min-height: calc(var(--code-rows) * 20px + 20px + 2px);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.code-field .code-editor > :is(.code-text, .code-view) {
+  position: absolute;
+  inset: 0;
+  height: auto;
+}
+.code-field .code-editor:focus-within {
+  border-color: var(--focus-ring-color);
+}
 .code-text,
 .code-view {
   display: block;
@@ -2548,6 +2566,15 @@ html.js button.toast-close-js {
   white-space: pre;
   overflow: auto;
 }
+/* Where code is a field, a list item or a card, it is at most --code-rows lines high (the server sets it from Rows) and scrolls past them; the 10px are the padding and the border. A table cell has its own
+   rule, which the server sets from the code, and a block with no --code-rows is as tall as its code. */
+.hl {
+  max-height: calc(var(--code-rows, 1000) * 1lh + 10px);
+}
+td .hl,
+.hl-state .hl {
+  max-height: none;
+}
 .hl:focus-visible {
   outline: 2px solid var(--focus-ring-color);
   outline-offset: 1px;
@@ -2643,6 +2670,147 @@ dialog.code-dialog {
 dialog.code-dialog .hl {
   max-height: calc(100vh - 150px);
   min-height: 0;
+}
+/* Code that can be opened over the whole window: an editor, or code that is read where it is a field, an item or a card. The dialog is where the code is, once, and while it is closed it is drawn in its
+   place, as the code of a table cell is (the browser's rules for a dialog are all undone), so the button that opens it needs no script and nothing is moved when it opens: a Monaco editor and the textarea
+   in the form are as they were. Open, it is the window. The bar with the name and the way out is only drawn then. */
+.code-wrap {
+  position: relative;
+  z-index: 1; /* above the stretched link of a clickable item, so that the button and the code can be reached */
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.code-expand {
+  position: absolute;
+  top: 6px;
+  right: 22px; /* clear of the scrollbar, the editor's and the block's */
+  z-index: 5;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  background: var(--surface-color);
+  color: var(--text-muted-color);
+  cursor: pointer;
+}
+.code-expand:hover {
+  background: var(--hover-color);
+  color: var(--text-color);
+}
+.code-expand:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 1px;
+}
+.code-expand .icon {
+  width: 12px;
+  height: 12px;
+}
+dialog.code-full:not([open]) {
+  display: block;
+  position: static;
+  inset: auto;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  overflow: visible;
+  opacity: 1; /* a dialog that is not open is faded out, which is for a dialog */
+  transition: none;
+}
+dialog.code-full:not([open]) .code-full-bar {
+  display: none;
+}
+dialog.code-full[open] {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: calc(100vw - 32px);
+  width: calc(100dvw - 32px);
+  height: calc(100vh - 32px);
+  height: calc(100dvh - 32px);
+  max-width: none;
+  max-height: none;
+  margin: auto; /* centred, with 16px of the page around it: a large modal, as the picture's preview, not the window */
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  background: var(--surface-color);
+  color: var(--text-color);
+}
+dialog.code-full::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+.code-wrap:has(> dialog[open]) > .code-expand {
+  display: none;
+}
+.code-full-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+.code-full-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+dialog.code-full[open] .hl,
+dialog.code-full[open] .code-editor {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  height: auto;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+/* A form that is taller than its fields (it is beside a taller panel, or under a tab that is) gives the height that is left to its code: an editor is at least Rows lines and takes the rest, and
+   a block that is read is as tall as its code up to the room there is, where it is at most Rows lines when the form is as tall as its fields. Two code fields share it. The chain is the form's body (a
+   flex column only when it holds code), the field, and what is between the field and the box, each of which may be shorter than its content and is not a column otherwise. The server says how many lines
+   the code has (--code-lines), so that a block that has fewer than Rows is not made taller than its code. A code in a row of fields keeps its Rows: a row is a grid. */
+@supports selector(:has(*)) {
+  :is(.stack, .col, [data-tabbody]) > .panel > .panel-body > form > .panel-body.pad:has(> .field .code-wrap) {
+    display: flex;
+    flex-direction: column;
+  }
+  :is(.stack, .col, [data-tabbody]) > .panel > .panel-body > form > .panel-body.pad > .field:has(.code-wrap) {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  :is(.stack, .col, [data-tabbody])
+    > .panel
+    > .panel-body
+    > form
+    > .panel-body.pad
+    > .field:has(.code-wrap)
+    :is(.code-body, .static, .code-wrap, dialog.code-full:not([open])) {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  :is(.stack, .col, [data-tabbody]) > .panel > .panel-body > form > .panel-body.pad > .field:has(.code-wrap) .code-editor {
+    flex: 1 1 auto;
+  }
+  :is(.stack, .col, [data-tabbody]) > .panel > .panel-body > form > .panel-body.pad > .field:has(.code-wrap) dialog.code-full:not([open]) .hl {
+    flex: 1 1 calc(var(--code-rows, 1000) * 1lh + 10px);
+    max-height: calc(var(--code-lines, 1000) * 1lh + 10px);
+  }
 }
 .md-copy {
   position: absolute;
@@ -3039,8 +3207,10 @@ html.js .status-meta [data-built] {
    the length of the fade, which a transition of them as discrete values does, so that it is still drawn while it goes. A browser that cannot do that closes it at once. */
 dialog.confirm,
 dialog.preview-dialog,
+dialog.code-full[open],
 dialog.confirm::backdrop,
-dialog.preview-dialog::backdrop {
+dialog.preview-dialog::backdrop,
+dialog.code-full::backdrop {
   opacity: 0;
   transition:
     opacity 0.16s ease-out,
@@ -3049,15 +3219,19 @@ dialog.preview-dialog::backdrop {
 }
 dialog.confirm[open],
 dialog.preview-dialog[open],
+dialog.code-full[open],
 dialog.confirm[open]::backdrop,
-dialog.preview-dialog[open]::backdrop {
+dialog.preview-dialog[open]::backdrop,
+dialog.code-full[open]::backdrop {
   opacity: 1;
 }
 @starting-style {
   dialog.confirm[open],
   dialog.preview-dialog[open],
+  dialog.code-full[open],
   dialog.confirm[open]::backdrop,
-  dialog.preview-dialog[open]::backdrop {
+  dialog.preview-dialog[open]::backdrop,
+  dialog.code-full[open]::backdrop {
     opacity: 0;
   }
 }
@@ -3691,10 +3865,10 @@ thead th .filter-pop a {
     forced-color-adjust: none;
     background: Highlight;
   }
-  .slider {
+  .switch > .slider {
     border: 1px solid ButtonText;
   }
-  .slider::before {
+  .switch > .slider::before {
     forced-color-adjust: none;
     background: ButtonText;
   }

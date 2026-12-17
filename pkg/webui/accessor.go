@@ -680,14 +680,21 @@ func (a String[M]) validateAccessor(v *viewValidator, at string, site accessorSi
 	validateValue(v, at, site, seen, a.Label, a.Load == nil, "func(M) string")
 	validateTextRules(v, at, a.Rules)
 	if a.Multiline {
-		switch {
-		case a.Rules.Pattern != nil:
-			v.add(ErrConflict, at+" is Multiline and has a Pattern", "A text area has no pattern attribute, and a pattern matches one line: remove it, or check the text in Run.")
-		case a.Rules.StartsWith != "" || a.Rules.EndsWith != "" || a.Rules.Contains != "" || a.Rules.NotStartsWith != "" || a.Rules.NotEndsWith != "" || a.Rules.NotContains != "":
-			v.add(ErrConflict, at+" is Multiline and has a text rule", "The text rules are checked by the browser as a pattern, which a text area has not: remove them, or check the text in Run.")
-		case site.where == "Toolbar":
+		validateTextAreaRules(v, at, "Multiline", a.Rules)
+		if site.where == "Toolbar" {
 			v.add(ErrMisplaced, at+" is Multiline in a toolbar", "A toolbar shows one line for each value: put the text in a Form.")
 		}
+	}
+}
+
+// validateTextAreaRules refuses the rules that a text area cannot hold: the browser checks a pattern, and the text rules as one, of a text input, and a pattern matches one line. what says
+// why the field is a text area, such as "Multiline", and at is the field.
+func validateTextAreaRules(v *viewValidator, at, what string, r StringRules) {
+	switch {
+	case r.Pattern != nil:
+		v.add(ErrConflict, at+" is "+what+" and has a Pattern", "A text area has no pattern attribute, and a pattern matches one line: remove it, or check the text in Run.")
+	case r.StartsWith != "" || r.EndsWith != "" || r.Contains != "" || r.NotStartsWith != "" || r.NotEndsWith != "" || r.NotContains != "":
+		v.add(ErrConflict, at+" is "+what+" and has a text rule", "The text rules are checked by the browser as a pattern, which a text area has not: remove them, or check the text in Run.")
 	}
 }
 

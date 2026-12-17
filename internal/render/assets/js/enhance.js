@@ -1386,6 +1386,19 @@
     },
     true,
   );
+
+  // Code that is open over the whole window is in a form that is behind a modal, which is inert: a save from there (Save, or Ctrl+S in the editor) closes it first, so that what the save says, and
+  // the message of a required editor that is empty, are on the page that is seen.
+  document.addEventListener(
+    'submit',
+    function (e) {
+      if (!e.target.querySelectorAll) return;
+      e.target.querySelectorAll('dialog.code-full[open]').forEach(function (d) {
+        d.close();
+      });
+    },
+    true,
+  );
   document.addEventListener('click', function (e) {
     var link = e.target.closest && e.target.closest('form[data-warn-leave] .panel-foot a[href]');
     if (link && e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) leaving(link.closest('form'));
