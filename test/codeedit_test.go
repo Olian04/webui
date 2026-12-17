@@ -191,7 +191,7 @@ func TestCodeThatIsEditedOrReadHasADialogThatHoldsItOnce(t *testing.T) {
 		i := strings.Index(page, `<button class="code-expand"`)
 		return page[i : i+strings.Index(page[i:], "</button>")]
 	}
-	assert.Contains(t, button(body), "#webui-search") // the magnifying glass of a cell's code, for a preview
+	assert.Contains(t, button(body), "#webui-magnifying-glass") // the magnifying glass of a cell's code, for a preview
 
 	// A field that is edited: the editor is in the dialog, and so is the textarea that the form posts.
 	body = serve(codeForm(nil, nil, snippetCode(nil)), http.MethodGet, "/admin/e").Body.String()
