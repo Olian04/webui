@@ -1,0 +1,58 @@
+# Findings: the supported views, and a Feed (beads webui-vif and webui-ixq)
+
+Research only. Nothing here is decided or changed: each section ends with options for the owner. Evidence is from `pkg/webui`, `internal/ir`, `internal/render` and `docs/design-decisions.md` as of `main` after #261.
+
+## 1. What a user writes today, and where the views overlap
+
+| Pair | Evidence | Verdict |
+|---|---|---|
+| **List and Cards** | One `itemsSpec` lowers both to one `ir.Items` (`Cards`, `Scroll` booleans). `Cards` is `List` plus `Layout`; the other 13 fields are the same, copied in the struct and in its doc (`pkg/webui/list.go`). One renderer, one Show more, one CSS block. | **Redundant as two public types.** One idea (a Loader-fed sequence of items) with a presentation option. |
+| **Table, List, Cards** | One sealed `Loader[M]` (`RowsLoader`, `PagedLoader`, `FeedLoader`) feeds all three. | Not redundancy: the shared source is the intended conceptual integrity. The *views* differ in what they let the visitor do (Table: sort, filter, page, export, row and bulk Actions; items: read, Show more, one Open). |
+| **Editor and Form of one Code** | `Editor` is a panel of one `String`, with `Language`, `Context`, `Load`, a Submit; a `Code` with a Store in a `Form` is the same editor (#260, same `codeEditor` drawing). Bead webui-47w. `design-decisions.md` ("`Editor` is not written over `Code`") left it for its own change. | **Mergeable.** `Editor` could be sugar over `Form{Code}`, or go. The only real difference is height: an Editor is the window's, a field's is `Rows`. |
+| **Editor without a Store, Markdown, Diff, read-only Code** | An Editor with no Store is a viewer of text; a `Code` that is read in a Form or a Table is the same thing coloured by the server; Markdown is one text as markdown; Diff is two texts. | The **viewer mode of Editor** duplicates read-only `Code`. Markdown and Diff are distinct (different renderings of text). |
+| **FileUpload and a Form with a File field** | `File` in a Form is held in memory and is part of a submission; `FileUpload` streams one file of any size through `Receive` (`docs/design-decisions.md`, "A file is held in memory…"). | **Not redundant**: different contract (streaming vs held). Keep. |
+| Calendar, Toolbar, Diff, Markdown | No overlap found. | Keep. |
+
+### Options for List and Cards
+- **A. One `List` with `Layout` (`ListColumn`, the zero; `CardsGrid`; `CardsScroll`); `Cards` removed.** What an app writes: `webui.Cards[T]{...}` becomes `webui.List[T]{..., Layout: webui.CardsGrid}`. Breaks: every `Cards` use (demo, `test/list_test.go`, `test/split_test.go`, `headactions_test.go`, examples, docs); no IR change (it already holds one node). Removes the duplicated struct and its doc, and a second View in `View`'s list. Costs: `List{Layout: CardsGrid}` reads oddly (a list that is a grid); a better name for the unified view would be `Items` (a rename of the public type, which is itself a break).
+- **B. Keep both, share the field set (`Cards` embeds `List`).** Smaller break, keeps the readable name, but two types stay.
+- **C. Fold items into `Table` (`Table{Layout: Rows | Cards}`).** The most radical. Not recommended: a Table's columns are the model (sort, filter, export per column), an item's headline, facts and picture are slots; a merge would give one type with half its fields meaningless in each layout.
+
+Recommendation: **A**, with the type named `List` and the layout an option; do it before a release has `Cards`.
+
+## 2. Is a good Feed the replacement for List and Cards? (webui-ixq)
+
+The reference (turnstone's job log) asks for: a chronological, live-updating log; items with a status; nested results; a **group** (parallel steps shown as one); **actions** on an item (approve, deny, always, stop) with keyboard shortcuts; a side panel of related state; an input that queues a message.
+
+### What the library already covers
+| Need | Existing | Gap |
+|---|---|---|
+| Items with headline, badge (status), facts | `List`/`Cards` (`Badge` is a `SelectLike`) | none |
+| Actions with Guard, Confirm, Disabled, role | `Table.Actions []Control[M]` (a button per row), `Table.BulkActions`, `RowClick`; `List.Open` is **one** Control, for the headline only | items have no per-item `Actions` |
+| A side panel of related state | `Split`, `Stack`, `Tabs` | none |
+| An input that queues a message | `Form` with an `Action` under the list | none (it is a view of its own, not part of the feed) |
+| Updating | `Loaded.RefreshAfter(d)`: the panel is asked again and **replaced whole** | see below |
+| Without script | a page that says how long to wait; a reload | works for state, not for a log |
+
+### What is genuinely new
+1. **Per-item Actions** on the items view: reuse `Control[M]`, `Key`, Guard and Disabled exactly as `Table.Actions` does; the machinery exists and the new part is drawing them in an item. Small.
+2. **Grouping and nesting.** Not in the IR. A group is "several items shown as one, with a shared header and result"; nesting is a result under an item. Does it belong to the **model** (`Group func(M) string`, `Parent func(M) string`: the app says which items belong together, the view draws them) or to the **view** (a second node type, `Group[M]{Items}`)? The first keeps one type and one source and is what `Table` would also need if it ever grouped; the second makes the app build a tree before the view.
+3. **Live append.** The current primitive replaces the whole panel on a timer. For a log that grows at the tail this is the wrong shape: focus, scroll position (item identity), a half-read item and a `role="log"` all lose their place, and a live region that is replaced re-announces everything. The library has two relevant pieces: out-of-band fragments (`data-oob`/`data-replaces` in `enhance.js`, used for streaming pages) and, from PR #262, a held scroller height. Options: (a) keep polling but ask with a cursor (`after=<last key>`) and **append** the new items (a contract with the server: the panel's Load takes the key it has), (b) a stream (SSE) that appends, (c) leave polling as is and accept the loss of place for a short list. (b) is a new transport; the library has none, and docs/AGENTS.md's "Decided against" asks three questions of any new feature that (b) would have to answer.
+4. **Accessibility of a live log**: `role="log"` plus `aria-live="polite"` (the shell already has an announce region, `data-announce`), and only the *new* items announced; keyboard shortcuts for actions need an owner decision (no shortcut layer for actions was found in `enhance.js`).
+
+### Does it replace List and Cards?
+Partly, and the honest reading is the reverse of "a Feed replaces them": a Feed is **List with three additions** (item Actions, grouping, live append), not a third view. Making a separate `Feed` view beside List and Cards would add a *fourth* spelling of "Loader-fed items" and contradicts section 1. Making List carry all three is feature-piling unless they share one idea; the one idea they do share is **"a sequence of items with identity"** (`Key`): actions name an item by `Key`, live append continues after a `Key`, grouping relates `Key`s. If that is accepted, the unified view is `Items` with `Key` required for anything beyond reading.
+
+Pushback on the framing: item Actions and grouping are not "Feed"-specific (any list of things to acknowledge, such as alerts, wants an Ack button on each item, which `List` cannot draw today). They should land in the unified list **independently** of the live part, which is the expensive, risky one (a new contract or a transport) and may not be wanted at all if polling plus a held place is enough.
+
+### Options for the owner
+1. **Merge first, extend later.** Do 1-A now; then item `Actions` (small, reuses `Table`'s); then grouping (model-side `Group`); decide live append separately with a spike. Lowest risk; each step is useful alone.
+2. **One big design.** A single `Items` view designed for all of the above at once. Higher risk of building what the turnstone log needs and nothing else; breaks the "design for what a user writes" bias of the other views.
+3. **A separate `Feed` view.** Keeps List simple, adds a fourth items type. Not recommended for the reason above.
+
+## 3. Questions that decide the next step
+1. **Merge `Cards` into `List` (A), or keep two types (B)?** And is the unified name `List` or `Items`?
+2. **Item actions first?** (Recommended: yes, small, and the demo needs it.)
+3. **Grouping and nesting: in the model (`Group`, `Parent` funcs) or in the view?**
+4. **Live append: wanted at all?** If yes: cursor poll that appends, or a stream?
+5. **Editor:** express it over `Form{Code}` (webui-47w) and drop its viewer mode, or keep it? (A separate, smaller change.)
