@@ -30,9 +30,9 @@ func TestTheActivityPageIsTablesAndCards(t *testing.T) {
 	assert.Equal(t, len(linksTo(panel(t, p, "Open alerts"), "/admin/alert/alt_000?webui.from=%2Fadmin%2Factivity")), 1)
 	assert.Equal(t, len(linksTo(panel(t, p, "Open alerts"), "/admin/activity?open-alerts.offset=4")), 1) // and there are more, on the next page
 
-	// The people are cards with a picture each, two at first and a Show more; the pictures are on this site, so no origin is trusted and the page's policy is the library's own.
+	// The people are cards with a picture each, two to a page, with a pager; the pictures are on this site, so no origin is trusted and the page's policy is the library's own.
 	assert.Equal(t, len(panel(t, p, "People").ByRole("listitem", "")), 2)
-	assert.Equal(t, len(linksTo(panel(t, p, "People"), "/admin/activity?people.limit=4")), 1)
+	assert.Equal(t, len(linksTo(panel(t, p, "People"), "/admin/activity?people.offset=2")), 1)
 	assert.Equal(t, len(p.ByAttr("src", "/art/ada-lovelace.png")), 1)
 	assert.Equal(t, len(p.ByAttr("src", "/art/ingest-overview.png")), 1)
 	assert.Equal(t, len(panel(t, p, "Dashboards").ByRole("listitem", "")), 4)

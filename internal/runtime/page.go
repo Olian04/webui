@@ -210,6 +210,15 @@ func argParser(page *ir.Page) args.ArgParser {
 	return parser
 }
 
+// pageKeys are the address parameters that a page of a view with a Loader is kept in, and which of them may repeat: its offset, or, for a feed, its cursor, the row it starts at and
+// the way back. A table and a list of cards keep their page in the same ones.
+func pageKeys(id string, feed bool) (keys, lists []string) {
+	if feed {
+		return []string{args.ViewKey(id, "after"), args.RowKey(id), args.BackKey(id)}, []string{args.BackKey(id)}
+	}
+	return []string{args.ViewKey(id, "offset")}, nil
+}
+
 // viewKeys lists the address parameters the view's panels keep state in, and
 // which of them may repeat: a multi-select filter is one parameter per chosen
 // option. They are the tables that page or sort, and every Tabs.
@@ -219,17 +228,14 @@ func viewKeys(n ir.Node) (keys, lists []string) {
 		case *ir.Tabs:
 			keys = append(keys, args.ViewKey(node.ID, "tab"))
 		case *ir.Items:
-			keys = append(keys, args.ViewKey(node.ID, "limit"))
+			k, l := pageKeys(node.ID, node.Feed)
+			keys, lists = append(keys, k...), append(lists, l...)
 		case *ir.Calendar:
 			keys = append(keys, args.ViewKey(node.ID, "month"))
 		case *ir.Table:
 			id := node.ID
-			if node.Feed {
-				keys = append(keys, args.ViewKey(id, "after"), args.RowKey(id), args.BackKey(id))
-				lists = append(lists, args.BackKey(id))
-			} else {
-				keys = append(keys, args.ViewKey(id, "offset"))
-			}
+			k, l := pageKeys(id, node.Feed)
+			keys, lists = append(keys, k...), append(lists, l...)
 			if slices.ContainsFunc(node.Columns, func(col ir.Field) bool { return col.Key != "" && !col.NoSort }) {
 				keys = append(keys, args.ViewKey(id, "sort"), args.ViewKey(id, "desc"))
 			}

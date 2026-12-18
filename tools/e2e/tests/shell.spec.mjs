@@ -53,9 +53,9 @@ test('no page of the sidebar says anything wrong in the console', async ({ page 
 });
 
 test('a long grid of cards is held to the window and scrolls inside its panel', async ({ page }) => {
-  await page.setViewportSize({ width: 420, height: 400 }); // one card to a row, so that the four of them are taller than 16rem
-  await page.goto('/admin/activity?people.limit=4');
-  const panel = page.getByRole('heading', { name: 'People', level: 2 }).locator('xpath=ancestor::*[@data-view][1]');
+  await page.setViewportSize({ width: 420, height: 400 }); // one card to a row, so that the page of four dashboards is taller than 16rem
+  await page.goto('/admin/activity');
+  const panel = page.getByRole('heading', { name: 'Dashboards', level: 2 }).locator('xpath=ancestor::*[@data-view][1]');
   const box = await panel.boundingBox();
   expect(box.height).toBeLessThan(400); // held to the window, where all the cards would be taller
   const scrolls = await panel.evaluate((el) => {

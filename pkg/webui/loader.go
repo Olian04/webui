@@ -15,8 +15,7 @@ import (
 //
 // If a Loader's Load returns [Failed] the panel says "Could not load", the cause is logged and the rest of the page stands. The error's text is not shown to
 // the visitor, since it may name things they should not see. Return no rows, not a failure, for a panel that is empty. A panel that shows a job that is still going
-// returns [Loaded.RefreshAfter]. A list or cards asks for the first rows only, one more than it shows (to know there are more), and asks again for more when its Show more
-// is followed; a loader that is asked for them by a Query or a cursor is given a window of the first rows, with no sort and no filter.
+// returns [Loaded.RefreshAfter]. Cards ask for the page on screen, as a table does, and give a loader no sort and no filter.
 type Loader[M any] interface {
 	// validateLoader checks the loader where it is, which at names.
 	validateLoader(v *viewValidator, at string)

@@ -32,40 +32,38 @@ test('Tabs in a Split are one column: the strip is over its panel, and the next 
   expect(beside.x).toBeGreaterThan(strip.x + strip.width - 1); // and the other column is not under it
 });
 
-// Show more loads more cards into a grid that stays as high as it was: what is below it does not move, the grid scrolls, and it is at the first card that was loaded.
-test('Show more keeps the grid as high as it was, scrolls it, and shows the first new card at its top', async ({ page }) => {
-  await page.setViewportSize({ width: 900, height: 900 }); // two cards to a row: four are two rows, and the grid is one
+// The pager of cards pages in place: the panel keeps its place, and what is around it does not move, since a page of cards is as high as the one before it.
+test('the pager of the cards shows the next page in place and leaves what is around it where it was', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 900 });
   await page.goto('/admin/activity');
   const people = panel(page, 'People');
-  const list = people.locator('[data-items]');
-  const before = await list.evaluate((el) => ({ height: el.getBoundingClientRect().height, count: el.children.length }));
-  const top = (title) => panel(page, title).evaluate((el) => el.getBoundingClientRect().top + window.scrollY); // from the top of the page, which a click may have scrolled
+  const names = () => people.locator('.item-title').allInnerTexts();
+  const first = await names();
+  expect(first.length).toBe(2);
+  const top = (title) => panel(page, title).evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
   const below = await top('Release calendar');
-  for (let round = 0; round < 2 && (await people.getByRole('link', { name: /Show more/ }).count()); round++) { // the demo has four people: one press may load them all
-    const count = await list.evaluate((el) => el.children.length);
-    await people.getByRole('link', { name: /Show more/ }).click();
-    await expect.poll(() => list.evaluate((el) => el.children.length)).toBeGreaterThan(count);
-    const now = await list.evaluate((el) => ({ height: el.getBoundingClientRect().height, scrolls: el.scrollHeight > el.clientHeight, top: el.children[0] && el.scrollTop }));
-    expect(Math.abs(now.height - before.height)).toBeLessThan(1.5);
-    expect(now.scrolls).toBe(true);
-    const gap = await list.evaluate((el, n) => el.children[n].getBoundingClientRect().top - el.getBoundingClientRect().top, count);
-    const atEnd = await list.evaluate((el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 1);
-    expect(gap).toBeGreaterThan(-2);
-    if (!atEnd) expect(gap).toBeLessThan(2); // the first card that was loaded is at the top, or as near to it as the end of the grid lets it be
-    expect(Math.abs(await top('Release calendar') - below)).toBeLessThan(1.5); // also when the last items are loaded: the foot keeps its count
-  }
-  expect(before.count).toBeGreaterThan(0);
+  const height = (await people.boundingBox()).height;
+
+  await people.getByRole('link', { name: 'Next' }).click();
+  await expect.poll(async () => (await names())[0]).not.toBe(first[0]);
+  await expect(page).toHaveURL(/people\.offset=2/);
+  expect((await names()).length).toBe(2);
+  expect(Math.abs((await people.boundingBox()).height - height)).toBeLessThan(1.5);
+  expect(Math.abs((await top('Release calendar')) - below)).toBeLessThan(1.5);
+
+  await page.goBack(); // the page that was left is in the history
+  await expect(people.locator('.item-title')).toHaveText(first);
 });
 
 test.describe('with script off', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('Show more is a page load that shows more cards', async ({ page }) => {
+  test('the pager of the cards is a page load that shows the next cards', async ({ page }) => {
     await page.goto('/admin/activity');
-    const list = panel(page, 'People').locator('[data-items]');
-    const count = await list.evaluate((el) => el.children.length);
-    await panel(page, 'People').getByRole('link', { name: /Show more/ }).click();
-    await expect(page).toHaveURL(/limit=/);
-    expect(await panel(page, 'People').locator('[data-items]').evaluate((el) => el.children.length)).toBeGreaterThan(count);
+    const names = () => panel(page, 'People').locator('.item-title').allInnerTexts();
+    const first = await names();
+    await panel(page, 'People').getByRole('link', { name: 'Next' }).click();
+    await expect(page).toHaveURL(/people\.offset=2/);
+    expect(await names()).not.toEqual(first);
   });
 });

@@ -261,7 +261,7 @@ func childPos(at ir.Pos, i int) ir.Pos {
 }
 
 // assignViewIDs names the view state of every table, list of items, calendar and tabs on a page: the part
-// before the dot in "devices.sort", "latest.limit", "releases.month" and "tabs.tab". A table is named by its title,
+// before the dot in "devices.sort", "latest.offset", "releases.month" and "tabs.tab". A table is named by its title,
 // spelled as the address spells any label, and a Tabs is "tabs". A name that
 // something else on screen already has gets "-2", then "-3". The panels of one Tabs
 // are never on screen together, so each starts from the names taken before the Tabs

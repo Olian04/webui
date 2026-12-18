@@ -16,8 +16,8 @@ type Story struct {
 	Points                           int
 }
 
-// Cards show items: a headline, a line of small facts, and, when it has them, a badge and a picture. Its source is a plain list, asked for one more than is shown,
-// which is how the panel knows to offer Show more. A headline is text, and where it leads is Link (an address, which opens in a tab of its own) or Open (a page of the app).
+// Cards show items: a headline, a line of small facts, and, when it has them, a badge and a picture. Its source is a [Loader], as a table's is, and it pages as a table does,
+// with Previous and Next. A headline is text, and where it leads is Link (an address, which opens in a tab of its own) or Open (a page of the app).
 func ExampleCards() {
 	stories := []Story{
 		{"Nginx has moved to GitHub", "3h", "mailman.nginx.org", "https://mailman.nginx.org/", "", 100},
@@ -48,13 +48,13 @@ func ExampleCards() {
 	h.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/admin/news", nil))
 	body := rec.Body.String()
 	fmt.Println(strings.Count(body, `<li class="item item-card">`), "items shown")
-	fmt.Println(strings.Contains(body, `href="/admin/news?latest.limit=4"`), "Show more is in the address")
+	fmt.Println(strings.Contains(body, `href="/admin/news?latest.offset=2"`), "the next page is in the address")
 	fmt.Println(strings.Contains(body, `target="_blank" rel="noopener noreferrer"`), "a headline leads to another site")
 	fmt.Println(strings.Contains(body, `src="/img/wealthfolio.png"`), "a picture from this site is drawn")
 
 	// Output:
 	// 2 items shown
-	// true Show more is in the address
+	// true the next page is in the address
 	// true a headline leads to another site
 	// true a picture from this site is drawn
 }

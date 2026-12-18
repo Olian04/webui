@@ -3,22 +3,26 @@ package ir
 import "context"
 
 // Items is a panel that shows items of a model as cards, each a headline with a line of small facts beneath it, and a picture and a badge when it has
-// them, in a grid that wraps. It shows the first of what its source gives and says there is more when there is, and it only reads. It is the item model that a
-// later view of items would share.
+// them, in a grid that wraps. It shows one page of what its source gives, paged as a table is, and it only reads. It is the item model that a later view of items would
+// share.
 type Items struct {
 	At Pos
 	Headed
 
-	// ID names this panel's view state in the address: "<ID>.limit" is how many it shows.
+	// ID names this panel's view state in the address: "<ID>.offset" is where its page starts, or, for a Feed, "<ID>.after", "<ID>.row" and "<ID>.back" are the cursor
+	// and the way back, as a table's are.
 	ID string
 
 	Title       string
 	Description string
 
-	// PageSize is how many items it shows at first, and how many more each Show more adds.
+	// PageSize is how many items a page shows.
 	PageSize int
 
-	// Load returns the first items, in the order they are shown: the window of the Query's Offset and Limit, which is one more than is shown, to know whether there are more.
+	// Feed says the items come from a source that hands them out a page at a time by a cursor, as a table's Feed does.
+	Feed bool
+
+	// Load returns a page of items, in the order they are shown: the window of the Query's Offset and Limit, or, for a Feed, the page that starts at its After.
 	// It has no sort and no filter.
 	Load func(ctx context.Context, q Query) (Window, error)
 
