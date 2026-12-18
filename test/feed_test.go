@@ -24,9 +24,8 @@ type asked struct {
 // index of the first row of the page, and the cursors it was asked for.
 func feedApp(seen *[]asked, act *[]string) http.Handler {
 	tbl := webui.Table[Device]{
-		Title:    "Objects",
-		PageSize: 4,
-		Loader: webui.FeedLoader[Device]{Load: func(_ context.Context, after string, limit int) ([]Device, string, webui.Loaded) {
+		Title: "Objects",
+		Loader: webui.FeedLoader[Device]{PageSize: 4, Load: func(_ context.Context, after string, limit int) ([]Device, string, webui.Loaded) {
 			*seen = append(*seen, asked{after, limit})
 			start, _ := strconv.Atoi(after)
 			var rows []Device
@@ -122,9 +121,8 @@ func TestAFeedForgetsTheOldestPagesWhenTheWayBackIsTooLongForTheAddress(t *testi
 
 	long := strings.Repeat("c", 1000)
 	tbl := webui.Table[Device]{
-		Title:    "Objects",
-		PageSize: 1,
-		Loader: webui.FeedLoader[Device]{Load: func(_ context.Context, after string, _ int) ([]Device, string, webui.Loaded) {
+		Title: "Objects",
+		Loader: webui.FeedLoader[Device]{PageSize: 1, Load: func(_ context.Context, after string, _ int) ([]Device, string, webui.Loaded) {
 			n := 0
 			if after != "" {
 				n, _ = strconv.Atoi(after[:3])
@@ -287,9 +285,8 @@ func TestAFeedAddressStaysShortAfterManyPagesOfShortCursors(t *testing.T) {
 	// hundreds of short cursors are as long an address as a few long ones. The trail is
 	// bounded by the address and not by the text alone.
 	tbl := webui.Table[Device]{
-		Title:    "Objects",
-		PageSize: 1,
-		Loader: webui.FeedLoader[Device]{Load: func(_ context.Context, after string, _ int) ([]Device, string, webui.Loaded) {
+		Title: "Objects",
+		Loader: webui.FeedLoader[Device]{PageSize: 1, Load: func(_ context.Context, after string, _ int) ([]Device, string, webui.Loaded) {
 			n, _ := strconv.Atoi(after)
 			return []Device{{Id: "x"}}, strconv.Itoa(n + 1), webui.Ready() // there is always another
 		}},

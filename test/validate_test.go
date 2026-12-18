@@ -167,7 +167,7 @@ func TestValidateDeclarationChecks(t *testing.T) {
 		{"two tabs with labels that name one tab", webui.Page[okArgs]{Path: "/a", View: webui.Tabs{
 			{Label: "Raw events", View: webui.Stack{}}, {Label: "raw  events", View: webui.Stack{}},
 		}}, []string{"Tabs[1]", `"raw  events"`}},
-		{"negative page size", webui.Page[okArgs]{Path: "/a", View: webui.Table[Device]{Loader: webui.PagedLoader[Device]{Load: okRows}, PageSize: -1}}, []string{"PageSize"}},
+		{"negative page size", webui.Page[okArgs]{Path: "/a", View: webui.Table[Device]{Loader: webui.PagedLoader[Device]{Load: okRows, PageSize: -1}}}, []string{"Table.Loader.PageSize"}},
 		{"slider needs a range", webui.Page[okArgs]{Path: "/a", View: webui.Table[Device]{
 			Loader: webui.PagedLoader[Device]{Load: okRows}, Columns: []webui.Accessor[Device]{webui.Slider[Device]{Label: "Rate", Load: func(Device) float64 { return 0 }}},
 		}}, []string{"range"}},
@@ -196,7 +196,7 @@ func TestValidateDeclarationChecks(t *testing.T) {
 func TestIDsOnlyNeedToBeUniquePerPage(t *testing.T) {
 	t.Parallel()
 
-	table := webui.Table[Device]{Loader: webui.PagedLoader[Device]{Load: okRows}, PageSize: 10, Columns: []webui.Accessor[Device]{idCol()}}
+	table := webui.Table[Device]{Loader: webui.PagedLoader[Device]{Load: okRows, PageSize: 10}, Columns: []webui.Accessor[Device]{idCol()}}
 	app := webui.App{Pages: webui.Pages{
 		webui.Page[webui.NoArgs]{Path: "/a", View: table},
 		webui.Page[webui.NoArgs]{Path: "/b", View: table}, // the same default ID, on another page

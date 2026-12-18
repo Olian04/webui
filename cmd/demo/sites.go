@@ -49,8 +49,7 @@ var Sites = webui.Page[webui.NoArgs]{
 // SitesCards is the same sites as cards in a grid that wraps, as many to a row as there is room for.
 var SitesCards = webui.Cards[SiteSummary]{
 	Title:    "Sites at a glance",
-	PageSize: 6,
-	Loader:   webui.RowsLoader[SiteSummary]{Load: func(context.Context) ([]SiteSummary, webui.Loaded) { return service.Sites(), webui.Ready() }},
+	Loader:   webui.RowsLoader[SiteSummary]{PageSize: 6, Load: func(context.Context) ([]SiteSummary, webui.Loaded) { return service.Sites(), webui.Ready() }},
 	Headline: SiteName,
 	Open: webui.Link[SiteSummary, SiteArgs]{
 		Page: SiteDetail,
@@ -109,9 +108,8 @@ var SiteDetail = webui.Page[SiteArgs]{
 }
 
 var SiteDevices = webui.Table[Device]{
-	Title:    "Devices",
-	PageSize: 5,
-	Loader: webui.RowsLoader[Device]{Load: func(ctx context.Context) ([]Device, webui.Loaded) {
+	Title: "Devices",
+	Loader: webui.RowsLoader[Device]{PageSize: 5, Load: func(ctx context.Context) ([]Device, webui.Loaded) {
 		// The page says which site; the user's filters narrow within it.
 		devices, _ := service.Devices(DeviceFilter{Sites: []string{webui.ArgsOf[SiteArgs](ctx).Name}}, Order{})
 		return devices, webui.Ready()

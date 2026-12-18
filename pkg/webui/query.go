@@ -22,7 +22,7 @@ type PagedQuery struct {
 	// Offset is how many rows to skip: the start of the page.
 	Offset int
 
-	// Limit is how many rows the page shows: the table's PageSize.
+	// Limit is how many rows the page shows: the loader's PageSize, or the view's default.
 	Limit int
 
 	// Descending sorts descending: it says which way to order by the column that [PagedQuery.SortedBy] names.

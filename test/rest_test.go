@@ -150,12 +150,11 @@ func TestASliceIsAQueryParameterThatRepeats(t *testing.T) {
 	var seen pickArgs
 	picked := webui.Page[pickArgs]{Path: "/pick/{name}", View: webui.Table[Device]{
 		Title: "Picked",
-		Loader: webui.RowsLoader[Device]{Load: func(ctx context.Context) ([]Device, webui.Loaded) {
+		Loader: webui.RowsLoader[Device]{PageSize: 2, Load: func(ctx context.Context) ([]Device, webui.Loaded) {
 			seen = webui.ArgsOf[pickArgs](ctx)
 			return []Device{{Id: "a"}, {Id: "b"}, {Id: "c"}}, webui.Ready()
 		}},
-		PageSize: 2,
-		Columns:  []webui.Accessor[Device]{formID},
+		Columns: []webui.Accessor[Device]{formID},
 	}}
 	h := webui.App{Pages: webui.Pages{picked}}.MustCompile("/admin")
 

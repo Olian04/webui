@@ -905,7 +905,7 @@
 //
 // [Cards] show items of a model, each a box: a picture over a headline, a line of small facts, and a badge beside the headline, in a grid that wraps. They are for items that are looked at as much as read, where a [Table] would be a column of cells.
 //
-// Their source is a [Loader], as a table's is. They show PageSize items a page, five when that is left zero, with the footer of a table: where the reader is, and Previous and Next, real links to the same
+// Their source is a [Loader], as a table's is. They show their Loader's PageSize items a page, five when that is left zero, with the footer of a table: where the reader is, and Previous and Next, real links to the same
 // page with the panel's name and ".offset" (a Feed's ".after") in the address, so it works without script and a copied link shows the same, and with script it replaces the cards in place. A headline is an accessor for text. Where it leads is Open, a [Control]: a [Link] to a page of the app (an item whose page refuses the visitor is text), an [Href], an
 // address that opens in a tab of its own, or an [Action], which is handed the item (found again by Key) and makes the headline a button. Meta are the small facts, shown as they are in a cell and separated by a dot, and a fact with no value is left out. Badge is a [Select].
 //

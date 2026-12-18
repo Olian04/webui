@@ -29,9 +29,8 @@ func rowsApp(load func(context.Context) ([]Device, webui.Loaded)) http.Handler {
 	page := webui.Page[webui.NoArgs]{
 		Path: "/device",
 		View: webui.Table[Device]{
-			Title:    "Devices",
-			PageSize: 10,
-			Loader:   webui.RowsLoader[Device]{Load: load},
+			Title:  "Devices",
+			Loader: webui.RowsLoader[Device]{PageSize: 10, Load: load},
 			Columns: []webui.Accessor[Device]{
 				webui.String[Device]{Label: "ID", Load: func(d Device) string { return d.Id }},
 				webui.Select[Device, string]{
