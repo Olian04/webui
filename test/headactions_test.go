@@ -29,7 +29,6 @@ func headKinds(head []webui.ToolbarItem) map[string]webui.View {
 	id := webui.String[Device]{Label: "ID", Load: func(d Device) string { return d.Id }}
 	return map[string]webui.View{
 		"Table":    webui.Table[Device]{Title: "Things", HeadActions: head, Loader: devices, Columns: []webui.Accessor[Device]{id}},
-		"List":     webui.List[Device]{Title: "Things", HeadActions: head, Loader: devices, Headline: id},
 		"Cards":    webui.Cards[Device]{Title: "Things", HeadActions: head, Loader: devices, Headline: id},
 		"Form":     webui.Form[snippet]{Title: "Things", HeadActions: head, Load: loadSnippet, Fields: []webui.Accessor[snippet]{snippetView}},
 		"Editor":   webui.Editor[snippet]{Title: "Things", HeadActions: head, Load: loadSnippet, Content: snippetView, Language: lang.JSON},
@@ -64,7 +63,7 @@ func newHeadShop(kind string, confirm string) *headShop {
 	return s
 }
 
-var headKindNames = []string{"Table", "List", "Cards", "Form", "Editor", "Diff", "Markdown", "Calendar", "FileUpload"}
+var headKindNames = []string{"Table", "Cards", "Form", "Editor", "Diff", "Markdown", "Calendar", "FileUpload"}
 
 // Whatever it shows, a panel has the buttons and links that were declared for it in its head, beside its title.
 func TestAPanelOfAnyKindHasTheControlsThatWereDeclaredForItInItsHead(t *testing.T) {

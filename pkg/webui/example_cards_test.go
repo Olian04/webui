@@ -10,15 +10,15 @@ import (
 	"github.com/Olian04/webui/pkg/webui"
 )
 
-// Story is one thing that a list says.
+// Story is one thing that cards say.
 type Story struct {
 	Title, Age, Source, URL, Picture string
 	Points                           int
 }
 
-// A List lists items: a headline, a line of small facts, and, when it has them, a badge and a picture. Its source is a plain list, asked for one more than is shown,
+// Cards show items: a headline, a line of small facts, and, when it has them, a badge and a picture. Its source is a plain list, asked for one more than is shown,
 // which is how the panel knows to offer Show more. A headline is text, and where it leads is Link (an address, which opens in a tab of its own) or Open (a page of the app).
-func ExampleList() {
+func ExampleCards() {
 	stories := []Story{
 		{"Nginx has moved to GitHub", "3h", "mailman.nginx.org", "https://mailman.nginx.org/", "", 100},
 		{"Show HN: Wealthfolio", "6h", "wealthfolio.app", "https://wealthfolio.app/", "/img/wealthfolio.png", 389},
@@ -26,7 +26,7 @@ func ExampleList() {
 	}
 	page := webui.Page[webui.NoArgs]{
 		Path: "/news",
-		View: webui.List[Story]{
+		View: webui.Cards[Story]{
 			Title: "Latest", PageSize: 2,
 			Loader: webui.RowsLoader[Story]{Load: func(context.Context) ([]Story, webui.Loaded) {
 				return stories, webui.Ready()
@@ -47,7 +47,7 @@ func ExampleList() {
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/admin/news", nil))
 	body := rec.Body.String()
-	fmt.Println(strings.Count(body, `<li class="item">`), "items shown")
+	fmt.Println(strings.Count(body, `<li class="item item-card">`), "items shown")
 	fmt.Println(strings.Contains(body, `href="/admin/news?latest.limit=4"`), "Show more is in the address")
 	fmt.Println(strings.Contains(body, `target="_blank" rel="noopener noreferrer"`), "a headline leads to another site")
 	fmt.Println(strings.Contains(body, `src="/img/wealthfolio.png"`), "a picture from this site is drawn")

@@ -10,9 +10,9 @@ import (
 	"github.com/Olian04/webui/test/util/page"
 )
 
-// The Activity page is what is new: a list of alerts that lead to their own pages, releases that are on another site, the people on call with their pictures,
-// and the dashboards as cards in a row that scrolls.
-func TestTheActivityPageIsListsAndCards(t *testing.T) {
+// The Activity page is what is new: a table of the open alerts, whose rows lead to their own pages, the releases that are on another site, the people on call as cards with their
+// pictures, and the dashboards as cards in a row that scrolls.
+func TestTheActivityPageIsTablesAndCards(t *testing.T) {
 	p := pageAt(t, handler(t), "/admin/activity")
 
 	assert.DeepEqual(t, current(t, p), []page.Link{{Name: "Activity", Href: "/admin/activity", Current: true}})
@@ -20,18 +20,19 @@ func TestTheActivityPageIsListsAndCards(t *testing.T) {
 		panel(t, p, title)
 	}
 
-	// The alerts are the first tab, four of them, each a link to the alert's own page, with the severity as a badge in words.
-	alerts := panel(t, p, "Open alerts").ByRole("listitem", "")
-	assert.Equal(t, len(alerts), 4)
-	for _, item := range alerts {
-		link := item.Links()
-		assert.Equal(t, len(link), 1)
-		assert.True(t, strings.HasPrefix(link[0].Href, "/admin/alert/"))
-		assert.True(t, strings.Contains(item.Text(), "critical") || strings.Contains(item.Text(), "warning") || strings.Contains(item.Text(), "info"))
+	// The alerts are the first tab, four of them, each row a link to the alert's own page, with the severity as a badge in words.
+	alerts := page.One(t, "the alerts' table", panel(t, p, "Open alerts").ByRole("table", ""))
+	rows := alerts.Rows()
+	assert.Equal(t, len(rows), 4)
+	for _, row := range rows {
+		assert.True(t, row[0] == "critical" || row[0] == "warning" || row[0] == "info")
 	}
-	assert.Equal(t, len(linksTo(panel(t, p, "Open alerts"), "/admin/activity?open-alerts.limit=8")), 1) // and there are more
+	assert.Equal(t, len(linksTo(panel(t, p, "Open alerts"), "/admin/alert/alt_000?webui.from=%2Fadmin%2Factivity")), 1)
+	assert.Equal(t, len(linksTo(panel(t, p, "Open alerts"), "/admin/activity?open-alerts.offset=4")), 1) // and there are more, on the next page
 
-	// The pictures are on this site, so no origin is trusted and the page's policy is the library's own.
+	// The people are cards with a picture each, two at first and a Show more; the pictures are on this site, so no origin is trusted and the page's policy is the library's own.
+	assert.Equal(t, len(panel(t, p, "People").ByRole("listitem", "")), 2)
+	assert.Equal(t, len(linksTo(panel(t, p, "People"), "/admin/activity?people.limit=4")), 1)
 	assert.Equal(t, len(p.ByAttr("src", "/art/ada-lovelace.png")), 1)
 	assert.Equal(t, len(p.ByAttr("src", "/art/ingest-overview.png")), 1)
 	assert.Equal(t, len(panel(t, p, "Dashboards").ByRole("listitem", "")), 4)
@@ -41,28 +42,35 @@ func TestTheActivityPageIsListsAndCards(t *testing.T) {
 func TestTheReleasesAreOnAnotherSiteAndOpenATabOfTheirOwn(t *testing.T) {
 	p := pageAt(t, handler(t), "/admin/activity?tabs.tab=releases")
 	releases := panel(t, p, "Releases")
-	first := releases.Links()[0]
-	assert.DeepEqual(t, first, page.Link{Name: "2.4.1: fixes a stall in the ingest queue(opens in a new tab)", Href: "https://example.com/releases/2.4.1", NewTab: true})
+	var first page.Link
+	for _, l := range releases.Links() {
+		if l.NewTab {
+			first = l
+			break
+		}
+	}
+	assert.DeepEqual(t, first, page.Link{Name: "2.4.1: fixes a stall in the ingest queue", Href: "https://example.com/releases/2.4.1", NewTab: true})
 	assert.True(t, shown(p, "1204 downloads"))
 	assert.True(t, shown(p, "3h ago"))
 	assert.Equal(t, len(p.ByRole("heading", "Open alerts")), 0) // the other tab is not read
-	assert.Equal(t, len(linksTo(releases, "/admin/activity?releases.limit=8&tabs.tab=releases")), 1)
+	assert.Equal(t, len(linksTo(releases, "/admin/activity?releases.offset=4&tabs.tab=releases")), 1)
 
-	// More of them is more in the address, and the tab stays.
-	more := panel(t, pageAt(t, handler(t), "/admin/activity?tabs.tab=releases&releases.limit=8"), "Releases")
-	assert.Equal(t, len(more.ByRole("listitem", "")), 7) // all seven
-	for _, l := range more.Links() {
-		assert.False(t, strings.Contains(l.Href, "releases.limit=")) // and there is no more to show
-	}
+	// The next page is the three that are left, and the tab stays.
+	more := page.One(t, "the releases' table", panel(t, pageAt(t, handler(t), "/admin/activity?tabs.tab=releases&releases.offset=4"), "Releases").ByRole("table", ""))
+	assert.Equal(t, len(more.Rows()), 3) // all seven, with the four of the page before
 }
 
-// A viewer has the same list, and each alert is a link for them too, since the alert's own page lets a viewer in: an item whose page refuses the visitor is
+// A viewer has the same table, and each alert is a link for them too, since the alert's own page lets a viewer in: a row whose page refuses the visitor is
 // text and not a link.
-func TestAViewerHasTheSameListAndNoMoreThanTheyMayOpen(t *testing.T) {
+func TestAViewerHasTheSameTableAndNoMoreThanTheyMayOpen(t *testing.T) {
 	p := pageAt(t, handlerAs(t, Viewer), "/admin/activity")
-	for _, item := range panel(t, p, "Open alerts").ByRole("listitem", "") {
-		assert.Equal(t, len(item.Links()), 1)
+	n := 0
+	for _, l := range panel(t, p, "Open alerts").Links() {
+		if strings.HasPrefix(l.Href, "/admin/alert/") {
+			n++
+		}
 	}
+	assert.Equal(t, n, 4)
 }
 
 func TestThePicturesOfThePageAreMadeFromTheirNamesAndAreTheSameEveryTime(t *testing.T) {

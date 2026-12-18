@@ -104,10 +104,11 @@ for (const scheme of ['dark', 'light']) {
   }
 }
 
-test('is not offered by a list item that fits, which shows all of its code', async ({ page }) => {
+test('is not offered by a card that fits, which shows all of its code', async ({ page }) => {
   await page.goto('/admin/activity');
-  await expect(page.locator('.item-fact .hl-open').first()).toBeHidden();
-  await expect(page.locator('.item-fact .hl').first()).toBeVisible();
+  const card = page.locator('.panel', { hasText: 'Dashboards' }).locator('.item-card').nth(1); // a short query
+  await expect(card.locator('.hl-open')).toBeHidden();
+  await expect(card.locator('.hl')).toBeVisible();
 });
 
 test('a read-only form keeps the lines of the code', async ({ page }) => {

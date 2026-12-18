@@ -47,8 +47,7 @@ into existence, and nothing is configured twice.
 | `Editor` | One panel containing a code editor (Monaco), and, when its `Content` has a `Store`, a footer with *Save*; without script a textarea, or the text in a monospace block |
 | `Diff` | One panel containing two texts and what changed between them, side by side or stacked; without script a unified diff made by the server |
 | `Markdown` | One panel containing a text set as markdown, as an article in the app's own type and colours |
-| `List` | One panel containing a column of items: each a headline (a link in the app, or to another site), a badge, a line of small facts and a picture, with *Show more* when the source has more (with script the list keeps its height and scrolls to the first item loaded) |
-| `Cards` | A `List` whose items are cards, in a grid that wraps or a row that scrolls sideways |
+| `Cards` | One panel containing items of one model, each a card: a picture, a headline, a badge and a line of small facts, with *Show more* when the source has more; in a grid that wraps or a row that scrolls sideways (with script the grid keeps its height on Show more and scrolls to the first card loaded) |
 | `Calendar` | One panel containing a month as a grid of days, each marked when it has items and a link when there is a page that says what is on it, with links to the months either side |
 | `Code` | A value that is code, coloured by the server as its language says, on a backdrop, with its lines as written: code that is read (a table cell, a read-only field, an item, a card) is the code when it fits its place and otherwise a summary and a button that opens it in a dialog (it chooses by its width and its lines, with no script, and has no scrollbar; a cell's limit is 3 lines, elsewhere `Rows`, 8 if unset, a placeholder); with a `Store`, in a form, the code editor of an `Editor` inside the field at least `Rows` lines (with `Required`, `Rules`, `Context`), taller where a form that is stretched has height to give; the editor has a button that opens it in a large modal (one `<dialog>` drawn in place while closed); sorted, filtered and exported as its text |
 | `Trend` | A figure's shape and how much it moved, in a cell or a read-only field: a change with an arrow and its sign, in three digits, in green or red by whether the way it moved is the good one, and a small line chart of a list of numbers as an SVG with its values in words as its name; sorted and filtered by the change |
@@ -86,7 +85,7 @@ into existence, and nothing is configured twice.
 | `OptionalInt`, `OptionalFloat`, `OptionalSlider` | The number, slider and bar of the same names, for a value that may be absent (`Load` returns a pointer). Absent is an empty input with the field's placeholder, and a dash where it is only read, in a table and in a read-only form; an empty slider is dimmed, since its thumb must rest somewhere. Emptying the input stores `nil`: there is no `Required`, since an accessor that may be absent is not required. In a table it sorts first and is in no range; the CSV cell is empty and the JSON is `null` |
 | `Bool` | Yes or no (`Load` returns a `bool`): a toggle switch where it is edited (a checkbox underneath, so it needs no script), and an off one is not sent, so an absent field is no; a neutral Yes or No badge where it is read; its table filter is a choice of the two, a CSV holds the words and the JSON is `true` or `false` |
 | `OptionalBool` | Yes, no, or not set (`Load` returns a `*bool`): a drop-down of Yes and No with an empty option (a `<select>`, so it needs no script; a checkbox cannot be neither, and an unchecked one sends nothing), and a neutral Yes or No badge where it is read, with a dash for neither. Its table filter is a choice among them, and the JSON is `true`, `false` or `null` |
-| `Table.Loader` (`RowsLoader`, `PagedLoader`) | Where the rows come from. A `RowsLoader` lists them all and the library filters, sorts and pages them by the columns; a `PagedLoader` is handed the window, sort and filters by a source that pages itself. A `List` and `Cards` take a `Loader` too, and ask it for the first items |
+| `Table.Loader` (`RowsLoader`, `PagedLoader`) | Where the rows come from. A `RowsLoader` lists them all and the library filters, sorts and pages them by the columns; a `PagedLoader` is handed the window, sort and filters by a source that pages itself. `Cards` take a `Loader` too, and ask it for the first items |
 | `FeedLoader` | A source that pages by cursor, in its own order, which a cursor continues and the library cannot filter: its columns have no filter and sort only the page on screen, and its footer is "Showing rows 10032–10054" with *First page*, *Previous* and *Next* |
 | `Table.RowClick` | Rows become clickable, as a link, an address or an action, and take the pointer + hover treatment |
 | `Table.Key` | What names a row to a request: required with an `Action` among the `Actions` or the `RowClick`, or with `BulkActions`, since a button posts the key of its row and never its position; a table whose controls only lead somewhere needs none |
@@ -367,12 +366,11 @@ unless its origin is one of `TrustedOrigins`, which the page's content security 
 page and no other. It needs no script; a fenced block that names a language is coloured by the editor, which the page
 then loads, and is plain text in a monospace block without script.
 
-### `List` and `Cards` → a panel of items
+### `Cards` → a panel of items
 
-One panel. Header as above; the body is a list of items of one model, each a headline over a line of small facts, with a badge beside the headline and a picture when it has them. A `List` is a column of
-them and `Cards` are the same items as boxes, in a grid that wraps or a row that scrolls. The source is a plain list, `Load(ctx, limit)`, asked for one more than is shown, which is how the panel knows there is more without
+One panel. Header as above; the body is items of one model, each a headline over a line of small facts, with a badge beside the headline and a picture when it has them, as boxes in a grid that wraps or a row that scrolls. (A `List`, which was a column of them, was removed: see `design-decisions.md`.) The source is a plain list, `Load(ctx, limit)`, asked for one more than is shown, which is how the panel knows there is more without
 counting; *Show more* is a link to the same page with `<name>.limit` larger in the address (the name is the panel's title as the address spells any label, as a table's is), so it works without script and a copied link shows
-the same, and with script it replaces the list in place. A headline is text, and where it leads is `Open`: a `Link` to a page of the app (left out for an item whose page refuses the visitor), an `Href` (an address, which
+the same, and with script it replaces the cards in place. A headline is text, and where it leads is `Open`: a `Link` to a page of the app (left out for an item whose page refuses the visitor), an `Href` (an address, which
 opens in a tab of its own, as any link to another site does), or an `Action` (the headline is a button, with no button's own look, in a form that posts the item's `Key`). The facts are accessors, shown as they are in a cell, in order, with a dot between them. A picture is `Image`, an address from this site or from a trusted origin
 (`TrustedOrigins`, as for `Markdown`), decoration, and an address from anywhere else is not drawn. It only reads, and it refreshes as any panel does. It is not `Table.Feed`, which is a cursor source for a table.
 
@@ -566,7 +564,7 @@ Four things in the original design mock were not expressible. Three are now clos
 one is deferred on purpose.
 
 1. **Panel titles and descriptions — closed.** Every panel (`Form`, `Table`,
-   `Editor`, `Diff`, `Markdown`, `List`, `Cards`, `Calendar`, `FileUpload`) carries `Title`, `Description` and `HeadActions`. A panel's title is part of what the panel *is* — the name of the
+   `Editor`, `Diff`, `Markdown`, `Cards`, `Calendar`, `FileUpload`) carries `Title`, `Description` and `HeadActions`. A panel's title is part of what the panel *is* — the name of the
    thing being shown — and the alternative was that the runtime invents one.
 2. **Collapsible rows — deferred.** `Stack` is a slice type, so it cannot carry
    a `Label` without becoming a struct. A long page is scannable with `Tabs`
@@ -591,7 +589,7 @@ Absences that are choices, not gaps:
   concepts. A control plane refreshes a panel on demand; it does not poll. If
   this ever changes it should change as a declaration on a panel, not as a setting of
   the whole page.
-- **No row buttons and no selection in a list of items.** A `List` is read: an item leads somewhere, with its headline (a `Link`, an `Href` or, for what neither can say, an `Action`, which is a POST that
+- **No row buttons and no selection in a set of cards.** `Cards` are read: an item leads somewhere, with its headline (a `Link`, an `Href` or, for what neither can say, an `Action`, which is a POST that
   cannot be opened in a new tab and needs a `Key`), and a page that has a button per item, or acts on a selection, has a `Table` for it.
 - **No axes, no legend and no multi-series chart.** A `Trend`'s chart is a sparkline, the shape of a figure beside the figure, and it is
   drawn as part of a value (a cell) and not as a panel of its own. It was added after this section said there

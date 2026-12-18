@@ -8,7 +8,7 @@ import (
 	"github.com/Olian04/webui/internal/tablequery"
 )
 
-// Loader is where the rows of a [Table], the items of a [List] or [Cards] come from, and how much of the work of showing them the library does: the three kinds are
+// Loader is where the rows of a [Table], the items of [Cards] come from, and how much of the work of showing them the library does: the three kinds are
 // [RowsLoader], which hands over every row and lets the library filter, sort and page, [PagedLoader], which pages by offset and filters and sorts itself, and
 // [FeedLoader], which pages by a cursor. A source is one of them, so a table that has none, or two, cannot be written, and each kind says how it is checked and how it is
 // loaded, so nothing that takes a Loader looks at which one it was given.

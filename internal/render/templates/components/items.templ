@@ -1,34 +1,28 @@
 package components
 
-// ItemListProps is a list of items: a column (a list), or cards in a grid that wraps or in a row that scrolls sideways.
+// ItemListProps is a set of cards: in a grid that wraps, or in a row that scrolls sideways.
 type ItemListProps struct {
-	Cards  bool
 	Scroll bool
 	Label  string // names the row that scrolls to a reader who is told it is one
 }
 
 templ ItemList(p ItemListProps) {
-	if p.Cards && p.Scroll {
+	if p.Scroll {
 		<div class="cards-scroller" tabindex="0" role="region" aria-label={ p.Label + ", scrolls sideways" }>
 			<ul class="cards cards-row">
 				{ children... }
 			</ul>
 		</div>
-	} else if p.Cards {
-		<ul class="cards" data-items>
-			{ children... }
-		</ul>
 	} else {
-		<ul class="list" data-items>
+		<ul class="cards" data-items>
 			{ children... }
 		</ul>
 	}
 }
 
-// ItemProps is one item, as a row of a list or as a card. Image is an address that has been checked: the picture is decoration and has no text of its own, since the headline
+// ItemProps is one item, as a card. Image is an address that has been checked: the picture is decoration and has no text of its own, since the headline
 // names the item. The rest are slots, since an item places what it is given and knows nothing of what a headline or a fact is.
 type ItemProps struct {
-	Card  bool
 	Image string
 
 	Headline templ.Component
@@ -37,7 +31,7 @@ type ItemProps struct {
 }
 
 templ Item(p ItemProps) {
-	<li class={ "item", templ.KV("item-card", p.Card) }>
+	<li class="item item-card">
 		if p.Image != "" {
 			<img class="item-img" src={ p.Image } alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"/>
 		}

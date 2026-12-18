@@ -105,7 +105,7 @@ func TestAWeightedViewIsASlotAndNotAView(t *testing.T) {
 	}
 	for _, v := range []webui.View{
 		webui.Stack{}, webui.Split{}, webui.Tabs{}, webui.When[struct{}]{}, columnPanel("A"),
-		webui.Table[struct{}]{}, webui.Form[struct{}]{}, webui.Editor[struct{}]{}, webui.Diff[struct{}]{}, webui.List[struct{}]{},
+		webui.Table[struct{}]{}, webui.Form[struct{}]{}, webui.Editor[struct{}]{}, webui.Diff[struct{}]{}, webui.Cards[struct{}]{},
 		webui.Cards[struct{}]{}, webui.Calendar[struct{}]{}, webui.Toolbar{}, webui.FileUpload[struct{}]{},
 	} {
 		var _ webui.Slot = v

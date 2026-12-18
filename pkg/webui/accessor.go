@@ -807,13 +807,13 @@ func (a Select[M, V]) lowerAccessor(name string) ir.Field {
 	return f
 }
 
-// SelectLike is a [Select] of any type of value, which is what a place that takes one is given when it is not about the type: the badge of a [List] or of [Cards]. Only a Select is one.
+// SelectLike is a [Select] of any type of value, which is what a place that takes one is given when it is not about the type: the badge of [Cards]. Only a Select is one.
 type SelectLike[M any] interface {
 	Accessor[M]
 	badge() badgeShape
 }
 
-// badgeShape is what a List says of its badge that is not about its values: whether it was given a source, whether it could store, and whether it was given anything at all.
+// badgeShape is what Cards say of its badge that is not about its values: whether it was given a source, whether it could store, and whether it was given anything at all.
 type badgeShape struct{ load, store, any bool }
 
 func (a Select[M, V]) badge() badgeShape {

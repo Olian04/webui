@@ -1183,7 +1183,7 @@ templ (r *Renderer) Items(v LoadedItems) {
 
 // itemList is the items, one after the other.
 templ (r *Renderer) itemList(v LoadedItems) {
-	@c.ItemList(c.ItemListProps{Cards: v.Node.Cards, Scroll: v.Node.Scroll, Label: v.label()}) {
+	@c.ItemList(c.ItemListProps{Scroll: v.Node.Scroll, Label: v.label()}) {
 		for i, row := range v.Rows {
 			@c.Item(r.item(v, i, row))
 		}
@@ -1244,7 +1244,7 @@ templ itemBadge(f ir.Field, row any) {
 
 // item is one item as the component takes it. A fact with no value is left out, so that a line is not a row of dashes.
 func (r *Renderer) item(v LoadedItems, i int, row any) c.ItemProps {
-	p := c.ItemProps{Card: v.Node.Cards, Image: picture(v.Node, row), Headline: itemHeadline(v, i, row)}
+	p := c.ItemProps{Image: picture(v.Node, row), Headline: itemHeadline(v, i, row)}
 	if v.Node.Badge != nil {
 		p.Badge = itemBadge(*v.Node.Badge, row)
 	}

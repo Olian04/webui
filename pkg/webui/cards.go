@@ -9,21 +9,21 @@ import (
 	"github.com/Olian04/webui/internal/markdown"
 )
 
-// List is a panel that lists items of a model, newest first or in whatever order the source gives them: each has a headline, a line of small facts beneath it
-// (its age, its author, a count, where it came from), and, when it has them, a picture and a badge. It is for the things a page says "here is what is new" about,
-// where a [Table] would be a column of cells and a reader wants the headlines.
+// Cards is a panel of items of a model, each a card: a picture over a headline, a badge and a line of small facts, in a grid that wraps or a row that scrolls. It is for
+// items that are looked at as much as read, such as videos, products or people.
 //
 // It shows the first of what its Loader gives it, and, when there are more, a Show more link that shows PageSize more: a real link, so it works without
-// script, which with script replaces the list in place: the list keeps the height it had, scrolls, and is at the first item that was loaded, so that what is around it does not move (without script the page is loaded again and the list is as high as its items, up to the height of the window, and then scrolls). How many are shown is in the address as the panel's name and ".limit", as a table keeps its page. Nothing is kept
-// on the server. It only reads: a headline leads to where the item is, with [List.Open], and a list has no row actions.
+// script, which with script replaces the cards in place: the grid keeps the height it had, scrolls, and is at the first card that was loaded, so that what is around it does not move
+// (without script the page is loaded again and the grid is as high as its cards, up to the height of the window, and then scrolls). How many are shown is in the address as the panel's
+// name and ".limit", as a table keeps its page. Nothing is kept on the server. It only reads: a headline leads to where the item is, with [Cards.Open], and a card has no row actions.
 //
-// Its source is a [Loader], as a table's is, and it asks for the first items only: a [RowsLoader] suits a list of what is at hand, and a [PagedLoader] or a [FeedLoader] one that is
+// Its source is a [Loader], as a table's is, and it asks for the first items only: a [RowsLoader] suits items that are at hand, and a [PagedLoader] or a [FeedLoader] one that is
 // asked for a few.
-type List[M any] struct {
-	// Title is the panel's heading, and, when it has no ID, names the panel's view state in the address: "latest" for a List titled "Latest", and "list" when it has none.
+type Cards[M any] struct {
+	// Title is the panel's heading, and, when it has no ID, names the panel's view state in the address: "latest" for Cards titled "Latest", and "cards" when it has none.
 	Title string
 
-	// ID names the panel's view state in the address ("latest.sort"): the title in lower case with dashes when it is empty, so rewording the title moves every
+	// ID names the panel's view state in the address ("latest.limit"): the title in lower case with dashes when it is empty, so rewording the title moves every
 	// address that has its state; set an ID to keep them where they are. It is lower-case letters, digits and single dashes, and no other panel of the page
 	// has it (two panels of one Tabs may, as only one is on screen).
 	ID string
@@ -72,6 +72,9 @@ type List[M any] struct {
 	// TrustedOrigins are the origins that serve the pictures of Image besides this site, each written as https://host or https://host:port, with nothing after it, as
 	// they are for a [Markdown]. The content security policy of a page with a panel that names origins has them in its img-src, and no other page does.
 	TrustedOrigins []string
+
+	// Layout is a grid that wraps, which is the default, or a row that scrolls.
+	Layout CardLayout
 }
 
 // CardLayout is how the cards of a [Cards] are laid out: a closed set, with CardsGrid as the zero value.
@@ -85,43 +88,12 @@ const (
 	CardsScroll
 )
 
-// Cards is a [List] whose items are cards: a picture over a headline, a badge and the line of small facts, in a grid that wraps or a row that scrolls. It has the same
-// source, the same Show more, and the same fields, and is for items that are looked at as much as read, such as videos or products.
-type Cards[M any] struct {
-	// Title, ID, Description, HeadActions, Loader, PageSize, Headline, Open, Key, Meta, Image, Badge and TrustedOrigins are those of a [List].
-	Title       string
-	ID          string
-	Description string
+// ASSERT: Cards implements View
+var _ View = Cards[struct{}]{}
 
-	// HeadActions are buttons and links in the panel's head, at the right of its title, for the panel as a whole: an [Action] or a [Link] of [NoArgs], as in a
-	// [Toolbar], and with the same Guard, Confirm and Role. They are not a menu: each is drawn, and an app that has more than a few has a Toolbar.
-	HeadActions []ToolbarItem
-	Loader      Loader[M]
-	PageSize    int
-
-	Headline Accessor[M]
-	Open     Control[M]
-	Key      func(M) string
-	Meta     []Accessor[M]
-
-	Image          func(M) string
-	Badge          SelectLike[M]
-	TrustedOrigins []string
-
-	// Layout is a grid that wraps, which is the default, or a row that scrolls.
-	Layout CardLayout
-}
-
-// ASSERT: List and Cards implement View
-var (
-	_ View = List[struct{}]{}
-	_ View = Cards[struct{}]{}
-)
-
-// itemsSpec is what a List and a Cards share, so that they are validated and lowered in one place.
+// itemsSpec is the item model of a panel of items, validated and lowered in one place: what a Cards is, and what a later view of items would share.
 type itemsSpec[M any] struct {
-	what     string // "List" or "Cards"
-	cards    bool
+	what     string // "Cards"
 	scroll   bool
 	title    string
 	id       string
@@ -140,27 +112,16 @@ type itemsSpec[M any] struct {
 	layout   CardLayout
 }
 
-func (f List[M]) spec() itemsSpec[M] {
-	return itemsSpec[M]{
-		what: "List", title: f.Title, id: f.ID, desc: f.Description, head: f.HeadActions, loader: f.Loader, pageSize: f.PageSize,
-		headline: f.Headline, open: f.Open, key: f.Key, meta: f.Meta, image: f.Image, badge: f.Badge, origins: f.TrustedOrigins,
-	}
-}
-
 func (c Cards[M]) spec() itemsSpec[M] {
 	return itemsSpec[M]{
-		what: "Cards", cards: true, scroll: c.Layout == CardsScroll, layout: c.Layout, title: c.Title, id: c.ID, desc: c.Description, head: c.HeadActions, loader: c.Loader, pageSize: c.PageSize,
+		what: "Cards", scroll: c.Layout == CardsScroll, layout: c.Layout, title: c.Title, id: c.ID, desc: c.Description, head: c.HeadActions, loader: c.Loader, pageSize: c.PageSize,
 		headline: c.Headline, open: c.Open, key: c.Key, meta: c.Meta, image: c.Image, badge: c.Badge, origins: c.TrustedOrigins,
 	}
 }
 
-func (f List[M]) validateView(v *viewValidator)  { f.spec().validate(v) }
 func (c Cards[M]) validateView(v *viewValidator) { c.spec().validate(v) }
 
-func (f List[M]) slot() placed { return placed{view: f} }
-
-func (f List[M]) lowerView(at ir.Pos) ir.Node { return f.spec().lower(at) }
-func (c Cards[M]) slot() placed               { return placed{view: c} }
+func (c Cards[M]) slot() placed { return placed{view: c} }
 
 func (c Cards[M]) lowerView(at ir.Pos) ir.Node { return c.spec().lower(at) }
 
@@ -221,7 +182,7 @@ const defaultItems = 5
 
 func (s itemsSpec[M]) lower(at ir.Pos) ir.Node {
 	n := &ir.Items{
-		At: at, Cards: s.cards, Scroll: s.scroll, ID: s.id, Title: s.title, Description: s.desc, PageSize: defaultItems,
+		At: at, Scroll: s.scroll, ID: s.id, Title: s.title, Description: s.desc, PageSize: defaultItems,
 		Headline: fieldOf[M](s.headline, "h"),
 		Meta:     lowerAccessors(s.meta, "m"),
 	}
@@ -258,8 +219,5 @@ func itemsViewID(n *ir.Items) string {
 	if base := args.Slug(n.Title); base != "" {
 		return base
 	}
-	if n.Cards {
-		return "cards"
-	}
-	return "list"
+	return "cards"
 }
