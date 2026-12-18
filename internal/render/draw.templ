@@ -1191,19 +1191,22 @@ templ (r *Renderer) itemList(v LoadedItems) {
 }
 
 // itemsFoot is how many items are shown and, when the source had more, the link that shows more: a real link to the same page with a larger limit, so that it works without script, which
-// replaces the list in place. A list with nothing more to show has no foot.
+// replaces the list in place. A list that shows all it has has no foot, unless Show more was followed to get there: then it keeps the count, so that the panel does not change height
+// when the last items are loaded.
 func (r *Renderer) itemsFoot(v LoadedItems) templ.Component {
-	if !v.More {
+	if !v.More && v.Limit <= v.Node.PageSize {
 		return nil
 	}
 	return r.showMore(v)
 }
 
 templ (r *Renderer) showMore(v LoadedItems) {
-	<div class="pager-info">{ strconv.Itoa(len(v.Rows)) } shown</div>
-	@c.Button(c.ButtonProps{Href: r.moreHref(v), Variant: c.VariantSecondary, Size: c.SizeSmall, Attrs: moreInPlace}) {
-		Show more
-		<span class="sr-only">items of { v.label() }</span>
+	<div class="pager-info items-count">{ strconv.Itoa(len(v.Rows)) } shown</div>
+	if v.More {
+		@c.Button(c.ButtonProps{Href: r.moreHref(v), Variant: c.VariantSecondary, Size: c.SizeSmall, Attrs: moreInPlace}) {
+			Show more
+			<span class="sr-only">items of { v.label() }</span>
+		}
 	}
 }
 

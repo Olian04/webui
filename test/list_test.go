@@ -138,11 +138,11 @@ func TestASourceIsAskedForOneMoreThanIsShownAndShowMoreIsARealLinkThatAsksForMor
 	assert.Equal(t, len(items(p)), 4)
 	assert.Equal(t, page.One(t, "the Show more link", p.ByRoleContaining("link", "Show more")).Attr("href"), "/admin/e?latest.limit=6")
 
-	// The fifth is the last there is: the source gave no more than was asked for, so there is nothing more and no link.
+	// The fifth is the last there is: the source gave no more than was asked for, so there is nothing more and no link. The count stays, so that the panel keeps its height.
 	p = pageOf(t, h, "/admin/e?latest.limit=5")
 	assert.Equal(t, len(items(p)), 5)
 	assert.Equal(t, len(p.ByRoleContaining("link", "Show more")), 0)
-	assert.False(t, strings.Contains(p.Root().Text(), "shown"))
+	assert.Contains(t, p.Root().Text(), "5 shown")
 }
 
 // The address says how many, and a hand-edited one cannot ask a source for more than a list may show, or for fewer than it shows at first.

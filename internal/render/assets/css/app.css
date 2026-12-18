@@ -1519,6 +1519,12 @@ html:not(.js) .actionbar .dim {
   color: var(--text-muted-color);
   font-variant-numeric: tabular-nums;
 }
+/* The count of a list is as high as the Show more button that it has until the last items are loaded, so that the foot does not change height then. */
+.items-count {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height-small);
+}
 /* The download links sit beside the range, and the pager keeps the right: the auto margin takes
    the space that space-between would have put on both sides of them. */
 .pager-export {

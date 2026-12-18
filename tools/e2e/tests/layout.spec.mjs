@@ -49,8 +49,7 @@ test('Show more keeps the list as high as it was, scrolls it, and shows the firs
     expect(now.scrolls).toBe(true);
     const gap = await list.evaluate((el, n) => el.children[n].getBoundingClientRect().top - el.getBoundingClientRect().top, count);
     expect(Math.abs(gap)).toBeLessThan(2); // the first item that was loaded is at the top
-    // what is below stays where it is, until the last items are loaded: with nothing more to show the panel has no foot, which is the panel's own height
-    if (await alerts.getByRole('link', { name: /Show more/ }).count()) expect(Math.abs(await top('Release calendar') - below)).toBeLessThan(1.5);
+    expect(Math.abs(await top('Release calendar') - below)).toBeLessThan(1.5); // also when the last items are loaded: the foot keeps its count
   }
   expect(before.count).toBeGreaterThan(0);
 });
