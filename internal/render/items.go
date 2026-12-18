@@ -81,8 +81,5 @@ func (v LoadedItems) label() string {
 	if v.Node.Title != "" {
 		return v.Node.Title
 	}
-	if v.Node.Cards {
-		return "Cards"
-	}
-	return "Items"
+	return "Cards"
 }

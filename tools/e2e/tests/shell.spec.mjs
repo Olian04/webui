@@ -52,12 +52,12 @@ test('no page of the sidebar says anything wrong in the console', async ({ page 
   expect(problems).toEqual([]);
 });
 
-test('a long list is held to the window and scrolls inside its panel', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 400 });
-  await page.goto('/admin/activity?open-alerts.limit=11'); // all eleven open alerts, which are more than 16rem holds
-  const panel = page.getByRole('heading', { name: 'Open alerts', level: 2 }).locator('xpath=ancestor::*[@data-view][1]');
+test('a long grid of cards is held to the window and scrolls inside its panel', async ({ page }) => {
+  await page.setViewportSize({ width: 420, height: 400 }); // one card to a row, so that the four of them are taller than 16rem
+  await page.goto('/admin/activity?people.limit=4');
+  const panel = page.getByRole('heading', { name: 'People', level: 2 }).locator('xpath=ancestor::*[@data-view][1]');
   const box = await panel.boundingBox();
-  expect(box.height).toBeLessThan(400); // held to the window, where eleven items would be taller
+  expect(box.height).toBeLessThan(400); // held to the window, where all the cards would be taller
   const scrolls = await panel.evaluate((el) => {
     const body = [...el.querySelectorAll('*')].find((n) => n.scrollHeight > n.clientHeight + 1 && getComputedStyle(n).overflowY !== 'visible');
     return !!body;

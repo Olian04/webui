@@ -2,9 +2,9 @@ package ir
 
 import "context"
 
-// Items is a panel that shows a list of items of a model, each as a headline with a line of small facts beneath it, and a picture and a badge when it has
-// them: a list, which is a column of them, or cards, which are a grid or a row that scrolls. It shows the first of what its source gives and says there
-// is more when there is, and it only reads.
+// Items is a panel that shows items of a model as cards, each a headline with a line of small facts beneath it, and a picture and a badge when it has
+// them, in a grid or in a row that scrolls. It shows the first of what its source gives and says there is more when there is, and it only reads. It is the item model that a
+// later view of items would share.
 type Items struct {
 	At Pos
 	Headed
@@ -12,8 +12,8 @@ type Items struct {
 	// ID names this panel's view state in the address: "<ID>.limit" is how many it shows.
 	ID string
 
-	// Cards says each item is a card, and Scroll that the cards are in a row that scrolls and not a grid that wraps.
-	Cards, Scroll bool
+	// Scroll says that the cards are in a row that scrolls and not a grid that wraps.
+	Scroll bool
 
 	Title       string
 	Description string

@@ -432,7 +432,6 @@ const (
 	LoadForm LoadKind = iota
 	LoadEditor
 	LoadTable
-	LoadList
 	LoadCards
 	LoadCalendar
 	LoadDiff
@@ -450,7 +449,7 @@ const (
 	LoadExport
 )
 
-var loadKindNames = [...]string{"form", "editor", "table", "list", "cards", "calendar", "diff", "markdown", "upload", "toolbar", "when", "options", "export"}
+var loadKindNames = [...]string{"form", "editor", "table", "cards", "calendar", "diff", "markdown", "upload", "toolbar", "when", "options", "export"}
 
 // String is the kind's name, as a metric labels it: "form", "table", "when".
 func (k LoadKind) String() string {

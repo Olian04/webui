@@ -5370,7 +5370,7 @@ func (r *Renderer) itemList(v LoadedItems) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = c.ItemList(c.ItemListProps{Cards: v.Node.Cards, Scroll: v.Node.Scroll, Label: v.label()}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var237), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = c.ItemList(c.ItemListProps{Scroll: v.Node.Scroll, Label: v.label()}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var237), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -5666,7 +5666,7 @@ func itemBadge(f ir.Field, row any) templ.Component {
 
 // item is one item as the component takes it. A fact with no value is left out, so that a line is not a row of dashes.
 func (r *Renderer) item(v LoadedItems, i int, row any) c.ItemProps {
-	p := c.ItemProps{Card: v.Node.Cards, Image: picture(v.Node, row), Headline: itemHeadline(v, i, row)}
+	p := c.ItemProps{Image: picture(v.Node, row), Headline: itemHeadline(v, i, row)}
 	if v.Node.Badge != nil {
 		p.Badge = itemBadge(*v.Node.Badge, row)
 	}

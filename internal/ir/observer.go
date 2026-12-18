@@ -29,7 +29,6 @@ const (
 	LoadForm     = "form"
 	LoadEditor   = "editor"
 	LoadTable    = "table"
-	LoadList     = "list"
 	LoadCards    = "cards"
 	LoadCalendar = "calendar"
 	LoadDiff     = "diff"
@@ -42,7 +41,7 @@ const (
 )
 
 // LoadKinds are all of them.
-var LoadKinds = []string{LoadForm, LoadEditor, LoadTable, LoadList, LoadCards, LoadCalendar, LoadDiff, LoadMarkdown, LoadUpload, LoadToolbar, LoadWhen, LoadOptions, LoadExport}
+var LoadKinds = []string{LoadForm, LoadEditor, LoadTable, LoadCards, LoadCalendar, LoadDiff, LoadMarkdown, LoadUpload, LoadToolbar, LoadWhen, LoadOptions, LoadExport}
 
 // What an action can come to, as an Observer is told.
 const (

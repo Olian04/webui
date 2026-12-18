@@ -177,7 +177,7 @@ func TestWhatAPagedLoaderListsMustBeColumnsOfItsTableThatCanBeHandled(t *testing
 func TestAListsPagedLoaderCannotListColumns(t *testing.T) {
 	t.Parallel()
 
-	list := webui.List[queried]{
+	list := webui.Cards[queried]{
 		Title: "Things", Headline: qName,
 		Loader: webui.PagedLoader[queried]{
 			Load: func(context.Context, webui.PagedQuery) (webui.PagedWindow[queried], webui.Loaded) {

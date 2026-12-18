@@ -13,16 +13,15 @@ import (
 // ActivityPath is the Activity page, named by a constant so that the page of a day can lead back to it.
 const ActivityPath webui.PageID[webui.NoArgs] = "/activity"
 
-// The Activity page is what is new, rather than what there is: the pages above it are tables of rows and forms, and this one is lists of items that say what
-// happened, with a headline, a line of small facts and, where it has one, a picture. It is three of one idea. A List is a column of items; Cards are the same items as
-// a grid, or a row that scrolls; and each shows a few and a Show more link that shows more, in the address, so a copied link shows the same.
-//
-// The source of each is a plain list: it is asked for one more than is shown, which is how the panel knows there are more without counting them.
+// The Activity page is what is new, rather than what there is: the pages above it are the tables and forms of the things themselves, and this one says what happened, in a few
+// panels that each have a shape of their own. The open alerts and the releases are tables, which a visitor can sort and filter and which page when they have more; the
+// people on call are cards, with a picture of each, and the dashboards are cards in a row that scrolls sideways. Each shows a few and offers the rest in the address, so a copied
+// link shows the same.
 var Activity = webui.Page[webui.NoArgs]{
 	Path: ActivityPath,
 	View: webui.Stack{
 		webui.Split{
-			// The two views of what is new share one panel's place: only the tab that is selected is read.
+			// The two tables share one panel's place: only the tab that is selected is read.
 			webui.Tabs{
 				{Label: "Alerts", View: ActivityAlerts},
 				{Label: "Releases", View: ActivityReleases},
@@ -78,16 +77,14 @@ var ReleaseDay = webui.Page[ReleaseDayArgs]{
 		}
 		return nil
 	},
-	View: webui.List[Release]{
+	View: webui.Table[Release]{
 		Title: "Published",
 		Loader: webui.RowsLoader[Release]{Load: func(ctx context.Context) ([]Release, webui.Loaded) {
 			day, _ := time.Parse(time.DateOnly, webui.ArgsOf[ReleaseDayArgs](ctx).Date)
 			return service.ReleasesBetween(day, day.AddDate(0, 0, 1)), webui.Ready()
 		}},
-		Headline: releaseTitle,
-		Open:     webui.Href[Release]{URL: func(r Release) string { return r.Link }},
-		Meta:     []webui.Accessor[Release]{releaseAuthor, releaseDownloads},
-		Badge:    releaseChannel,
+		RowClick: webui.Href[Release]{URL: func(r Release) string { return r.Link }},
+		Columns:  []webui.Accessor[Release]{releaseTitle, releaseAuthor, releaseDownloads, releaseChannel},
 	},
 }
 
@@ -112,8 +109,6 @@ var ActivityCalendar = webui.Calendar[Release]{
 }
 
 var (
-	alertMessage = webui.String[Alert]{Label: "Message", Load: func(a Alert) string { return a.Message }}
-
 	releaseTitle     = webui.String[Release]{Label: "Title", Load: func(r Release) string { return r.Title }}
 	releaseAuthor    = webui.String[Release]{Label: "Author", Load: func(r Release) string { return r.Author }}
 	releaseAge       = webui.String[Release]{Label: "Age", Load: func(r Release) string { return r.Age + " ago" }}
@@ -147,44 +142,38 @@ var (
 	dashboardUpdated = webui.String[Dashboard]{Label: "Updated", Load: func(d Dashboard) string { return "changed " + d.Updated + " ago" }}
 )
 
-// ActivityAlerts is the open alerts, newest first, each leading to the alert's own page: an Open is a Link, a real anchor, which is left out for an item whose page
-// refuses the visitor. The severity is a badge beside the headline, which says it in words as well as in colour.
-var ActivityAlerts = webui.List[Alert]{
+// ActivityAlerts is the open alerts, newest first, each row leading to the alert's own page: a RowClick is a Link, a real anchor, which is left out for a row whose page
+// refuses the visitor. The severity is a badge, which says it in words as well as in colour. It shows four and pages.
+var ActivityAlerts = webui.Table[Alert]{
 	Title:       "Open alerts",
-	Description: "The same alerts as the Alerts page's table, as a list: a headline, the device and how long ago, and a badge for how bad. Show more shows more.",
+	Description: "The same alerts as the Alerts page's table, a few at a time: the device, how long ago, and how bad.",
 	PageSize:    4,
 	Loader: webui.RowsLoader[Alert]{Load: func(context.Context) ([]Alert, webui.Loaded) {
 		return service.OpenAlerts(), webui.Ready()
 	}},
-	Headline: alertMessage,
-	Open: webui.Link[Alert, AlertArgs]{
+	RowClick: webui.Link[Alert, AlertArgs]{
 		Page: AlertDetails,
 		Args: func(_ context.Context, a Alert) AlertArgs { return AlertArgs{ID: a.ID} },
 	},
-	Meta:  []webui.Accessor[Alert]{AlertDevice, Raised, Condition},
-	Badge: Severity,
+	Columns: []webui.Accessor[Alert]{Severity, Message, AlertDevice, Raised},
 }
 
-// ActivityReleases is what has been published. Each is on another site, so its headline is an Href: it opens a tab of its own and says so, with the mark that a link
-// to another site has everywhere else. The facts are in order under it, with a dot between them.
-var ActivityReleases = webui.List[Release]{
+// ActivityReleases is what has been published. Each is on another site, so a row is an Href: it opens a tab of its own, as a link to another site does everywhere else.
+var ActivityReleases = webui.Table[Release]{
 	Title:    "Releases",
 	PageSize: 4,
-	// A source that is asked for the first few: it is given the size of the window, and nothing else of the query.
-	Loader: webui.PagedLoader[Release]{Load: func(_ context.Context, q webui.PagedQuery) (webui.PagedWindow[Release], webui.Loaded) {
-		return webui.PagedWindow[Release]{Items: service.Releases(q.Limit)}, webui.Ready()
+	Loader: webui.RowsLoader[Release]{Load: func(context.Context) ([]Release, webui.Loaded) {
+		return service.Releases(1 << 10), webui.Ready()
 	}},
-	Headline: releaseTitle,
-	Open:     webui.Href[Release]{URL: func(r Release) string { return r.Link }},
-	Meta:     []webui.Accessor[Release]{releaseAuthor, releaseAge, releaseDownloads},
-	Badge:    releaseChannel,
+	RowClick: webui.Href[Release]{URL: func(r Release) string { return r.Link }},
+	Columns:  []webui.Accessor[Release]{releaseTitle, releaseAuthor, releaseAge, releaseDownloads, releaseChannel},
 }
 
-// ActivityOnCall is who looks after the collector: a list with a picture of each (an avatar, which is decoration, since the name is beside it) and a badge for whether they are on call.
-// The pictures are on this site (/art), so no origin is trusted; a picture from another origin needs TrustedOrigins, and is otherwise left out.
-var ActivityOnCall = webui.List[Person]{
+// ActivityOnCall is who looks after the collector: cards with a picture of each (an avatar, which is decoration, since the name is beside it) and a badge for whether they are on call.
+// The pictures are on this site (/art), so no origin is trusted; a picture from another origin needs TrustedOrigins, and is otherwise left out. It shows two and has a Show more.
+var ActivityOnCall = webui.Cards[Person]{
 	Title:    "People",
-	PageSize: 4,
+	PageSize: 2,
 	Loader: webui.RowsLoader[Person]{Load: func(context.Context) ([]Person, webui.Loaded) {
 		return service.OnCall(), webui.Ready()
 	}},

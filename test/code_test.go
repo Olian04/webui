@@ -88,7 +88,7 @@ func TestACodeIsCheckedWhenTheAppCompiles(t *testing.T) {
 	accepted(webui.Code[cmd]{Label: "Command", Load: load, Language: lang.PromQL}) // a language the editor lacks and the server has
 	accepted(webui.Code[cmd]{Label: "Command", Load: load})                        // plain text
 
-	refuses(t, editorErrors(t, webui.List[cmd]{
+	refuses(t, editorErrors(t, webui.Cards[cmd]{
 		Headline: webui.Code[cmd]{Label: "Command", Load: load, Language: lang.Shell},
 		Loader:   webui.RowsLoader[cmd]{Load: func(context.Context) ([]cmd, webui.Loaded) { return nil, webui.Ready() }},
 	}), "Headline", "Code")

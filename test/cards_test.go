@@ -87,11 +87,11 @@ func openStory(detail webui.Page[storyArgs]) webui.Link[story, storyArgs] {
 	return webui.Link[story, storyArgs]{Page: detail, Args: func(_ context.Context, p story) storyArgs { return storyArgs{ID: p.ID} }}
 }
 
-func TestAListIsAColumnOfItemsEachWithAHeadlineAndALineOfFacts(t *testing.T) {
+func TestCardsAreItemsEachWithAHeadlineAndALineOfFacts(t *testing.T) {
 	t.Parallel()
 
 	src := &listLoader{}
-	h := editorApp(webui.List[story]{
+	h := editorApp(webui.Cards[story]{
 		Title: "Latest", Loader: src.loader(), PageSize: 3,
 		Headline: pTitle, Meta: []webui.Accessor[story]{pAge, pPoints, pSource},
 	})
@@ -120,7 +120,7 @@ func TestASourceIsAskedForOneMoreThanIsShownAndShowMoreIsARealLinkThatAsksForMor
 	t.Parallel()
 
 	src := &listLoader{}
-	h := editorApp(webui.List[story]{Title: "Latest", Loader: src.loader(), PageSize: 2, Headline: pTitle})
+	h := editorApp(webui.Cards[story]{Title: "Latest", Loader: src.loader(), PageSize: 2, Headline: pTitle})
 
 	p := pageOf(t, h, "/admin/e")
 	assert.DeepEqual(t, src.asked(), []int{3})
@@ -146,46 +146,46 @@ func TestASourceIsAskedForOneMoreThanIsShownAndShowMoreIsARealLinkThatAsksForMor
 }
 
 // The address says how many, and a hand-edited one cannot ask a source for more than a list may show, or for fewer than it shows at first.
-func TestTheLimitInTheAddressIsHeldToWhatAListMayShow(t *testing.T) {
+func TestTheLimitInTheAddressIsHeldToWhatCardsMayShow(t *testing.T) {
 	t.Parallel()
 
 	src := &listLoader{}
-	h := editorApp(webui.List[story]{Title: "Latest", Loader: src.loader(), PageSize: 2, Headline: pTitle})
+	h := editorApp(webui.Cards[story]{Title: "Latest", Loader: src.loader(), PageSize: 2, Headline: pTitle})
 	for _, raw := range []string{"999999", "-5", "0", "x", ""} {
 		serve(h, http.MethodGet, "/admin/e?latest.limit="+raw)
 	}
 	assert.DeepEqual(t, src.asked(), []int{201, 3, 3, 3, 3})
 }
 
-func TestAListIsNamedInTheAddressByItsTitleAndTwoWithNoTitleAreTold(t *testing.T) {
+func TestCardsAreNamedInTheAddressByTheirTitleAndTwoWithNoTitleAreTold(t *testing.T) {
 	t.Parallel()
 
 	src := &listLoader{}
 	h := editorApp(webui.Stack{
-		webui.List[story]{Loader: src.loader(), PageSize: 1, Headline: pTitle},
-		webui.List[story]{Loader: src.loader(), PageSize: 1, Headline: pTitle},
+		webui.Cards[story]{Loader: src.loader(), PageSize: 1, Headline: pTitle},
+		webui.Cards[story]{Loader: src.loader(), PageSize: 1, Headline: pTitle},
 		webui.Cards[story]{Loader: src.loader(), PageSize: 1, Headline: pTitle},
 	})
 	body := serve(h, http.MethodGet, "/admin/e").Body.String()
-	assert.Contains(t, body, `href="/admin/e?list.limit=2"`)
-	assert.Contains(t, body, `href="/admin/e?list-2.limit=2"`)
+	assert.Contains(t, body, `href="/admin/e?cards.limit=2"`)
+	assert.Contains(t, body, `href="/admin/e?cards-2.limit=2"`)
 	assert.Contains(t, body, `href="/admin/e?cards.limit=2"`)
 
 	// The state of one is not another's.
 	asked := len(src.asked())
-	serve(h, http.MethodGet, "/admin/e?list-2.limit=3")
+	serve(h, http.MethodGet, "/admin/e?cards-2.limit=3")
 	got := src.asked()[asked:]
 	slices.Sort(got)                         // the panels of a page load at the same time, so the order they asked in is not fixed
 	assert.DeepEqual(t, got, []int{2, 2, 4}) // the first list and the cards at one past what they show, and the second list at three, which is four
 }
 
-func TestAListRefreshesAsAPanelOfItsOwn(t *testing.T) {
+func TestCardsRefreshAsAPanelOfTheirOwn(t *testing.T) {
 	t.Parallel()
 
 	src := &listLoader{}
 	h := editorApp(webui.Stack{
-		webui.List[story]{Title: "First", Loader: src.loader(), PageSize: 1, Headline: pTitle},
-		webui.List[story]{Title: "Second", Loader: src.loader(), PageSize: 2, Headline: pTitle},
+		webui.Cards[story]{Title: "First", Loader: src.loader(), PageSize: 1, Headline: pTitle},
+		webui.Cards[story]{Title: "Second", Loader: src.loader(), PageSize: 2, Headline: pTitle},
 	})
 	req := httptest.NewRequest(http.MethodGet, "/admin/e?second.limit=3", nil)
 	req.Header.Set("X-Webui-View", "p.1")
@@ -200,10 +200,10 @@ func TestAListRefreshesAsAPanelOfItsOwn(t *testing.T) {
 	assert.Equal(t, page.One(t, "the panel", p.Views()).Attr("data-view"), "p.1")
 }
 
-func TestAFailingListLoadFailsThePanelAndNotThePage(t *testing.T) {
+func TestFailingCardsLoadFailsThePanelAndNotThePage(t *testing.T) {
 	t.Parallel()
 
-	h := editorApp(webui.List[story]{
+	h := editorApp(webui.Cards[story]{
 		Title: "Latest", Headline: pTitle,
 		Loader: webui.RowsLoader[story]{Load: func(context.Context) ([]story, webui.Loaded) {
 			return nil, webui.Failed(errors.New("store secret-bucket is gone"))
@@ -217,10 +217,10 @@ func TestAFailingListLoadFailsThePanelAndNotThePage(t *testing.T) {
 	assert.Equal(t, len(p.ByRole("list", "")), 0)
 }
 
-func TestAListWithNoItemsSaysSoAndHasNoFoot(t *testing.T) {
+func TestCardsWithNoItemsSaySoAndHaveNoFoot(t *testing.T) {
 	t.Parallel()
 
-	h := editorApp(webui.List[story]{
+	h := editorApp(webui.Cards[story]{
 		Title: "Latest", Headline: pTitle,
 		Loader: webui.RowsLoader[story]{Load: func(context.Context) ([]story, webui.Loaded) { return nil, webui.Ready() }},
 	})
@@ -231,10 +231,10 @@ func TestAListWithNoItemsSaysSoAndHasNoFoot(t *testing.T) {
 }
 
 // A list of something that is still going asks to be asked again, as any panel does.
-func TestAListThatIsNotFinalIsAskedForAgain(t *testing.T) {
+func TestCardsThatAreNotFinalAreAskedForAgain(t *testing.T) {
 	t.Parallel()
 
-	h := editorApp(webui.List[story]{
+	h := editorApp(webui.Cards[story]{
 		Title: "Latest", Headline: pTitle,
 		Loader: webui.RowsLoader[story]{Load: func(context.Context) ([]story, webui.Loaded) {
 			return stories[:1], webui.Ready().RefreshAfter(5 * 1e9)
@@ -251,14 +251,14 @@ func TestAnHrefLeadsToAnotherSiteAndALinkLeadsInTheApp(t *testing.T) {
 	src := &listLoader{}
 	_, detail := listPages(webui.Stack{}, nil)
 
-	external, _ := listPages(webui.List[story]{Title: "Latest", Loader: src.loader(), PageSize: 1, Headline: pTitle, Open: webui.Href[story]{URL: pLink}}, nil)
+	external, _ := listPages(webui.Cards[story]{Title: "Latest", Loader: src.loader(), PageSize: 1, Headline: pTitle, Open: webui.Href[story]{URL: pLink}}, nil)
 	out := itemLinks(pageOf(t, external, "/admin/e"))
 	assert.Equal(t, len(out), 1)
 	assert.Equal(t, out[0].Href, "https://wealthfolio.app/")
 	assert.True(t, out[0].NewTab)
 	assert.True(t, strings.HasPrefix(out[0].Name, "Show HN: Wealthfolio") && strings.HasSuffix(out[0].Name, "(opens in a new tab)")) // and a reader is told so
 
-	inApp, _ := listPages(webui.List[story]{Title: "Latest", Loader: src.loader(), PageSize: 1, Headline: pTitle, Open: openStory(detail)}, nil)
+	inApp, _ := listPages(webui.Cards[story]{Title: "Latest", Loader: src.loader(), PageSize: 1, Headline: pTitle, Open: openStory(detail)}, nil)
 	assert.DeepEqual(t, itemLinks(pageOf(t, inApp, "/admin/e")), []page.Link{{Name: "Show HN: Wealthfolio", Href: "/admin/story/a"}})
 }
 
@@ -274,7 +274,7 @@ func TestAnItemWhosePageRefusesTheVisitorIsNotALink(t *testing.T) {
 		}
 		return nil
 	}
-	h, _ := listPages(webui.List[story]{Title: "Latest", Loader: src.loader(), PageSize: 2, Headline: pTitle, Open: openStory(detail)}, refuses)
+	h, _ := listPages(webui.Cards[story]{Title: "Latest", Loader: src.loader(), PageSize: 2, Headline: pTitle, Open: openStory(detail)}, refuses)
 	p := pageOf(t, h, "/admin/e")
 	assert.DeepEqual(t, itemLinks(p), []page.Link{{Name: "Show HN: Wealthfolio", Href: "/admin/story/a"}})
 	assert.Contains(t, p.Root().Text(), "Nginx has moved to GitHub") // still there, as text
@@ -284,7 +284,7 @@ func TestABadgeIsDrawnBesideTheHeadlineAsItIsInACell(t *testing.T) {
 	t.Parallel()
 
 	src := &listLoader{}
-	h := editorApp(webui.List[story]{Title: "Latest", Loader: src.loader(), PageSize: 3, Headline: pTitle, Badge: pKind})
+	h := editorApp(webui.Cards[story]{Title: "Latest", Loader: src.loader(), PageSize: 3, Headline: pTitle, Badge: pKind})
 	got := items(pageOf(t, h, "/admin/e"))
 	assert.Equal(t, len(got), 3)
 	live := 0 // the live one says Live in words, and not only in red
@@ -322,7 +322,7 @@ func TestAPictureIsDrawnFromThisSiteOrATrustedOriginAndFromNowhereElse(t *testin
 			t.Parallel()
 
 			image := tc.image
-			h := editorApp(webui.List[story]{
+			h := editorApp(webui.Cards[story]{
 				Title: "Latest", Headline: pTitle, TrustedOrigins: []string{"https://cdn.example.com"},
 				Loader: webui.RowsLoader[story]{Load: func(context.Context) ([]story, webui.Loaded) {
 					return []story{{ID: "a", Title: "X"}}, webui.Ready()
@@ -351,10 +351,10 @@ func TestThePolicyOfAPageThatTrustsAnOriginForPicturesHasItAndNoOtherPageDoes(t 
 
 	src := &listLoader{}
 	with := webui.Page[webui.NoArgs]{Path: "/with", View: webui.Stack{
-		webui.List[story]{Title: "A", Loader: src.loader(), Headline: pTitle, Image: func(story) string { return "" }, TrustedOrigins: []string{"https://a.example", "https://shared.example"}},
+		webui.Cards[story]{Title: "A", Loader: src.loader(), Headline: pTitle, Image: func(story) string { return "" }, TrustedOrigins: []string{"https://a.example", "https://shared.example"}},
 		webui.Cards[story]{Title: "B", Loader: src.loader(), Headline: pTitle, Image: func(story) string { return "" }, TrustedOrigins: []string{"https://shared.example", "https://B.example:443"}},
 	}}
-	without := webui.Page[webui.NoArgs]{Path: "/without", View: webui.List[story]{Title: "C", Loader: src.loader(), Headline: pTitle}}
+	without := webui.Page[webui.NoArgs]{Path: "/without", View: webui.Cards[story]{Title: "C", Loader: src.loader(), Headline: pTitle}}
 	h := webui.App{Pages: webui.Pages{with, without}}.MustCompile("/admin")
 
 	want := strings.Replace(basePolicy, "img-src 'self' data:", "img-src 'self' data: https://a.example https://shared.example https://b.example", 1)
@@ -404,14 +404,14 @@ func TestACardsGridThatWrapsIsWhatScrollsAndARowOfThemIsNot(t *testing.T) {
 	assert.Equal(t, len(row.ByAttr("data-items", "")), 0) // a row's height never changes
 }
 
-// A List and a Tabs make the widget with two views of what is new: only the selected tab is read.
-func TestTabsOfListsAreReadOnlyForTheSelectedTab(t *testing.T) {
+// Cards and a Tabs make the widget with two views of what is new: only the selected tab is read.
+func TestTabsOfCardsAreReadOnlyForTheSelectedTab(t *testing.T) {
 	t.Parallel()
 
 	first, second := &listLoader{}, &listLoader{}
 	h := editorApp(webui.Tabs{
-		{Label: "Hacker News", View: webui.List[story]{Title: "Hacker News", Loader: first.loader(), Headline: pTitle}},
-		{Label: "Lobsters", View: webui.List[story]{Title: "Lobsters", Loader: second.loader(), Headline: pTitle}},
+		{Label: "Hacker News", View: webui.Cards[story]{Title: "Hacker News", Loader: first.loader(), Headline: pTitle}},
+		{Label: "Lobsters", View: webui.Cards[story]{Title: "Lobsters", Loader: second.loader(), Headline: pTitle}},
 	})
 	serve(h, http.MethodGet, "/admin/e")
 	assert.Equal(t, len(first.asked()), 1)
@@ -422,7 +422,7 @@ func TestTabsOfListsAreReadOnlyForTheSelectedTab(t *testing.T) {
 
 // ------------------------------------------------------------------- validate
 
-func TestAListOrCardsThatCannotBeDrawnIsACompileError(t *testing.T) {
+func TestCardsThatCannotBeDrawnAreACompileError(t *testing.T) {
 	t.Parallel()
 
 	load := (&listLoader{}).loader()
@@ -430,18 +430,18 @@ func TestAListOrCardsThatCannotBeDrawnIsACompileError(t *testing.T) {
 		body  webui.View
 		names []string
 	}{
-		"no load":               {webui.List[story]{Headline: pTitle}, []string{"List", "Load"}},
-		"no headline":           {webui.List[story]{Loader: load}, []string{"List.Headline"}},
-		"a group headline":      {webui.List[story]{Loader: load, Headline: webui.Group[story]{pTitle}}, []string{"List.Headline", "Group"}},
-		"a headline no load":    {webui.List[story]{Loader: load, Headline: webui.String[story]{Label: "T"}}, []string{"List.Headline", "Load"}},
-		"a meta no label":       {webui.List[story]{Loader: load, Headline: pTitle, Meta: []webui.Accessor[story]{webui.String[story]{Load: pTitle.Load}}}, []string{"List.Meta[0]", "Label"}},
-		"a negative page":       {webui.List[story]{Loader: load, Headline: pTitle, PageSize: -1}, []string{"List.PageSize"}},
-		"an href with no url":   {webui.List[story]{Loader: load, Headline: pTitle, Open: webui.Href[story]{}}, []string{"List.Open", "Href", "URL"}},
-		"a url headline":        {webui.List[story]{Loader: load, Headline: webui.URL[story]{Label: "T", Load: pLink}}, []string{"List.Headline", "URL"}},
-		"a badge no load":       {webui.List[story]{Loader: load, Headline: pTitle, Badge: webui.Select[story, string]{Label: "K"}}, []string{"List.Badge", "Load"}},
-		"a badge with a store":  {webui.List[story]{Loader: load, Headline: pTitle, Badge: webui.Select[story, string]{Label: "K", Load: pKind.Load, Store: func(*story, []string) {}, Options: pKind.Options}}, []string{"List.Badge", "Store"}},
-		"a bad origin":          {webui.List[story]{Loader: load, Headline: pTitle, Image: func(story) string { return "" }, TrustedOrigins: []string{"http://x.example"}}, []string{"\"http://x.example\"", "List.TrustedOrigins[0]"}},
-		"origins and no image":  {webui.List[story]{Loader: load, Headline: pTitle, TrustedOrigins: []string{"https://x.example"}}, []string{"List", "TrustedOrigins", "Image"}},
+		"no load":               {webui.Cards[story]{Headline: pTitle}, []string{"Cards", "Load"}},
+		"no headline":           {webui.Cards[story]{Loader: load}, []string{"Cards.Headline"}},
+		"a group headline":      {webui.Cards[story]{Loader: load, Headline: webui.Group[story]{pTitle}}, []string{"Cards.Headline", "Group"}},
+		"a headline no load":    {webui.Cards[story]{Loader: load, Headline: webui.String[story]{Label: "T"}}, []string{"Cards.Headline", "Load"}},
+		"a meta no label":       {webui.Cards[story]{Loader: load, Headline: pTitle, Meta: []webui.Accessor[story]{webui.String[story]{Load: pTitle.Load}}}, []string{"Cards.Meta[0]", "Label"}},
+		"a negative page":       {webui.Cards[story]{Loader: load, Headline: pTitle, PageSize: -1}, []string{"Cards.PageSize"}},
+		"an href with no url":   {webui.Cards[story]{Loader: load, Headline: pTitle, Open: webui.Href[story]{}}, []string{"Cards.Open", "Href", "URL"}},
+		"a url headline":        {webui.Cards[story]{Loader: load, Headline: webui.URL[story]{Label: "T", Load: pLink}}, []string{"Cards.Headline", "URL"}},
+		"a badge no load":       {webui.Cards[story]{Loader: load, Headline: pTitle, Badge: webui.Select[story, string]{Label: "K"}}, []string{"Cards.Badge", "Load"}},
+		"a badge with a store":  {webui.Cards[story]{Loader: load, Headline: pTitle, Badge: webui.Select[story, string]{Label: "K", Load: pKind.Load, Store: func(*story, []string) {}, Options: pKind.Options}}, []string{"Cards.Badge", "Store"}},
+		"a bad origin":          {webui.Cards[story]{Loader: load, Headline: pTitle, Image: func(story) string { return "" }, TrustedOrigins: []string{"http://x.example"}}, []string{"\"http://x.example\"", "Cards.TrustedOrigins[0]"}},
+		"origins and no image":  {webui.Cards[story]{Loader: load, Headline: pTitle, TrustedOrigins: []string{"https://x.example"}}, []string{"Cards", "TrustedOrigins", "Image"}},
 		"cards, no load":        {webui.Cards[story]{Headline: pTitle}, []string{"Cards", "Load"}},
 		"an unknown layout":     {webui.Cards[story]{Loader: load, Headline: pTitle, Layout: webui.CardLayout(7)}, []string{"CardLayout(7)", "Cards.Layout"}},
 		"cards, a bad headline": {webui.Cards[story]{Loader: load}, []string{"Cards.Headline"}},
@@ -460,7 +460,7 @@ func TestAnOpenIsCheckedLikeAnyLink(t *testing.T) {
 
 	elsewhere := webui.Page[webui.NoArgs]{Path: "/elsewhere", View: webui.Stack{}}
 	lost := webui.Link[story, webui.NoArgs]{Page: elsewhere, Args: func(context.Context, story) webui.NoArgs { return webui.NoArgs{} }}
-	got := editorErrors(t, webui.List[story]{Loader: (&listLoader{}).loader(), Headline: pTitle, Open: lost})
+	got := editorErrors(t, webui.Cards[story]{Loader: (&listLoader{}).loader(), Headline: pTitle, Open: lost})
 	refuses(t, got, `"/elsewhere"`)
 }
 
@@ -470,7 +470,7 @@ func TestAnHrefIsCheckedAtEveryItemAndALinkThatIsNotOneIsText(t *testing.T) {
 	t.Parallel()
 
 	src := &listLoader{}
-	h, _ := listPages(webui.List[story]{Title: "Latest", Loader: src.loader(), PageSize: 5, Headline: pTitle, Open: webui.Href[story]{URL: func(s story) string {
+	h, _ := listPages(webui.Cards[story]{Title: "Latest", Loader: src.loader(), PageSize: 5, Headline: pTitle, Open: webui.Href[story]{URL: func(s story) string {
 		if s.ID == "b" {
 			return "javascript:alert(1)"
 		}
@@ -501,7 +501,7 @@ func TestAnActionOnAnItemRunsWithTheItemThatTheKeyNames(t *testing.T) {
 		},
 	}
 	src := &listLoader{}
-	h := editorApp(webui.List[story]{Title: "Latest", Loader: src.loader(), PageSize: 5, Headline: pTitle, Open: open, Key: func(s story) string { return s.ID }})
+	h := editorApp(webui.Cards[story]{Title: "Latest", Loader: src.loader(), PageSize: 5, Headline: pTitle, Open: open, Key: func(s story) string { return s.ID }})
 	p := pageOf(t, h, "/admin/e")
 
 	view, _ := p.Field("_view")
@@ -528,28 +528,28 @@ func TestAnActionOnAnItemIsCheckedWhenTheAppCompiles(t *testing.T) {
 
 	load := (&listLoader{}).loader()
 	run := func(context.Context, story) (webui.Outcome, error) { return webui.Success("done"), nil }
-	refuses(t, editorErrors(t, webui.List[story]{Loader: load, Headline: pTitle, Open: webui.Action[story]{Run: run}}), "List.Open", "Key")
 	refuses(t, editorErrors(t, webui.Cards[story]{Loader: load, Headline: pTitle, Open: webui.Action[story]{Run: run}}), "Cards.Open", "Key")
-	refuses(t, editorErrors(t, webui.List[story]{Loader: load, Headline: pTitle, Key: func(s story) string { return s.ID }, Open: webui.Action[story]{Run: run, Confirm: "Sure?"}}), "List.Open", "Confirm")
-	refuses(t, editorErrors(t, webui.List[story]{Loader: load, Headline: pTitle, Key: func(s story) string { return s.ID }, Open: webui.Action[story]{}}), "List.Open", "Run")
+	refuses(t, editorErrors(t, webui.Cards[story]{Loader: load, Headline: pTitle, Open: webui.Action[story]{Run: run}}), "Cards.Open", "Key")
+	refuses(t, editorErrors(t, webui.Cards[story]{Loader: load, Headline: pTitle, Key: func(s story) string { return s.ID }, Open: webui.Action[story]{Run: run, Confirm: "Sure?"}}), "Cards.Open", "Confirm")
+	refuses(t, editorErrors(t, webui.Cards[story]{Loader: load, Headline: pTitle, Key: func(s story) string { return s.ID }, Open: webui.Action[story]{}}), "Cards.Open", "Run")
 }
 
 // A list takes any kind of Loader, as a table does, and asks it for the first items: one more than it shows, to know there are more, from the start, with no sort and no filter.
-func TestAListTakesAnyKindOfLoaderAndAsksForTheFirstItems(t *testing.T) {
+func TestCardsTakeAnyKindOfLoaderAndAskForTheFirstItems(t *testing.T) {
 	t.Parallel()
 
 	shown := func(body string) int { return len(items(page.Parse(t, body))) }
 	more := `Show more`
 
 	// Every item at hand: the library shows the first of them.
-	rows := editorApp(webui.List[story]{Title: "Latest", PageSize: 2, Headline: pTitle, Loader: webui.RowsLoader[story]{Load: func(context.Context) ([]story, webui.Loaded) { return stories, webui.Ready() }}})
+	rows := editorApp(webui.Cards[story]{Title: "Latest", PageSize: 2, Headline: pTitle, Loader: webui.RowsLoader[story]{Load: func(context.Context) ([]story, webui.Loaded) { return stories, webui.Ready() }}})
 	body := serve(rows, http.MethodGet, "/admin/e").Body.String()
 	assert.Equal(t, shown(body), 2)
 	assert.Contains(t, body, more)
 
 	// A source that pages: handed the window of the first items, and nothing else of a table's query.
 	var asked webui.PagedQuery
-	paged := editorApp(webui.List[story]{Title: "Latest", PageSize: 2, Headline: pTitle, Loader: webui.PagedLoader[story]{Load: func(_ context.Context, q webui.PagedQuery) (webui.PagedWindow[story], webui.Loaded) {
+	paged := editorApp(webui.Cards[story]{Title: "Latest", PageSize: 2, Headline: pTitle, Loader: webui.PagedLoader[story]{Load: func(_ context.Context, q webui.PagedQuery) (webui.PagedWindow[story], webui.Loaded) {
 		asked = q
 		return webui.PagedWindow[story]{Items: stories[:min(q.Limit, len(stories))]}, webui.Ready()
 	}}})
@@ -563,7 +563,7 @@ func TestAListTakesAnyKindOfLoaderAndAsksForTheFirstItems(t *testing.T) {
 	// A source that pages by a cursor: the first page, of that size.
 	var after string
 	var limit int
-	feed := editorApp(webui.List[story]{Title: "Latest", PageSize: 2, Headline: pTitle, Loader: webui.FeedLoader[story]{Load: func(_ context.Context, a string, n int) ([]story, string, webui.Loaded) {
+	feed := editorApp(webui.Cards[story]{Title: "Latest", PageSize: 2, Headline: pTitle, Loader: webui.FeedLoader[story]{Load: func(_ context.Context, a string, n int) ([]story, string, webui.Loaded) {
 		after, limit = a, n
 		return stories[:min(n, len(stories))], "next", webui.Ready()
 	}}})

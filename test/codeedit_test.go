@@ -211,7 +211,7 @@ func TestCodeThatIsEditedOrReadHasADialogThatHoldsItOnce(t *testing.T) {
 func TestCodeInAnItemHasItsDialogAndAnIdThatIsUnique(t *testing.T) {
 	t.Parallel()
 
-	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/j", View: webui.List[cmd]{
+	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/j", View: webui.Cards[cmd]{
 		Headline: cmdName, Meta: []webui.Accessor[cmd]{cmdCommand, cmdQuery},
 		Loader: webui.RowsLoader[cmd]{Load: func(context.Context) ([]cmd, webui.Loaded) { return cmds[:2], webui.Ready() }},
 	}}}}.MustCompile("/admin")

@@ -94,13 +94,13 @@ func TestABadgeOfAListIsASelectOfAnyType(t *testing.T) {
 		return []job{{Name: "x", Phases: []phase{phaseDone}}}, webui.Ready()
 	}}
 	list := func(badge webui.SelectLike[job]) webui.View {
-		return webui.List[job]{Title: "Jobs", Loader: rows, Headline: jobName, Badge: badge}
+		return webui.Cards[job]{Title: "Jobs", Loader: rows, Headline: jobName, Badge: badge}
 	}
 	assert.NoError(t, compileOf(list(nil)))
 	assert.NoError(t, compileOf(list(webui.Select[job, phase]{Label: "Phase", Load: jobPhases.Load, Options: jobPhases.Options})))
 	assert.NoError(t, compileOf(list(webui.Select[job, string]{Label: "Phase", Load: func(j job) []string { return []string{string(j.Phases[0])} }})))
-	refuses(t, editorErrors(t, list(webui.Select[job, phase]{Label: "Phase"})), "List.Badge", "no Load")
-	refuses(t, editorErrors(t, list(jobPhases)), "List.Badge", "Store")
+	refuses(t, editorErrors(t, list(webui.Select[job, phase]{Label: "Phase"})), "Cards.Badge", "no Load")
+	refuses(t, editorErrors(t, list(jobPhases)), "Cards.Badge", "Store")
 
 	h := streamApp(list(webui.Select[job, phase]{Label: "Phase", Load: jobPhases.Load, Options: jobPhases.Options}))
 	assert.Equal(t, len(pageOf(t, h, "/admin/p").ByText("Done")), 1)

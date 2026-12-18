@@ -149,7 +149,7 @@
 // # Layouts
 //
 // A page shows one [View], which is a panel or a layout. A panel loads its own data and refreshes on
-// its own: [Table], [Form], [Editor], [Diff], [Markdown], [List], [Cards], [Calendar], a [Toolbar], which is a row of
+// its own: [Table], [Form], [Editor], [Diff], [Markdown], [Cards], [Calendar], a [Toolbar], which is a row of
 // controls and the values of its forms and has no frame, and a [FileUpload], which is for sending one large file.
 // A layout arranges other Views, and nests: [Stack], [Split], [When] and [Tabs]:
 //
@@ -472,7 +472,7 @@
 //     and Next, and says which rows it shows. A column can be sorted, but only the page
 //     on screen, which the footer says; the next page is ordered within itself.
 //
-// A [List] and [Cards] take a Loader too, and ask it for the first items only (a window of the first rows, one more than they show), so a list of what is at hand is a [RowsLoader].
+// [Cards] take a Loader too, and ask it for the first items only (a window of the first rows, one more than they show), so items that are at hand are a [RowsLoader].
 //
 // Every column header is a sort link with a filter beside it: a text box, a minimum
 // and maximum for a number, or a choice among the values of a [Select]. A column that
@@ -903,16 +903,16 @@
 //
 // # Items
 //
-// A [List] lists items of a model: each a headline over a line of small facts, with a badge beside the headline and a picture when it has them. [Cards] are the same
-// items as boxes, in a grid that wraps or, with Layout: CardsScroll, a row that scrolls sideways. They are for what is new, where a [Table] would be a column of cells.
+// [Cards] show items of a model, each a box: a picture over a headline, a line of small facts, and a badge beside the headline, in a grid that wraps or, with Layout:
+// CardsScroll, a row that scrolls sideways. They are for items that are looked at as much as read, where a [Table] would be a column of cells.
 //
 // Their source is Load(ctx, limit), a plain list, which is asked for one more than is shown so that the panel knows there is more. It shows PageSize items, five when that is left zero, and a Show more
 // link that shows that many more: a real link to the same page with the panel's name and ".limit" in the address, so it works without script and a copied link shows the same, and with
-// script it replaces the list in place. A headline is an accessor for text. Where it leads is Open, a [Control]: a [Link] to a page of the app (an item whose page refuses the visitor is text), an [Href], an
+// script it replaces the cards in place. A headline is an accessor for text. Where it leads is Open, a [Control]: a [Link] to a page of the app (an item whose page refuses the visitor is text), an [Href], an
 // address that opens in a tab of its own, or an [Action], which is handed the item (found again by Key) and makes the headline a button. Meta are the small facts, shown as they are in a cell and separated by a dot, and a fact with no value is left out. Badge is a [Select].
 //
 // Image is the URL of a picture: a path on this site, or an https address from one of TrustedOrigins, which are written as they are for [Markdown] and which the page's content security
-// policy then allows for this page and no other. A picture from anywhere else is not drawn. See [ExampleList].
+// policy then allows for this page and no other. A picture from anywhere else is not drawn. See [ExampleCards].
 //
 // # Calendar
 //
