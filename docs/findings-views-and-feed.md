@@ -86,3 +86,20 @@ Observations, for the session:
 - Cards and Table stay two views: columns are a Table's model and slots are a card's; close programmatically, different conceptually and semantically (so option C, `Table{Layout: Cards}`, is out).
 - A Paged source has a total and not the whole set, and the source does the work; only a Feed source truly cannot be filtered or sorted.
 - The query controls of Cards come from the Table's machinery, and **which are enabled depends on what the Loader supports** (as a Table's already do: a Feed has no filters, and its sort is of a page). Open still: pager or Show more for a queried set.
+
+### Fourth note: the Table's pager, extracted and used by every view that has a Loader
+
+The owner: the Table's pager is the more stable one, and can be extracted and reused in every place that has a Loader and has to control what is loaded by hand.
+
+What the code says. There are already two pagers in `internal/render/templates/components/table.templ`: `Pager` (offset windows, with a total) and `CursorPager` (First page, Previous, Next, for a `FeedLoader`, which holds the cursor, the first row's number and the pages before it in the address). So the pager already **adapts to the kind of Loader**; what is Table's is the state around it (`pagerLinks`, `pager` in `render/table.go`, the paging parameters and the window arithmetic in the runtime). The extraction is of that model, so that a `List`/Feed and `Cards` use it too, and `Show more` (`<name>.limit`, accumulating, `data-more`) is retired.
+
+For:
+- One way to control what is loaded, in every Loader-backed view (rubric: one idea, not a second spelling). Today a list says "N shown" and Show more, a table says "Showing 1-25 of 140" and pages; a visitor learns two.
+- A page is a fixed number of items, so **the panel's height is stable by construction**. That is what PR #262 had to hold by script on Show more (and the foot that had to keep its height); with a pager those two go away where Show more goes. It is also a no-script answer, not a script patch.
+- Capability follows the Loader as agreed above: Rows and Paged get the offset pager with a total, a Feed gets the cursor pager.
+
+Against, or open:
+- **Show more accumulates; a pager replaces.** For a set that is browsed (Cards) the pager is right. For a Feed that is *read in time* the reader may want to keep what is read and load older entries under it. The cursor pager's Previous/Next is the existing answer for a log source, and an offset pager on a log that gets new items at the head shifts under the reader (rows repeat or skip), which is why the Feed source is cursor-based. Whether a Feed uses the cursor pager, or keeps a "load older" of its own, is the open question; the lean is the cursor pager, so there is one model, and "newer/older" wording for time.
+- **Addresses change.** `<name>.limit` goes; `<name>.offset` (and the cursor parameters) are used. Copied links of lists break; it is a prerelease.
+- **What else has a Loader.** `Table`, `List`/Feed, `Cards`; the export follows a Loader to its end, and `Calendar` has its own `Load(ctx, Span)` and is not one. A search result list (`Hit`) is not a Loader either.
+- **Live append** (ixq) interacts with page 1 only: the first page is the live one.
