@@ -610,7 +610,7 @@ html.js .search-submit {
   gap: 8px;
 }
 
-/* Items are cards, in a grid that wraps or a row that scrolls sideways. An item is a headline, a badge and a line of small
+/* Items are cards, in a grid that wraps. An item is a headline, a badge and a line of small
    facts, and a picture when it has one; the picture is a fixed box so that a page does not move as it loads. */
 .items-body {
   padding: 0;
@@ -627,7 +627,7 @@ html.js .search-submit {
   min-width: 0;
 }
 /* A grid of cards scrolls past the height a table panel is capped at. Show more keeps the height it had (script) and scrolls inside it. */
-.cards:not(.cards-row) {
+.cards {
   max-height: max(16rem, calc(100vh - var(--content-chrome)));
   max-height: max(16rem, calc(100dvh - var(--content-chrome)));
   overflow-y: auto;
@@ -733,25 +733,6 @@ button.item-button {
 .item-card .item-main {
   width: 100%;
   padding: 10px 12px;
-}
-.cards-scroller {
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain;
-  scroll-padding-inline: 12px;
-  /* Overflow clips at the padding edge. A transparent border, not padding on the
-     flex row, is the gutter: a row's padding-right is dropped from the scroll
-     width, and a card would otherwise be cut flush with the panel. */
-  border-inline: 12px solid transparent;
-}
-.cards-row {
-  display: flex;
-  align-items: stretch;
-  padding: 12px 0; /* .cards already pads 12px on all sides; the inline pad is the scroller's border */
-}
-.cards-row .item-card {
-  flex: 0 0 220px;
-  scroll-snap-align: start;
 }
 
 /* the app's menu: the button in the top bar and the list of its own links behind it */

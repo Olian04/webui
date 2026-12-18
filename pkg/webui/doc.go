@@ -903,8 +903,7 @@
 //
 // # Items
 //
-// [Cards] show items of a model, each a box: a picture over a headline, a line of small facts, and a badge beside the headline, in a grid that wraps or, with Layout:
-// CardsScroll, a row that scrolls sideways. They are for items that are looked at as much as read, where a [Table] would be a column of cells.
+// [Cards] show items of a model, each a box: a picture over a headline, a line of small facts, and a badge beside the headline, in a grid that wraps. They are for items that are looked at as much as read, where a [Table] would be a column of cells.
 //
 // Their source is Load(ctx, limit), a plain list, which is asked for one more than is shown so that the panel knows there is more. It shows PageSize items, five when that is left zero, and a Show more
 // link that shows that many more: a real link to the same page with the panel's name and ".limit" in the address, so it works without script and a copied link shows the same, and with

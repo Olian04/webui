@@ -1183,7 +1183,7 @@ templ (r *Renderer) Items(v LoadedItems) {
 
 // itemList is the items, one after the other.
 templ (r *Renderer) itemList(v LoadedItems) {
-	@c.ItemList(c.ItemListProps{Scroll: v.Node.Scroll, Label: v.label()}) {
+	@c.ItemList(c.ItemListProps{}) {
 		for i, row := range v.Rows {
 			@c.Item(r.item(v, i, row))
 		}

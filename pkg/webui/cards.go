@@ -9,7 +9,7 @@ import (
 	"github.com/Olian04/webui/internal/markdown"
 )
 
-// Cards is a panel of items of a model, each a card: a picture over a headline, a badge and a line of small facts, in a grid that wraps or a row that scrolls. It is for
+// Cards is a panel of items of a model, each a card: a picture over a headline, a badge and a line of small facts, in a grid that wraps. It is for
 // items that are looked at as much as read, such as videos, products or people.
 //
 // It shows the first of what its Loader gives it, and, when there are more, a Show more link that shows PageSize more: a real link, so it works without
@@ -72,21 +72,7 @@ type Cards[M any] struct {
 	// TrustedOrigins are the origins that serve the pictures of Image besides this site, each written as https://host or https://host:port, with nothing after it, as
 	// they are for a [Markdown]. The content security policy of a page with a panel that names origins has them in its img-src, and no other page does.
 	TrustedOrigins []string
-
-	// Layout is a grid that wraps, which is the default, or a row that scrolls.
-	Layout CardLayout
 }
-
-// CardLayout is how the cards of a [Cards] are laid out: a closed set, with CardsGrid as the zero value.
-type CardLayout uint8
-
-const (
-	// CardsGrid wraps the cards into rows, as many to a row as there is room for. It is the default.
-	CardsGrid CardLayout = iota
-
-	// CardsScroll puts the cards in one row that scrolls sideways, with each card snapping into place. It can be reached and moved by the keyboard.
-	CardsScroll
-)
 
 // ASSERT: Cards implements View
 var _ View = Cards[struct{}]{}
@@ -94,7 +80,6 @@ var _ View = Cards[struct{}]{}
 // itemsSpec is the item model of a panel of items, validated and lowered in one place: what a Cards is, and what a later view of items would share.
 type itemsSpec[M any] struct {
 	what     string // "Cards"
-	scroll   bool
 	title    string
 	id       string
 	desc     string
@@ -109,12 +94,11 @@ type itemsSpec[M any] struct {
 	image    func(M) string
 	badge    SelectLike[M]
 	origins  []string
-	layout   CardLayout
 }
 
 func (c Cards[M]) spec() itemsSpec[M] {
 	return itemsSpec[M]{
-		what: "Cards", scroll: c.Layout == CardsScroll, layout: c.Layout, title: c.Title, id: c.ID, desc: c.Description, head: c.HeadActions, loader: c.Loader, pageSize: c.PageSize,
+		what: "Cards", title: c.Title, id: c.ID, desc: c.Description, head: c.HeadActions, loader: c.Loader, pageSize: c.PageSize,
 		headline: c.Headline, open: c.Open, key: c.Key, meta: c.Meta, image: c.Image, badge: c.Badge, origins: c.TrustedOrigins,
 	}
 }
@@ -170,11 +154,6 @@ func (s itemsSpec[M]) validate(v *viewValidator) {
 	if len(s.origins) > 0 && s.image == nil {
 		v.add(ErrConflict, s.what+" has TrustedOrigins and no Image", "Origins are trusted to serve pictures: set Image, or remove them.")
 	}
-	switch s.layout {
-	case CardsGrid, CardsScroll:
-	default:
-		v.add(ErrInvalid, fmt.Sprintf("Cards.Layout is the unknown CardLayout(%d)", s.layout), "Use CardsGrid, which wraps, or CardsScroll, a row that scrolls.")
-	}
 }
 
 // defaultItems is how many items a list shows when it does not say.
@@ -182,7 +161,7 @@ const defaultItems = 5
 
 func (s itemsSpec[M]) lower(at ir.Pos) ir.Node {
 	n := &ir.Items{
-		At: at, Scroll: s.scroll, ID: s.id, Title: s.title, Description: s.desc, PageSize: defaultItems,
+		At: at, ID: s.id, Title: s.title, Description: s.desc, PageSize: defaultItems,
 		Headline: fieldOf[M](s.headline, "h"),
 		Meta:     lowerAccessors(s.meta, "m"),
 	}

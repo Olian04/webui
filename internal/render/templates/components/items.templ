@@ -1,23 +1,12 @@
 package components
 
-// ItemListProps is a set of cards: in a grid that wraps, or in a row that scrolls sideways.
-type ItemListProps struct {
-	Scroll bool
-	Label  string // names the row that scrolls to a reader who is told it is one
-}
+// ItemListProps is a set of cards, in a grid that wraps.
+type ItemListProps struct{}
 
 templ ItemList(p ItemListProps) {
-	if p.Scroll {
-		<div class="cards-scroller" tabindex="0" role="region" aria-label={ p.Label + ", scrolls sideways" }>
-			<ul class="cards cards-row">
-				{ children... }
-			</ul>
-		</div>
-	} else {
-		<ul class="cards" data-items>
-			{ children... }
-		</ul>
-	}
+	<ul class="cards" data-items>
+		{ children... }
+	</ul>
 }
 
 // ItemProps is one item, as a card. Image is an address that has been checked: the picture is decoration and has no text of its own, since the headline
