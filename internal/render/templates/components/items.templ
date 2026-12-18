@@ -15,11 +15,11 @@ templ ItemList(p ItemListProps) {
 			</ul>
 		</div>
 	} else if p.Cards {
-		<ul class="cards">
+		<ul class="cards" data-items>
 			{ children... }
 		</ul>
 	} else {
-		<ul class="list">
+		<ul class="list" data-items>
 			{ children... }
 		</ul>
 	}

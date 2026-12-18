@@ -268,7 +268,7 @@
     return next;
   }
 
-  async function refreshView(id, href, push) {
+  async function refreshView(id, href, push, keep) {
     var el = $(viewSelector(id));
     if (!el) return false;
 
@@ -282,7 +282,17 @@
     try {
       var hadFocus = el.contains(document.activeElement);
       var next = await fetchView(id, href, ctl.signal);
+      // Show more of a list: the list is as high as it was, so that what is around it does not move, and it is scrolled to the first item that it loaded.
+      var held = keep && $('[data-items]', el);
+      var height = held ? held.offsetHeight : 0;
+      var shown = held ? held.children.length : 0;
       el.replaceWith(next);
+      var grown = held && $('[data-items]', next);
+      if (grown && height > 0) {
+        grown.style.height = height + 'px';
+        var first = grown.children[shown];
+        if (first) grown.scrollTop = first.getBoundingClientRect().top - grown.getBoundingClientRect().top + grown.scrollTop;
+      }
       if (hadFocus) refocus(next);
       announce(describeView(next, 'updated'));
       if (push) moveTo(href);
@@ -465,7 +475,7 @@
     if (dest.origin !== location.origin || dest.pathname !== location.pathname) return;
 
     e.preventDefault();
-    refreshView(view.getAttribute('data-view'), dest.pathname + dest.search, true);
+    refreshView(view.getAttribute('data-view'), dest.pathname + dest.search, true, a.hasAttribute('data-more'));
   });
 
   /* ------------------------------- validation ------------------------------ */

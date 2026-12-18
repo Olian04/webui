@@ -1201,7 +1201,7 @@ func (r *Renderer) itemsFoot(v LoadedItems) templ.Component {
 
 templ (r *Renderer) showMore(v LoadedItems) {
 	<div class="pager-info">{ strconv.Itoa(len(v.Rows)) } shown</div>
-	@c.Button(c.ButtonProps{Href: r.moreHref(v), Variant: c.VariantSecondary, Size: c.SizeSmall, Attrs: inPlace}) {
+	@c.Button(c.ButtonProps{Href: r.moreHref(v), Variant: c.VariantSecondary, Size: c.SizeSmall, Attrs: moreInPlace}) {
 		Show more
 		<span class="sr-only">items of { v.label() }</span>
 	}

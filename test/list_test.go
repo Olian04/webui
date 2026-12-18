@@ -129,6 +129,8 @@ func TestASourceIsAskedForOneMoreThanIsShownAndShowMoreIsARealLinkThatAsksForMor
 	more := page.One(t, "the Show more link", p.ByRoleContaining("link", "Show more"))
 	assert.Equal(t, more.Attr("href"), "/admin/e?latest.limit=4") // the same page with more, in the address, so a copied link shows the same
 	assert.True(t, more.Has("data-in-place"))                     // with script it replaces the list, and without it is a navigation
+	assert.True(t, more.Has("data-more"))                         // and it keeps the list as high as it was, which script does
+	assert.Equal(t, len(p.ByAttr("data-items", "")), 1)           // the list is what scrolls
 
 	// Following it shows four, and asks for five.
 	p = pageOf(t, h, "/admin/e?latest.limit=4")
@@ -390,6 +392,16 @@ func TestCardsInARowScrollSidewaysAndTheRowCanBeReachedByTheKeyboard(t *testing.
 	row := page.One(t, "the row that scrolls", p.ByRole("region", "Videos, scrolls sideways"))
 	assert.Equal(t, row.Attr("tabindex"), "0") // a stop of the keys, so that a keyboard can scroll it
 	assert.Equal(t, len(items(p)), 3)
+}
+
+func TestACardsGridThatWrapsIsWhatScrollsAndARowOfThemIsNot(t *testing.T) {
+	t.Parallel()
+
+	src := &listLoader{}
+	grid := pageOf(t, editorApp(webui.Cards[story]{Title: "Videos", Loader: src.loader(), PageSize: 3, Headline: pTitle}), "/admin/e")
+	assert.Equal(t, len(grid.ByAttr("data-items", "")), 1) // the grid keeps its height on Show more
+	row := pageOf(t, editorApp(webui.Cards[story]{Title: "Videos", Loader: src.loader(), PageSize: 3, Headline: pTitle, Layout: webui.CardsScroll}), "/admin/e")
+	assert.Equal(t, len(row.ByAttr("data-items", "")), 0) // a row's height never changes
 }
 
 // A List and a Tabs make the widget with two views of what is new: only the selected tab is read.
