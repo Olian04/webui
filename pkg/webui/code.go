@@ -21,9 +21,9 @@ import (
 // which is not the same set as the server's: App.Compile refuses a Code that has a Store and a language that only the server colours. Context gives the editor's language service what an
 // [Editor]'s does. A Code with a Store in a table, a list or cards is still only read, and a visitor who may not edit the form is shown the code coloured, as for a Code with no Store.
 //
-// Rows is the height of the code in lines at rest, and is the same for what is read and what is edited: an editor is at least that high, and a field, a list item or a card that is read is at most
-// that high (or as high as its code, if that is less) and scrolls past it. A form that is taller than its fields, because it is beside a taller panel, gives the height that is left to its code: an
-// editor takes it, and code that is read takes it up to its own length. Unset it is 8, which is a placeholder and not a reasoned default: it will be decided on grounds of use. A table cell is not a field, and has its own rule, set by the server from the code.
+// Rows is a number of lines, and means one thing for what is read and another for what is edited. Code that is read (in a form, a list item or a card, as in a table cell) is the code when it fits and a
+// summary with a button that opens it in a dialog when it does not: when a line is wider than its place, or when it has more than Rows lines (a table cell's limit is 3). It has no scrollbar. An editor is
+// at least Rows lines high, and a form that is taller than its fields, because it is beside a taller panel, gives the height that is left to it. Unset it is 8, which is a placeholder and not a reasoned default: it will be decided on grounds of use.
 //
 // It is text everywhere else: a column of Code sorts, filters, searches and is written to a file as the text, never as markup. In a table cell a long text is cut to its first lines,
 // as a [String] with Multiline is, and a read-only form shows all of it. A Code is not a headline, since a headline is one line of plain text.
@@ -57,8 +57,7 @@ type Code[M any] struct {
 	// Store.
 	Rules StringRules
 
-	// Rows is how many lines high the code is at rest, where it is a field, a list item or a card: the editor is at least that high, and what is only read is at most that high and scrolls past it,
-	// unless a form that is stretched gives it more room. Positive, and 0 is 8, a placeholder that is to be decided. See the type.
+	// Rows is the number of lines above which code that is read is a summary and a button, and the least height of an editor. Positive, and 0 is 8, a placeholder that is to be decided. See the type.
 	Rows int
 
 	// Context is what the editor's language service is given besides the code, as for [Editor.Context]: the same folder and the same rules, and only for a language that takes one. It needs a Store.

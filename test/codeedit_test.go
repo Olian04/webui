@@ -95,18 +95,20 @@ func TestACodeInAFormThatTheGuardRefusesIsReadAsColouredCodeAndLoadsNoEditor(t *
 	p := page.Parse(t, body)
 	_, editable := p.Field("f0")
 	assert.False(t, editable)
-	assert.Contains(t, body, `<code class="hl" tabindex="0" role="group" aria-label="Snippet" style="--code-rows:6;--code-lines:2;">`)
+	assert.Contains(t, body, `<div class="hl-state" style="--rows:2;--cols:`) // read as a cell's code is, with Rows (6) lines as what is too tall
+	assert.Contains(t, body, `;--tall-at:6;">`)
+	assert.Contains(t, body, `<pre class="hl" tabindex="0">`)
 	assert.False(t, strings.Contains(body, "monaco")) // no editor is sent to someone who cannot edit
 }
 
-func TestTheRowsOfACodeAreTheHeightOfWhatIsReadAndWhatIsEdited(t *testing.T) {
+func TestTheRowsOfACodeAreTheLinesAboveWhichWhatIsReadIsASummaryAndTheLeastWhatIsEditedIsHigh(t *testing.T) {
 	t.Parallel()
 
 	read := func(rows int) string {
 		return serve(codeForm(nil, nil, webui.Code[snippet]{Label: "Snippet", Language: lang.JSON, Rows: rows, Load: func(s snippet) string { return s.Text }}), http.MethodGet, "/admin/e").Body.String()
 	}
-	assert.Contains(t, read(0), `style="--code-rows:8;--code-lines:2;"`) // the default, which is a placeholder
-	assert.Contains(t, read(3), `style="--code-rows:3;--code-lines:2;"`)
+	assert.Contains(t, read(0), `;--tall-at:8;">`) // the default, which is a placeholder
+	assert.Contains(t, read(3), `;--tall-at:3;">`)
 	assert.Contains(t, serve(codeForm(nil, nil, snippetCode(func(c *webui.Code[snippet]) { c.Rows = 0 })), http.MethodGet, "/admin/e").Body.String(), `code-field" style="--code-rows:8;"`)
 }
 
@@ -171,7 +173,7 @@ func TestACodeInALanguageOnlyTheEditorHighlightsIsReadPlainByAVisitorWhoCannotEd
 	h := codeForm(nil, func(context.Context, snippet) error { return errors.New("read only for you") }, snippetCode(func(c *webui.Code[snippet]) { c.Language = lang.Redis }))
 	rec := serve(h, http.MethodGet, "/admin/e")
 	assert.Equal(t, rec.Code, http.StatusOK)
-	assert.Contains(t, rec.Body.String(), `<code class="hl" tabindex="0" role="group" aria-label="Snippet"`)
+	assert.Contains(t, rec.Body.String(), `<pre class="hl" tabindex="0">`)
 	assert.Contains(t, rec.Body.String(), `&#34;a&#34;`) // the text, escaped, and not coloured
 }
 
@@ -184,14 +186,10 @@ func TestCodeThatIsEditedOrReadHasADialogThatHoldsItOnce(t *testing.T) {
 
 	// A field that is read.
 	body := serve(codeForm(nil, nil, two(read)...), http.MethodGet, "/admin/e").Body.String()
-	assert.Contains(t, body, `<button class="code-expand" type="button" commandfor="p-f0-full" command="show-modal"`)
-	assert.Contains(t, body, `<dialog id="p-f0-full" class="preview-dialog code-dialog code-read raise" closedby="any" aria-label="Snippet">`) // the dialog of a cell's code
-	assert.Equal(t, strings.Count(body, `<span class="nt">&#34;a&#34;</span>`), 1) // not a second copy for the dialog
-	button := func(page string) string {
-		i := strings.Index(page, `<button class="code-expand"`)
-		return page[i : i+strings.Index(page[i:], "</button>")]
-	}
-	assert.Contains(t, button(body), "#webui-magnifying-glass") // the magnifying glass of a cell's code, for a preview
+	assert.Contains(t, body, `<button class="hl-open" type="button" commandfor="p-f0-code" command="show-modal"`)                    // the summary button of a cell's code
+	assert.Contains(t, body, `<dialog id="p-f0-code" class="preview-dialog code-dialog raise" closedby="any" aria-label="Snippet">`) // and its dialog
+	assert.Equal(t, strings.Count(body, `<span class="nt">&#34;a&#34;</span>`), 1)                                                   // not a second copy for the dialog
+	assert.False(t, strings.Contains(body, `code-expand`))                                                                           // the expand button is the editor's
 
 	// A field that is edited: the editor is in the dialog, and so is the textarea that the form posts.
 	body = serve(codeForm(nil, nil, snippetCode(nil)), http.MethodGet, "/admin/e").Body.String()
@@ -199,7 +197,8 @@ func TestCodeThatIsEditedOrReadHasADialogThatHoldsItOnce(t *testing.T) {
 	assert.Contains(t, dialog, `data-code-editor`)
 	assert.Contains(t, dialog, `<textarea class="code-text" id="p-f0" name="f0"`)
 	assert.Equal(t, strings.Count(body, `<dialog `), 1)
-	assert.Contains(t, button(body), "#webui-expand") // the expand of the large modal, for an editor
+	i := strings.Index(body, `<button class="code-expand"`)
+	assert.Contains(t, body[i:i+strings.Index(body[i:], "</button>")], "#webui-expand") // the expand of the large modal, for an editor
 
 	// An Editor panel is drawn by the same function, so it has the same.
 	body = serve(editorApp(webui.Editor[snippet]{
@@ -214,10 +213,12 @@ func TestCodeInAnItemHasItsDialogAndAnIdThatIsUnique(t *testing.T) {
 
 	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/j", View: webui.List[cmd]{
 		Headline: cmdName, Meta: []webui.Accessor[cmd]{cmdCommand, cmdQuery},
-		Loader:   webui.RowsLoader[cmd]{Load: func(context.Context) ([]cmd, webui.Loaded) { return cmds[:2], webui.Ready() }},
+		Loader: webui.RowsLoader[cmd]{Load: func(context.Context) ([]cmd, webui.Loaded) { return cmds[:2], webui.Ready() }},
 	}}}}.MustCompile("/admin")
 	body := serve(h, http.MethodGet, "/admin/j").Body.String()
 	assert.Equal(t, strings.Count(body, `<dialog id="code-p-i`), 4) // two items, two facts each
 	assert.Equal(t, strings.Count(body, `<dialog id="code-p-i0f0"`), 1)
 	assert.Equal(t, strings.Count(body, `<dialog id="code-p-i1f1"`), 1)
+	assert.Contains(t, body, `;--tall-at:8;">`) // an item has the cell's rule, with Rows lines as what is too tall
+	assert.False(t, strings.Contains(body, `code-expand`))
 }
