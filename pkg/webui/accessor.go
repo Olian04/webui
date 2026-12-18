@@ -30,7 +30,8 @@ type Accessor[M any] interface {
 	lowerAccessor(name string) ir.Field
 }
 
-// accessorMeta is what every accessor has that is not about its value.
+// accessorMeta is what every accessor has that is not about its value. NoSort and NoFilter are a kind's own, never an author's: a Secret has neither. Whether a table sorts and filters
+// by a column is its Loader's to say, so the lowering derives them for a column from the Loader as well.
 type accessorMeta struct {
 	NoSort, NoFilter bool
 	Help             string
@@ -78,20 +79,12 @@ type String[M any] struct {
 	// them, on hover and on keyboard focus, and is part of the icon's accessible name. It is shown where the field is, in a
 	// form or a toolbar, read-only too. In a table it is not shown, as a placeholder is not. It is text, not markup.
 	Help string
-
-	// NoSort leaves the sort link off the column's header, in a table: it cannot be sorted by,
-	// and a sort by it in the address is ignored. It does nothing in a form.
-	NoSort bool
-
-	// NoFilter leaves the filter off the column's header, in a table: it cannot be filtered by,
-	// and a filter on it in the address is ignored. It does nothing in a form.
-	NoFilter bool
 }
 
 func (a String[M]) label() string { return a.Label }
 
 func (a String[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
+	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
 // StringRules is declarative validation for a string value.
@@ -184,20 +177,12 @@ type Int[M any] struct {
 	// them, on hover and on keyboard focus, and is part of the icon's accessible name. It is shown where the field is, in a
 	// form or a toolbar, read-only too. In a table it is not shown, as a placeholder is not. It is text, not markup.
 	Help string
-
-	// NoSort leaves the sort link off the column's header, in a table: it cannot be sorted by,
-	// and a sort by it in the address is ignored. It does nothing in a form.
-	NoSort bool
-
-	// NoFilter leaves the filter off the column's header, in a table: it cannot be filtered by,
-	// and a filter on it in the address is ignored. It does nothing in a form.
-	NoFilter bool
 }
 
 func (a Int[M]) label() string { return a.Label }
 
 func (a Int[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
+	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
 // NumberRules is declarative validation for a numeric value.
@@ -257,20 +242,12 @@ type Float[M any] struct {
 	// them, on hover and on keyboard focus, and is part of the icon's accessible name. It is shown where the field is, in a
 	// form or a toolbar, read-only too. In a table it is not shown, as a placeholder is not. It is text, not markup.
 	Help string
-
-	// NoSort leaves the sort link off the column's header, in a table: it cannot be sorted by,
-	// and a sort by it in the address is ignored. It does nothing in a form.
-	NoSort bool
-
-	// NoFilter leaves the filter off the column's header, in a table: it cannot be filtered by,
-	// and a filter on it in the address is ignored. It does nothing in a form.
-	NoFilter bool
 }
 
 func (a Float[M]) label() string { return a.Label }
 
 func (a Float[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
+	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
 // Group composes accessors inside a form. It is not a table column;
@@ -357,20 +334,12 @@ type Select[M any, V ~string] struct {
 	// them, on hover and on keyboard focus, and is part of the icon's accessible name. It is shown where the field is, in a
 	// form or a toolbar, read-only too. In a table it is not shown, as a placeholder is not. It is text, not markup.
 	Help string
-
-	// NoSort leaves the sort link off the column's header, in a table: it cannot be sorted by,
-	// and a sort by it in the address is ignored. It does nothing in a form.
-	NoSort bool
-
-	// NoFilter leaves the filter off the column's header, in a table: it cannot be filtered by,
-	// and a filter on it in the address is ignored. It does nothing in a form.
-	NoFilter bool
 }
 
 func (a Select[M, V]) label() string { return a.Label }
 
 func (a Select[M, V]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
+	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
 // Option is one value a [Select] can hold. V is the type of the values, a string or a type of your own made of one, such as a status.
@@ -417,20 +386,12 @@ type URL[M any] struct {
 	// them, on hover and on keyboard focus, and is part of the icon's accessible name. It is shown where the field is, in a
 	// form or a toolbar, read-only too. In a table it is not shown, as a placeholder is not. It is text, not markup.
 	Help string
-
-	// NoSort leaves the sort link off the column's header, in a table: it cannot be sorted by,
-	// and a sort by it in the address is ignored. It does nothing in a form.
-	NoSort bool
-
-	// NoFilter leaves the filter off the column's header, in a table: it cannot be filtered by,
-	// and a filter on it in the address is ignored. It does nothing in a form.
-	NoFilter bool
 }
 
 func (a URL[M]) label() string { return a.Label }
 
 func (a URL[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
+	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
 // Slider projects a float64 field of M on a range from Min to Max (Max must be
@@ -474,20 +435,12 @@ type Slider[M any] struct {
 	// them, on hover and on keyboard focus, and is part of the icon's accessible name. It is shown where the field is, in a
 	// form or a toolbar, read-only too. In a table it is not shown, as a placeholder is not. It is text, not markup.
 	Help string
-
-	// NoSort leaves the sort link off the column's header, in a table: it cannot be sorted by,
-	// and a sort by it in the address is ignored. It does nothing in a form.
-	NoSort bool
-
-	// NoFilter leaves the filter off the column's header, in a table: it cannot be filtered by,
-	// and a filter on it in the address is ignored. It does nothing in a form.
-	NoFilter bool
 }
 
 func (a Slider[M]) label() string { return a.Label }
 
 func (a Slider[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
+	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
 // Bool projects a bool field of M: yes or no. Edited it is a toggle switch, which is off for no, and a browser does not send an unchecked checkbox, which a switch is underneath, so an absent field is no;
@@ -513,20 +466,12 @@ type Bool[M any] struct {
 	// Help is a line or two that tells the visitor what the field is for, in the popover beside the label, on hover and on keyboard focus, and is part of the
 	// icon's accessible name. It is shown where the field is, in a form or a toolbar, read-only too. In a table it is not shown. It is text, not markup.
 	Help string
-
-	// NoSort leaves the sort link off the column's header, in a table: it cannot be sorted by,
-	// and a sort by it in the address is ignored. It does nothing in a form.
-	NoSort bool
-
-	// NoFilter leaves the filter off the column's header, in a table: it cannot be filtered by,
-	// and a filter on it in the address is ignored. It does nothing in a form.
-	NoFilter bool
 }
 
 func (a Bool[M]) label() string { return a.Label }
 
 func (a Bool[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
+	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
 // Tone is the semantic meaning of a badge: a closed set, with ToneNeutral as the zero value.

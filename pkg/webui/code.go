@@ -65,20 +65,12 @@ type Code[M any] struct {
 
 	// Help is a line or two that tells the visitor what the field is for, in the popover beside the label where there is one. It is text, not markup.
 	Help string
-
-	// NoSort leaves the sort link off the column's header, in a table: it cannot be sorted by,
-	// and a sort by it in the address is ignored. It does nothing in a form.
-	NoSort bool
-
-	// NoFilter leaves the filter off the column's header, in a table: it cannot be filtered by,
-	// and a filter on it in the address is ignored. It does nothing in a form.
-	NoFilter bool
 }
 
 func (a Code[M]) label() string { return a.Label }
 
 func (a Code[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
+	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
 // ASSERT: Code implements Accessor

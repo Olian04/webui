@@ -62,7 +62,7 @@ into existence, and nothing is configured twice.
 | `Format` (on `Int`, `Float`, `OptionalInt`, `OptionalFloat`, `Time`, `OptionalTime`) | How the value reads where it is only read: a table cell, a field with no `Store`. The column still sorts, filters and exports by the value, and an editable input holds the value |
 | `Group` | Its fields side by side in one row. Layout only: no frame, no caption |
 | no `Store` | The value shown as output, in no box: the field's usual quiet label over the value at 14.5px, and an em dash when it is empty |
-| `Label` | The input label and the column header. What a column's sort link and filter ask `Load` for, and the column's name in the address; every column header is a sort link with a filter beside it, unless the accessor says `NoSort` or `NoFilter` |
+| `Label` | The input label and the column header. What a column's sort link and filter ask `Load` for, and the column's name in the address; every column header is a sort link with a filter beside it, unless the table's `PagedLoader` leaves it out of `SortBy` or `FilterBy` (a `Secret` is never either) |
 | `Select.Options`, `Select.LoadOptions` | The values a select can hold, given or read when a request is answered,, in order, each with what it says and its tone. In a `Rows` table a select column's filter is a multi-select of the values its rows hold; in a `Load` table, of exactly the `Options`, or text when there are none. A numeric column's filter is a minimum and a maximum, and any other column's a text input |
 | accessor `Help` | In a form or a toolbar (read-only too), a section of the popover that is beside the label (the information icon, which lists the rules): under the heading "Help:", above "Rules:". The popover is on hover and keyboard focus, and its text is the icon's accessible name. A field with a `Help` and no rules has the icon for the help alone. Not in a table |
 | `Placeholder` (on `String`, `Int`, `Float`, their `Optional` forms, `Email`, `Phone`, `Website`) | The input's placeholder |
@@ -284,7 +284,7 @@ and a layout in one is one cell: a layout inside it, such as `Tabs`, is one cell
 ### `When`
 
 One child, shown only while a condition holds. `Load` reads the model that the condition is decided from, as a panel's `Load` does, and `Show` is a `BoolLike` of that model (a `Bool`, or an `OptionalBool`, whose not set is not shown): the same accessor that a form or a table shows it with, written
-once, with what a use has no purpose for (`Label`, `Store`, `Help`, `NoSort`, `NoFilter`) ignored. "Show when false" is a `Bool` whose `Load` returns the negation. The `View` loads its own data and is not handed the model, so a body
+once, with what a use has no purpose for (`Label`, `Store`, `Help`) ignored. "Show when false" is a `Bool` whose `Load` returns the negation. The `View` loads its own data and is not handed the model, so a body
 that needs what the condition read asks for it too, and an app that cares caches it, as it does for any two panels. A `When` is a layout that loads, for the condition alone: it runs `Load`, then `Show`, then builds the child, so its `Load` is in front of
 the child's, and a panel request under it runs the `Load` again. A failed `Load` is a panel that says "Could not load" with the cause in the log, and the child is not shown: a condition that cannot be decided does not hold. When it does not
 hold the `When` draws nothing, and what is under it cannot be reached: a refresh, a form post or an export that names a panel there is answered as it is for a panel that is not (a hidden table's `export` is a parameter for a table that is not there, which is ignored), so what is drawn and what is allowed
@@ -388,7 +388,7 @@ An accessor that is only read, so it works where an accessor does: a column, a r
 absent for a model. The change is shown with its sign and an arrow, always in three digits (`0.35%`, `35.4%`, `100%`), in a colour that says whether the direction is good (`LowerIsBetter: true` for a response time),
 with a `(better)` or `(worse)` for a reader who does not see it; a change that reads zero has no sign, arrow or colour. The line is a sparkline with no axes that marks its last point, as an SVG with a text alternative made
 from its `Label` and its values. The column sorts and filters on the change, and its cell in a file holds that number and not the points; a row with no change has no number, so it sorts first and a range leaves it out, and a
-trend that never has one is declared with `NoSort` and `NoFilter`. A model with neither points nor change shows a dash.
+trend that never has one orders by nothing, as an empty number does. A model with neither points nor change shows a dash.
 
 ### `Table.Export` → two download links
 
@@ -415,7 +415,6 @@ and renders differently in each, from the same declaration:
 | `Load` | The value shown | The cell value |
 | `Store` absent | **Read-only** — shown as output, not as a disabled input | (no effect; a column is always read-only) |
 | `Rules` | Validation attributes + the rules popover | Ignored |
-| `NoSort`, `NoFilter` | Ignored | Leave the header's sort link, and its filter, off |
 | `Help` | A section of the popover beside the label | Not shown |
 | `Format` | Where only read: how the value reads | How the cell reads; the column still sorts, filters and exports by the value |
 | `Group` | Fields side by side, with no frame | Ignored |

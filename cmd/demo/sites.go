@@ -35,8 +35,6 @@ var (
 	SiteRate = webui.Slider[SiteSummary]{
 		Label: "Mean rate / s", Max: 15, StepSize: 0.01,
 		Load: func(s SiteSummary) float64 { return s.Rate },
-		// A mean that is a bar on the page has no number to type a bound for: its column is sorted and not filtered.
-		NoFilter: true,
 	}
 )
 

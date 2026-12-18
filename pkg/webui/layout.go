@@ -80,7 +80,7 @@ type When[M any] struct {
 	// Load reads what the condition is decided from. It is called on every request that draws the page, and on every request for a panel under it.
 	Load func(ctx context.Context) (M, Loaded)
 
-	// Show says whether the View is shown, of the model Load read: a [Bool], or an [OptionalBool], which is not shown when it is not set. Its Label, Store, Help, NoSort and NoFilter do nothing here,
+	// Show says whether the View is shown, of the model Load read: a [Bool], or an [OptionalBool], which is not shown when it is not set. Its Label, Store and Help do nothing here,
 	// as they do nothing where an accessor is only read.
 	Show BoolLike[M]
 

@@ -163,13 +163,13 @@ func TestWhatAPagedLoaderListsMustBeColumnsOfItsTableThatCanBeHandled(t *testing
 	refuses(t, editorErrors(t, rows([]webui.Accessor[queried]{qName, qName}, nil, qName)), "Table.Loader.SortBy[1]", "listed twice")
 	refuses(t, editorErrors(t, rows(one(nil), nil, qName)), "Table.Loader.SortBy[0]", "is nil")
 
-	// A column that leaves itself out cannot also be handled.
-	quiet := webui.String[queried]{Label: "Quiet", NoSort: true, NoFilter: true, Load: func(q queried) string { return q.Name }}
-	refuses(t, editorErrors(t, rows(one(quiet), nil, qName, quiet)), "Table.Loader.SortBy[0]", `"Quiet"`, "NoSort")
-	refuses(t, editorErrors(t, rows(nil, one(quiet), qName, quiet)), "Table.Loader.FilterBy[0]", `"Quiet"`, "NoFilter")
+	// A Secret is never sorted or filtered, so it cannot be listed.
+	quiet := webui.Secret[queried]{Label: "Quiet", Load: func(queried) bool { return true }, Store: func(*queried, string) {}}
+	refuses(t, editorErrors(t, rows(one(quiet), nil, qName, quiet)), "Table.Loader.SortBy[0]", `"Quiet"`, "Secret")
+	refuses(t, editorErrors(t, rows(nil, one(quiet), qName, quiet)), "Table.Loader.FilterBy[0]", `"Quiet"`, "Secret")
 
 	// What is a column of the table, once, compiles.
-	_, err := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/ok", View: rows(one(qName), one(qName), qName, quiet)}}}.Compile("/admin")
+	_, err := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/ok", View: rows(one(qName), one(qName), qName)}}}.Compile("/admin")
 	assert.NoError(t, err)
 }
 
