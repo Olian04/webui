@@ -14,7 +14,7 @@ import (
 // where a [Table] would be a column of cells and a reader wants the headlines.
 //
 // It shows the first of what its Loader gives it, and, when there are more, a Show more link that shows PageSize more: a real link, so it works without
-// script, which with script replaces the list in place. How many are shown is in the address as the panel's name and ".limit", as a table keeps its page. Nothing is kept
+// script, which with script replaces the list in place: the list keeps the height it had, scrolls, and is at the first item that was loaded, so that what is around it does not move (without script the page is loaded again and the list is as high as its items, up to the height of the window, and then scrolls). How many are shown is in the address as the panel's name and ".limit", as a table keeps its page. Nothing is kept
 // on the server. It only reads: a headline leads to where the item is, with [List.Open], and a list has no row actions.
 //
 // Its source is a [Loader], as a table's is, and it asks for the first items only: a [RowsLoader] suits a list of what is at hand, and a [PagedLoader] or a [FeedLoader] one that is

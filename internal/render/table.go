@@ -697,3 +697,6 @@ func columnNeed(f ir.Field) float64 {
 // and the ways on from an empty or failed one. Script follows such a link by asking the server for that panel alone, and any other link is a navigation, which is
 // what a link is: the markup says which, and script does not guess from where the link leads.
 var inPlace = templ.Attributes{"data-in-place": true}
+
+// moreInPlace marks the Show more link of a list: in place like any other, and one that keeps the list as high as it was and scrolls to what it loaded.
+var moreInPlace = templ.Attributes{"data-in-place": true, "data-more": true}

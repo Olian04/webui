@@ -31,3 +31,38 @@ test('Tabs in a Split are one column: the strip is over its panel, and the next 
   expect(shown.y).toBeGreaterThan(strip.y);
   expect(beside.x).toBeGreaterThan(strip.x + strip.width - 1); // and the other column is not under it
 });
+
+// Show more loads more items into a list that stays as high as it was: what is below it does not move, the list scrolls, and it is at the first item that was loaded.
+test('Show more keeps the list as high as it was, scrolls it, and shows the first new item at its top', async ({ page }) => {
+  await page.goto('/admin/activity');
+  const alerts = panel(page, 'Open alerts');
+  const list = alerts.locator('[data-items]');
+  const before = await list.evaluate((el) => ({ height: el.getBoundingClientRect().height, count: el.children.length }));
+  const top = (title) => panel(page, title).evaluate((el) => el.getBoundingClientRect().top + window.scrollY); // from the top of the page, which a click may have scrolled
+  const below = await top('Release calendar');
+  for (let round = 0; round < 2 && (await alerts.getByRole('link', { name: /Show more/ }).count()); round++) { // the demo has few alerts: one press may load them all
+    const count = await list.evaluate((el) => el.children.length);
+    await alerts.getByRole('link', { name: /Show more/ }).click();
+    await expect.poll(() => list.evaluate((el) => el.children.length)).toBeGreaterThan(count);
+    const now = await list.evaluate((el) => ({ height: el.getBoundingClientRect().height, scrolls: el.scrollHeight > el.clientHeight, top: el.children[0] && el.scrollTop }));
+    expect(Math.abs(now.height - before.height)).toBeLessThan(1.5);
+    expect(now.scrolls).toBe(true);
+    const gap = await list.evaluate((el, n) => el.children[n].getBoundingClientRect().top - el.getBoundingClientRect().top, count);
+    expect(Math.abs(gap)).toBeLessThan(2); // the first item that was loaded is at the top
+    expect(Math.abs(await top('Release calendar') - below)).toBeLessThan(1.5); // also when the last items are loaded: the foot keeps its count
+  }
+  expect(before.count).toBeGreaterThan(0);
+});
+
+test.describe('with script off', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('Show more is a page load that shows more items', async ({ page }) => {
+    await page.goto('/admin/activity');
+    const list = panel(page, 'Open alerts').locator('[data-items]');
+    const count = await list.evaluate((el) => el.children.length);
+    await panel(page, 'Open alerts').getByRole('link', { name: /Show more/ }).click();
+    await expect(page).toHaveURL(/limit=/);
+    expect(await panel(page, 'Open alerts').locator('[data-items]').evaluate((el) => el.children.length)).toBeGreaterThan(count);
+  });
+});
