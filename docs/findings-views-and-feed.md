@@ -80,3 +80,9 @@ Observations, for the session:
 - **Where this puts Cards against Table.** Cards with a Rows or Paged source, sort, filter, search, per-item actions and a `Key` is a Table drawn as cards. The difference that remains is the *item*: an image first, no columns to compare. By the owner's own test (a Table is a structured list, and merging them makes no sense) that may still be a different view, but the gap is smaller than it was, and the rubric's question "one idea, or a second spelling?" has to be asked of Cards against Table now, and not only against List. Option C of section 1 (`Table{Layout: Cards}`) comes back as a question; the lean here is still no (columns are the model of a Table, slots are the model of a card), but the shared part, the query controls, belongs in one place.
 - **Paging.** Table pages with a pager (a window by offset); Cards and List use Show more. A filtered and sorted set has the same choice: pager or Show more. Open.
 - **"Fully known" is not always true.** A `PagedLoader` has a total, not the whole set, and the source does the work; Cards over it would filter and sort by the source's query, as a Table does. Only the Feed, with a cursor, cannot.
+
+### Agreed (owner, after the third note)
+
+- Cards and Table stay two views: columns are a Table's model and slots are a card's; close programmatically, different conceptually and semantically (so option C, `Table{Layout: Cards}`, is out).
+- A Paged source has a total and not the whole set, and the source does the work; only a Feed source truly cannot be filtered or sorted.
+- The query controls of Cards come from the Table's machinery, and **which are enabled depends on what the Loader supports** (as a Table's already do: a Feed has no filters, and its sort is of a page). Open still: pager or Show more for a queried set.
