@@ -85,8 +85,8 @@ func TestADevicesSiteIsChosenFromTheSitesThereAreNow(t *testing.T) {
 	assert.True(t, shown(page.Parse(t, rec.Body.String()), "Choose from the options offered."))
 }
 
-// A column that has no use for a sort leaves it out: the devices' tags are a list of words, and an event's detail is read.
-func TestTheDemoLeavesSortingOutOfTheColumnsThatHaveNoUseForIt(t *testing.T) {
+// The Loader decides what sorts: the device list's PagedLoader leaves its tags out of SortBy, and the events' RowsLoader sorts every column, the detail too.
+func TestTheDemoLoaderDecidesWhichColumnsSort(t *testing.T) {
 	h := handler(t)
 	devices := pageAt(t, h, "/admin/device")
 	assert.Equal(t, len(linksTo(devices, "/admin/device?devices.sort=ip")), 1)
@@ -95,7 +95,7 @@ func TestTheDemoLeavesSortingOutOfTheColumnsThatHaveNoUseForIt(t *testing.T) {
 
 	events := pageAt(t, h, "/admin/device/dev_27c38b")
 	assert.Equal(t, len(linksTo(events, "/admin/device/dev_27c38b?recent-events.sort=kind")), 1)
-	assert.Equal(t, len(linksTo(events, "/admin/device/dev_27c38b?recent-events.sort=detail")), 0)
+	assert.Equal(t, len(linksTo(events, "/admin/device/dev_27c38b?recent-events.sort=detail")), 1)
 }
 
 // The device list has a toolbar: a link to the page that makes a device, and a button that does something. An editor may

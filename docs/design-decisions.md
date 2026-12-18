@@ -194,8 +194,8 @@ design element.
   and a `FeedLoader` sorts the page in hand and filters nothing. A `Secret` is never sorted or filtered, by its kind, and listing one
   is refused. What it costs: a few sort links that order by something uninteresting (a column of tags, a chart), and a
   table of rows can no longer hide one column's sort; whoever needs that control moves to a `PagedLoader`. Not done: a rule for the
-  whole table, and a per-column opt-out on the `RowsLoader`, which would be the flag again under another name. The demo's Tags and
-  Detail columns gained a sort link, and Mean rate a range filter.
+  whole table, and a per-column opt-out on the `RowsLoader`, which would be the flag again under another name. In the demo, the events table
+  gained a sort link on Detail and the sites table a range filter on Mean rate.
 
 - **A field may say what it is for, with `Help`.** A label names a field and its rules say what a value may be, and neither says what
   it is for or what to put in it ("0.25 keeps one event in four"). `Help` is a field of every accessor, and so is one method on the accessor interface (`meta`) in place of one for each. It goes in the popover that is
