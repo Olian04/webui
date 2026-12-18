@@ -60,7 +60,7 @@ type PagedLoader[M any] struct {
 	// Load returns the rows of the window that the query asks for, in the order it asks for, with the filters applied.
 	Load func(ctx context.Context, q PagedQuery) (PagedWindow[M], Loaded)
 
-	// SortBy is the columns that Load can order by: each is one of the table's columns, as the accessor that declared it, and none is left out of sorting by its own NoSort. A column that
+	// SortBy is the columns that Load can order by: each is one of the table's columns, as the accessor that declared it, and none is a [Secret], which is never sorted. A column that
 	// is not here has no sort link, and a sort by it in the address is ignored.
 	SortBy []Accessor[M]
 

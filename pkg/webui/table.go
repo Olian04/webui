@@ -9,9 +9,9 @@ import (
 
 // Table is a panel that lists rows of a model M, one row to a line.
 //
-// Every column header sorts the table and has a filter beside it, unless the column says NoSort or NoFilter, which
-// leave it out of the sorting or the filters: its header has no link or no menu, and an address that asks for
-// one is ignored, so [PagedQuery] never carries it. Where the rows
+// Every column header sorts the table and has a filter beside it, as far as the Loader does it: a RowsLoader sorts and filters every column, a PagedLoader the columns it
+// lists (SortBy and FilterBy), and a FeedLoader sorts the page and filters nothing. A column that is left out has no link or no menu in its header, and an address that asks for
+// one is ignored, so [PagedQuery] never carries it. A [Secret] is always left out. Where the rows
 // come from is Rows, Load or Feed, one of the three. Rows suits a set small enough to
 // list in full. Load and Feed suit a set too large for that, which the source pages:
 // Load when it pages by offset and can sort and filter on request, and Feed when it
@@ -128,8 +128,8 @@ func (t Table[M]) validateView(v *viewValidator) {
 	} else {
 		t.Loader.validateLoader(v, "Table.Loader")
 		if sortBy, filterBy, declared := t.Loader.handles(); declared {
-			validateHandled(v, "Table.Loader.SortBy", sortBy, t.Columns, func(m accessorMeta) bool { return m.NoSort }, "NoSort")
-			validateHandled(v, "Table.Loader.FilterBy", filterBy, t.Columns, func(m accessorMeta) bool { return m.NoFilter }, "NoFilter")
+			validateHandled(v, "Table.Loader.SortBy", sortBy, t.Columns)
+			validateHandled(v, "Table.Loader.FilterBy", filterBy, t.Columns)
 		}
 	}
 	validateAccessors(v, t.Columns, accessorSite{where: "Table.Columns", rowClick: t.RowClick != nil})
@@ -186,9 +186,9 @@ func (t Table[M]) validateView(v *viewValidator) {
 	}
 }
 
-// validateHandled checks the columns that a loader says it sorts or filters by: each is a column of the table, once, and not one that the table leaves out of that already. Columns are
-// matched as the address names them, by their ID or their label.
-func validateHandled[M any](v *viewValidator, at string, listed, columns []Accessor[M], leftOut func(accessorMeta) bool, flag string) {
+// validateHandled checks the columns that a loader says it sorts or filters by: each is a column of the table, once, and not one that is never sorted or filtered, which is a Secret. Columns
+// are matched as the address names them, by their ID or their label.
+func validateHandled[M any](v *viewValidator, at string, listed, columns []Accessor[M]) {
 	byKey := map[string]Accessor[M]{}
 	for _, c := range columns {
 		if c != nil {
@@ -211,8 +211,8 @@ func validateHandled[M any](v *viewValidator, at string, listed, columns []Acces
 			v.add(ErrUnknown, fmt.Sprintf("%s, %q, is not a column of the table", here, a.label()), "List the accessors that the table's Columns are made of; a loader can only handle a column that is shown.")
 		case seen[key]:
 			v.add(ErrDuplicate, fmt.Sprintf("%s, %q, is listed twice", here, a.label()), "Remove one: a column is handled once.")
-		case leftOut(col.meta()):
-			v.add(ErrConflict, fmt.Sprintf("%s, %q, is a column that says %s", here, a.label(), flag), "Remove it from the list, or remove "+flag+" from the column: a column cannot be both left out and handled.")
+		case col.meta().NoSort && col.meta().NoFilter:
+			v.add(ErrConflict, fmt.Sprintf("%s, %q, is a Secret, which is never sorted or filtered", here, a.label()), "Remove it from the list: a Secret is shown as a mask, and has nothing to order or search by.")
 		}
 		seen[key] = true
 	}

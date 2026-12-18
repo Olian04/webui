@@ -57,11 +57,10 @@ var (
 	}
 	// Multi lets it hold any number: a list to tick several of, and a badge for each when it is read.
 	Tags = webui.Select[Device, string]{
-		Label:  "Tags",
-		Load:   func(d Device) []string { return d.Tags },
-		Store:  func(d *Device, v []string) { d.Tags = v },
-		Multi:  true,
-		NoSort: true, // a list of words has no order to sort by
+		Label: "Tags",
+		Load:  func(d Device) []string { return d.Tags },
+		Store: func(d *Device, v []string) { d.Tags = v },
+		Multi: true,
 		// A list long enough to be worth typing into: with script, a select is a field that the options are filtered in by what is typed, and a column's filter has a box for it.
 		Options: []webui.Option[string]{
 			{Value: "edge"}, {Value: "gpu"}, {Value: "legacy", Tone: webui.ToneWarning}, {Value: "staging"}, {Value: "arm64"}, {Value: "x86"},
@@ -331,11 +330,9 @@ var RawEvents = webui.Table[Event]{
 }
 
 var (
-	EventTime = webui.String[Event]{Label: "Time", Load: func(e Event) string { return e.At }}
-	EventKind = webui.String[Event]{Label: "Kind", Load: func(e Event) string { return e.Kind }}
-	// NoSort leaves a column out of the table's sorting, and NoFilter out of its filters: free text that is read and not
-	// ordered by has no use for a sort link.
-	EventDetail = webui.String[Event]{Label: "Detail", NoSort: true, Load: func(e Event) string { return e.Detail }}
+	EventTime   = webui.String[Event]{Label: "Time", Load: func(e Event) string { return e.At }}
+	EventKind   = webui.String[Event]{Label: "Kind", Load: func(e Event) string { return e.Kind }}
+	EventDetail = webui.String[Event]{Label: "Detail", Load: func(e Event) string { return e.Detail }}
 )
 
 // deviceSorts are the orders that the list offers, each by the column that it is the order of. The list's SortBy is made of the same, so a column is not offered without being handled.

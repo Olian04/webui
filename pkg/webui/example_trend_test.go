@@ -35,7 +35,7 @@ func ExampleTrend() {
 				},
 				// A latency that falls is good news, so the fall is drawn as good.
 				webui.Trend[Latency]{
-					Label: "Latency over the day", LowerIsBetter: true, NoSort: true, NoFilter: true,
+					Label: "Latency over the day", LowerIsBetter: true,
 					Load: func(l Latency) ([]float64, *float64) { return l.Samples, &l.Change },
 				},
 			},

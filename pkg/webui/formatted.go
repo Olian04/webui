@@ -44,20 +44,12 @@ type Email[M any] struct {
 	// them, on hover and on keyboard focus, and is part of the icon's accessible name. It is shown where the field is, in a
 	// form or a toolbar, read-only too. In a table it is not shown, as a placeholder is not. It is text, not markup.
 	Help string
-
-	// NoSort leaves the sort link off the column's header, in a table: it cannot be sorted by,
-	// and a sort by it in the address is ignored. It does nothing in a form.
-	NoSort bool
-
-	// NoFilter leaves the filter off the column's header, in a table: it cannot be filtered by,
-	// and a filter on it in the address is ignored. It does nothing in a form.
-	NoFilter bool
 }
 
 func (a Email[M]) label() string { return a.Label }
 
 func (a Email[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
+	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
 // Phone projects a string field of M that holds a phone number. The browser draws a telephone input, which has a keypad on a phone and
@@ -105,20 +97,12 @@ type Phone[M any] struct {
 	// them, on hover and on keyboard focus, and is part of the icon's accessible name. It is shown where the field is, in a
 	// form or a toolbar, read-only too. In a table it is not shown, as a placeholder is not. It is text, not markup.
 	Help string
-
-	// NoSort leaves the sort link off the column's header, in a table: it cannot be sorted by,
-	// and a sort by it in the address is ignored. It does nothing in a form.
-	NoSort bool
-
-	// NoFilter leaves the filter off the column's header, in a table: it cannot be filtered by,
-	// and a filter on it in the address is ignored. It does nothing in a form.
-	NoFilter bool
 }
 
 func (a Phone[M]) label() string { return a.Label }
 
 func (a Phone[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
+	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
 // Website projects a string field of M that holds a web address, to be typed: the browser draws a web address input and refuses a value
@@ -156,20 +140,12 @@ type Website[M any] struct {
 	// them, on hover and on keyboard focus, and is part of the icon's accessible name. It is shown where the field is, in a
 	// form or a toolbar, read-only too. In a table it is not shown, as a placeholder is not. It is text, not markup.
 	Help string
-
-	// NoSort leaves the sort link off the column's header, in a table: it cannot be sorted by,
-	// and a sort by it in the address is ignored. It does nothing in a form.
-	NoSort bool
-
-	// NoFilter leaves the filter off the column's header, in a table: it cannot be filtered by,
-	// and a filter on it in the address is ignored. It does nothing in a form.
-	NoFilter bool
 }
 
 func (a Website[M]) label() string { return a.Label }
 
 func (a Website[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
+	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
 // ColorPicker projects a string field of M that holds a colour, "#rrggbb", chosen with the browser's picker. A picker cannot be empty: a field
@@ -197,20 +173,12 @@ type ColorPicker[M any] struct {
 	// them, on hover and on keyboard focus, and is part of the icon's accessible name. It is shown where the field is, in a
 	// form or a toolbar, read-only too. In a table it is not shown, as a placeholder is not. It is text, not markup.
 	Help string
-
-	// NoSort leaves the sort link off the column's header, in a table: it cannot be sorted by,
-	// and a sort by it in the address is ignored. It does nothing in a form.
-	NoSort bool
-
-	// NoFilter leaves the filter off the column's header, in a table: it cannot be filtered by,
-	// and a filter on it in the address is ignored. It does nothing in a form.
-	NoFilter bool
 }
 
 func (a ColorPicker[M]) label() string { return a.Label }
 
 func (a ColorPicker[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
+	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
 // validateTextRules checks what the rules of a text say of themselves: that the pattern can be read by both engines, that the lengths

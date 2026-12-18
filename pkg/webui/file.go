@@ -185,20 +185,12 @@ type File[M any] struct {
 	// them, on hover and on keyboard focus, and is part of the icon's accessible name. It is shown where the field is, in a
 	// form, read-only too. In a table it is not shown. It is text, not markup.
 	Help string
-
-	// NoSort leaves the sort link off the column's header, in a table: it cannot be sorted by,
-	// and a sort by it in the address is ignored. It does nothing in a form.
-	NoSort bool
-
-	// NoFilter leaves the filter off the column's header, in a table: it cannot be filtered by,
-	// and a filter on it in the address is ignored. It does nothing in a form.
-	NoFilter bool
 }
 
 func (a File[M]) label() string { return a.Label }
 
 func (a File[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
+	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
 // validateFile checks what a File says of itself, and where it is.

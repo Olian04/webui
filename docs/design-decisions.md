@@ -185,20 +185,20 @@ design element.
   did. A Format that panics is logged and the value shown as it is, so one bug is a plain number and not every page that has the
   column.
 
-- **A column can leave itself out of sorting or filtering** (`NoSort`, `NoFilter` on each accessor that is a column).
-  The default stays "every column does both", since that is what a table of rows is for and an app that says nothing
-  gets it. A column that is left out has no sort link, or no filter menu, in its header, and a header with neither is
-  only its name; and the address cannot ask for what it left out: a sort by it is dropped like a sort by a column the table
-  does not have, and its filter or range never reaches `Load` (nor the library's own filtering, for `Rows`), so the
-  address, which is the visitor's to edit, is no way round it. The parameters of a column that left a part out
-  are not kept on the table's other links either. The two are separate because they are: free text is worth
-  filtering and not ordering, a list of words the reverse. It is a flag on the accessor, with the `Label` that names
-  the column, since an accessor already describes its own column; the same accessor in a form says nothing of it.
-  Not done: a rule for the whole table (`Table.NoSort`), which a table of nothing but filterable columns does not need.
+- **The Loader says what is sorted and filtered, not the accessor** (`NoSort` and `NoFilter` were a flag on each accessor that is
+  a column, and are gone). A column used to leave itself out of sorting or filtering, which hid its sort link or filter and made the
+  address's sort or filter by it be ignored. That was one question asked in two places: a `PagedLoader` already lists the columns it
+  handles in `SortBy` and `FilterBy`, and the table lowered the two answers together. The source is what knows what it can order
+  and search, so it is the one that says: a `PagedLoader`'s lists decide (a nil list means none), a `RowsLoader` is the quick one
+  for a small collection held in memory and sorts and filters every column by its value (a number as a number, anything else as text),
+  and a `FeedLoader` sorts the page in hand and filters nothing. A `Secret` is never sorted or filtered, by its kind, and listing one
+  is refused. What it costs: a few sort links that order by something uninteresting (a column of tags, a chart), and a
+  table of rows can no longer hide one column's sort; whoever needs that control moves to a `PagedLoader`. Not done: a rule for the
+  whole table, and a per-column opt-out on the `RowsLoader`, which would be the flag again under another name. In the demo, the events table
+  gained a sort link on Detail and the sites table a range filter on Mean rate.
 
 - **A field may say what it is for, with `Help`.** A label names a field and its rules say what a value may be, and neither says what
-  it is for or what to put in it ("0.25 keeps one event in four"). `Help` is a field of every accessor, beside `NoSort` and
-  `NoFilter`, and so is one method on the accessor interface (`meta`) in place of one for each. It goes in the popover that is
+  it is for or what to put in it ("0.25 keeps one event in four"). `Help` is a field of every accessor, and so is one method on the accessor interface (`meta`) in place of one for each. It goes in the popover that is
   already beside the label, the information icon that lists the rules, as a section of its own: the heading "Help:" and the
   text, above "Rules:" and its list. A second icon was tried first (a question mark beside the information icon) and dropped: two
   icons on one label is more to see and to tell apart for what is one question, what the visitor should know about the field, and
@@ -671,8 +671,8 @@ design element.
 
 - Pagination and sorting are library-owned view state. A table always pages, 25
   rows a page unless `Table.PageSize` says, since one that listed every row would
-  grow without bound, and every column is sortable and filterable unless its accessor says `NoSort` or
-  `NoFilter` (see Accessors).
+  grow without bound, and every column of a `RowsLoader` is sortable and filterable (a `PagedLoader`'s lists say which
+  columns are, see Accessors).
 - **A table's rows come from a `Loader`, which is one of three kinds.** (They were three fields, `Rows`, `Load` and `Feed`, of which exactly one was to be set: a `Compile` check for "none" and for "more than one", which is a state the type could not say. A `Loader[M]` is a sealed interface, so a table has one source and cannot have two.) A `RowsLoader` returns every row and the library filters, sorts and pages them from the columns' own accessors, a number as a number and text
   as text, so a table over a slice has no query code at all. A `PagedLoader` is for a source that pages itself: it receives a `PagedQuery` and
   returns `PagedWindow{Items, Total}`, doing the work itself; `Total` below what has been shown means unknown. A `FeedLoader` is for a source
@@ -1282,7 +1282,7 @@ design element.
   a column (a row of markets, with its change and its chart) and a read-only field of a form or a toolbar. A few figures of one model are a `Table` of one row, with a value column and a
   `Trend` column for each. A `Stat` panel that laid them out as tiles was built first and removed: it did nothing that a table of one row and a form do not (a tile's label, value and trend are a header and two
   cells), and it was a panel with its own node, loader, view and registries to keep in step with every other. What it cost to remove it: no tiles side by side, and a one-row table says "1–1 of 1" in its foot and has
-  sort and filter links that each column turns off with `NoSort` and `NoFilter`. What it did not cost: the direction of each figure, since a `Trend` has its own `LowerIsBetter`, so the one row has a latency that is good
+  sort and filter links on each column (since removed from the accessor: the Loader decides). What it did not cost: the direction of each figure, since a `Trend` has its own `LowerIsBetter`, so the one row has a latency that is good
   falling and a count that is good rising. The same direction in one column of many rows (a table with a row for each metric) could not say it, and that is what a per-row direction would add, and was left out.
 - **One accessor, and not a `Delta` and a `Series`.** They were two accessors that a table had two columns for, when what a reader takes in is one thing: the
   figure, how it moved and the shape that led to it. Two accessors meant two labels, two sets of help and a change that sorted in a column beside a chart that did not. A `Trend` is one column, one
@@ -1304,7 +1304,7 @@ design element.
   There are no bars: a row of bars and a line say the same thing in a box this size, and a choice between them was a field for an app to get wrong.
 - **A trend sorts and filters by its change, and has no number without one.** A column holds the change as a number (`KindFloat`), so the table's sort and range filter are the ones every number has, and a file of it
   holds that number, and `null` in JSON where there is none, and not the points. A row with no change has nothing to be ordered by: it sorts first, as an empty number does, and a range leaves it out. A trend that never has a
-  change is declared with `NoSort` and `NoFilter`. What it costs: a chart with no change sorts as if it were empty, and the points of a line are not in the file.
+  change sorts as an empty number does. What it costs: a chart with no change sorts as if it were empty, and the points of a line are not in the file.
 - **Dropped:** a `Chart` panel with axes, a legend, a time range and several lines (the dashboard the design says it is not, and a place where the app's own panel or a link to the tool that
   does it is the answer); a `Stat` panel of tiles, which drew a value of its own through an accessor and was removed for a table of one row; sparklines made by script from data in an attribute (a second source of markup); a `Stat` taking a list of models for one tile each (the markets pattern is a `Table` with a
   `Trend` column, which sorts, filters and pages); bars, and a choice of a point to mark.
