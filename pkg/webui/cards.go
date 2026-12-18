@@ -12,18 +12,17 @@ import (
 // Cards is a panel of items of a model, each a card: a picture over a headline, a badge and a line of small facts, in a grid that wraps. It is for
 // items that are looked at as much as read, such as videos, products or people.
 //
-// It shows the first of what its Loader gives it, and, when there are more, a Show more link that shows PageSize more: a real link, so it works without
-// script, which with script replaces the cards in place: the grid keeps the height it had, scrolls, and is at the first card that was loaded, so that what is around it does not move
-// (without script the page is loaded again and the grid is as high as its cards, up to the height of the window, and then scrolls). How many are shown is in the address as the panel's
-// name and ".limit", as a table keeps its page. Nothing is kept on the server. It only reads: a headline leads to where the item is, with [Cards.Open], and a card has no row actions.
+// It shows one page of what its Loader gives it, PageSize cards, with the footer that a table has: where the reader is, and Previous and Next. A page is a link to the same page of
+// the app, so it works without script, which with script replaces the cards in place. Where the page is, is in the address as the panel's name and ".offset" (a Feed's, ".after"), as
+// a table keeps its page. Nothing is kept on the server. It only reads: a headline leads to where the item is, with [Cards.Open], and a card has no row actions.
 //
-// Its source is a [Loader], as a table's is, and it asks for the first items only: a [RowsLoader] suits items that are at hand, and a [PagedLoader] or a [FeedLoader] one that is
-// asked for a few.
+// Its source is a [Loader], as a table's is: a [RowsLoader] suits items that are at hand, a [PagedLoader] pages by offset and says how many there are, and a [FeedLoader] pages by a
+// cursor, which has no total and a footer to match. Cards sort and filter nothing yet, so a PagedLoader is given a window and nothing else.
 type Cards[M any] struct {
 	// Title is the panel's heading, and, when it has no ID, names the panel's view state in the address: "latest" for Cards titled "Latest", and "cards" when it has none.
 	Title string
 
-	// ID names the panel's view state in the address ("latest.limit"): the title in lower case with dashes when it is empty, so rewording the title moves every
+	// ID names the panel's view state in the address ("latest.offset"): the title in lower case with dashes when it is empty, so rewording the title moves every
 	// address that has its state; set an ID to keep them where they are. It is lower-case letters, digits and single dashes, and no other panel of the page
 	// has it (two panels of one Tabs may, as only one is on screen).
 	ID string
@@ -35,13 +34,12 @@ type Cards[M any] struct {
 	// [Toolbar], and with the same Guard, Confirm and Role. They are not a menu: each is drawn, and an app that has more than a few has a Toolbar.
 	HeadActions []ToolbarItem
 
-	// Loader is where the items come from, in the order they are shown: a [RowsLoader] hands over every item and the library shows the first of them, a [PagedLoader] is asked for the
-	// window of the first items (an Offset of 0 and a Limit of what is on screen plus one, so that the panel can tell whether there are more, with no sort and no filter), and a
-	// [FeedLoader] for the first page of that size. A source that has more than it was asked for is not asked again to count. The loader is called on every request that needs
-	// the panel's items, and the library keeps nothing between requests: if asking is costly, cache it in your app.
+	// Loader is where the items come from, in the order they are shown: a [RowsLoader] hands over every item and the library pages them, a [PagedLoader] is asked for the
+	// window of the page on screen (its Offset and a Limit of PageSize, with no sort and no filter) and says how many there are if it can, and a [FeedLoader] for the page that starts at
+	// the cursor. The loader is called on every request that needs the panel's items, and the library keeps nothing between requests: if asking is costly, cache it in your app.
 	Loader Loader[M]
 
-	// PageSize is how many items are shown at first, and how many more each Show more adds. Five when it is left zero.
+	// PageSize is how many items a page shows. Five when it is left zero.
 	PageSize int
 
 	// Headline is the item's title: an accessor for text, such as a [String]. It is required. It is text, and the address it leads to is Open's: a [URL],
@@ -169,7 +167,8 @@ func (s itemsSpec[M]) lower(at ir.Pos) ir.Node {
 	if s.pageSize > 0 {
 		n.PageSize = s.pageSize
 	}
-	n.Load = s.loader.lowerLoader(nil).load
+	loading := s.loader.lowerLoader(nil)
+	n.Load, n.Feed = loading.load, loading.feed
 	if s.open != nil {
 		n.Click = s.open.lowerControl()
 		if s.key != nil {

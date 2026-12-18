@@ -1,27 +1,25 @@
 package render
 
 import (
-	"maps"
-	"strconv"
-
-	"github.com/Olian04/webui/internal/args"
 	"github.com/Olian04/webui/internal/ir"
 	"github.com/Olian04/webui/internal/markdown"
 )
 
-// LoadedItems is a list of items with its items loaded. The runtime fills it.
+// LoadedItems is a page of items with its items loaded. The runtime fills it.
 type LoadedItems struct {
 	Node *ir.Items
 	Page *ir.Page
 
-	// Path and Query are the address the page is at, so that Show more is the same page with a larger limit.
+	// Path and Query are the address the page is at, so that a link to another page is the same address with the page changed.
 	Path  map[string]string
 	Query map[string]string
 
-	// Rows are the items that are shown, and Limit is how many the address asked for. More says the source had more.
+	// Rows are the items of the page, Q the window that was loaded, and Total how many there are in all (below zero when the source does not say). Next is, for a feed, the cursor
+	// of the page after this one, "" for none.
 	Rows  []any
-	Limit int
-	More  bool
+	Q     ir.Query
+	Total int
+	Next  string
 
 	// Hrefs is where each item leads, in the app or on another site, "" for one that leads nowhere or that the visitor may not follow.
 	Hrefs []string
@@ -34,14 +32,9 @@ type LoadedItems struct {
 	Refusal *ir.Refusal
 }
 
-// moreHref is this list's address with a larger limit: the same page, with everything else in the address as it was.
-func (r *Renderer) moreHref(v LoadedItems) string {
-	query := maps.Clone(v.Query)
-	if query == nil {
-		query = map[string]string{}
-	}
-	query[args.ViewKey(v.Node.ID, "limit")] = strconv.Itoa(v.Limit + v.Node.PageSize)
-	return r.PageHref(v.Page, v.Path, query)
+// paged is the items as their pager sees them.
+func (v LoadedItems) paged() pageView {
+	return pageView{ID: v.Node.ID, Page: v.Page, Path: v.Path, Query: v.Query, Feed: v.Node.Feed, Size: v.Node.PageSize, Rows: len(v.Rows), Total: v.Total, Q: v.Q, Next: v.Next, Label: v.label()}
 }
 
 // picture is the address an item's picture is drawn from, "" for none: the one the source gave, if the page may fetch it. A picture from anywhere else, or one that a

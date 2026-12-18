@@ -304,10 +304,13 @@ func (r *Renderer) tableFooter(v LoadedTable) templ.Component {
 		return nil
 	}
 	if v.Node.Feed {
-		first, prev, next := r.feedLinks(v)
-		return c.CursorPager(c.CursorPagerProps{Label: v.label(), Rows: len(v.Rows), Start: v.Q.Start, FirstHref: first, PrevHref: prev, NextHref: next, Sorted: v.Q.Sort != "", Export: r.exportLinks(v), ExportNote: exportNote(v)})
+		p := r.cursorPagerProps(v.paged())
+		p.Sorted, p.Export, p.ExportNote = v.Q.Sort != "", r.exportLinks(v), exportNote(v)
+		return c.CursorPager(p)
 	}
-	return c.Pager(r.pager(v))
+	p := r.pagerProps(v.paged())
+	p.Export, p.ExportNote = r.exportLinks(v), exportNote(v)
+	return c.Pager(p)
 }
 
 // tableRow is a row of a table. It is written directly, as the Row component would have written it, since a table has a row for each of its rows and the component is a closure and
@@ -1159,15 +1162,23 @@ templ (r *Renderer) Markdown(v LoadedMarkdown) {
 	}
 }
 
-// Items renders a list of items as one panel: a list's column or cards, each item a headline, a badge and a line of small facts, and a picture when it has
-// one, then Show more when the source had more. Each part is shown as its field says to show it, as it is in a cell of a table.
+// Items renders a page of items as one panel: cards, each item a headline, a badge and a line of small facts, and a picture when it has
+// one, then the pager. Each part is shown as its field says to show it, as it is in a cell of a table.
 templ (r *Renderer) Items(v LoadedItems) {
 	{{ frame := r.frame(v.Node.At, v.Node.Title, v.Node.Description, v.Failed, v.Refusal, r.PageHref(v.Page, v.Path, v.Query)) }}
 	{{ frame.Footer = r.itemsFoot(v) }}
 	@c.Panel(frame) {
 		<div class="panel-body items-body">
 			if len(v.Rows) == 0 {
-				@c.EmptyState(c.EmptyStateProps{Icon: c.IconSearch, Title: "Nothing here yet", Desc: "There is nothing to show."})
+				if first := r.firstPageHref(v.paged()); first != "" {
+					@c.EmptyState(c.EmptyStateProps{Icon: c.IconSearch, Title: "Nothing here", Desc: "This page is past the end."}) {
+						@c.Button(c.ButtonProps{Href: first, Variant: c.VariantGhost, Size: c.SizeSmall, Attrs: inPlace}) {
+							Go to the first page
+						}
+					}
+				} else {
+					@c.EmptyState(c.EmptyStateProps{Icon: c.IconSearch, Title: "Nothing here yet", Desc: "There is nothing to show."})
+				}
 			} else {
 				if v.posts() {
 					@c.Form(r.postForm(v.Page, v.Path, v.Query, v.Node.At, nil)) {
@@ -1190,24 +1201,15 @@ templ (r *Renderer) itemList(v LoadedItems) {
 	}
 }
 
-// itemsFoot is how many items are shown and, when the source had more, the link that shows more: a real link to the same page with a larger limit, so that it works without script, which
-// replaces the list in place. A list that shows all it has has no foot, unless Show more was followed to get there: then it keeps the count, so that the panel does not change height
-// when the last items are loaded.
+// itemsFoot is the pager of the items, the one a table has: a real link to the same page at another page, so that it works without script, which replaces the panel in place.
 func (r *Renderer) itemsFoot(v LoadedItems) templ.Component {
-	if !v.More && v.Limit <= v.Node.PageSize {
+	if v.Failed {
 		return nil
 	}
-	return r.showMore(v)
-}
-
-templ (r *Renderer) showMore(v LoadedItems) {
-	<div class="pager-info items-count">{ strconv.Itoa(len(v.Rows)) } shown</div>
-	if v.More {
-		@c.Button(c.ButtonProps{Href: r.moreHref(v), Variant: c.VariantSecondary, Size: c.SizeSmall, Attrs: moreInPlace}) {
-			Show more
-			<span class="sr-only">items of { v.label() }</span>
-		}
+	if v.Node.Feed {
+		return c.CursorPager(r.cursorPagerProps(v.paged()))
 	}
+	return c.Pager(r.pagerProps(v.paged()))
 }
 
 // itemHeadline is an item's headline: a link to where it leads in the app when it leads somewhere, or a link to another site, which opens a tab of its own and says so,

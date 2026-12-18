@@ -534,8 +534,8 @@ func (p *Program) actOn(w http.ResponseWriter, r *http.Request, page *ir.Page, r
 	}
 }
 
-// itemsAct runs the action that a click on an item's headline is. The item is named by Key and found again among those the source returns, never trusted by position: the list may
-// have changed since the visitor saw it.
+// itemsAct runs the action that a click on an item's headline is. The item is named by Key and found again among those of the page the source returns, never trusted by position: the
+// list may have changed since the visitor saw it.
 func (p *Program) itemsAct(w http.ResponseWriter, r *http.Request, page *ir.Page, req *Request, n *ir.Items) {
 	ctx := r.Context()
 	kind, _, key, ok := parseAct(r.PostForm.Get("_act"))
@@ -543,12 +543,13 @@ func (p *Program) itemsAct(w http.ResponseWriter, r *http.Request, page *ir.Page
 		p.refuse(w, r, notUnderstood)
 		return
 	}
-	rows, err := timed(p, ctx, page, ir.LoadCards, func() ([]any, error) { return firstItems(ctx, n, maxItems+1) })
+	// The item is on the page that the address names, which is the page the visitor saw: a table finds its row the same way.
+	window, err := timed(p, ctx, page, ir.LoadCards, func() (ir.Window, error) { return n.Load(ctx, pageOf(n.ID, n.PageSize, n.Feed, req.Raw)) })
 	if err != nil {
-		p.fail(w, r, page, req, fmt.Errorf("list load: %w", err))
+		p.fail(w, r, page, req, fmt.Errorf("cards load: %w", err))
 		return
 	}
-	for _, row := range rows {
+	for _, row := range window.Rows {
 		if n.Key(row) == key {
 			p.actOn(w, r, page, req, n.Click.Action, row, fmt.Sprintf("action on an item of %q", n.Title))
 			return

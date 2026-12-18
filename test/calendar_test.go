@@ -197,8 +197,8 @@ func TestAnotherPartOfTheAddressIsKeptByTheLinks(t *testing.T) {
 		webui.Calendar[release]{Title: "Releases", Load: src.load, Date: releaseWhen, Today: midSeptember},
 		webui.Cards[story]{Title: "Latest", Loader: (&listLoader{}).loader(), PageSize: 2, Headline: pTitle},
 	})
-	p := pageOf(t, h, "/admin/e?latest.limit=4")
-	assert.True(t, hasLink(p, "Next month, October 2026", "/admin/e?latest.limit=4&releases.month=2026-10"))
+	p := pageOf(t, h, "/admin/e?latest.offset=2")
+	assert.True(t, hasLink(p, "Next month, October 2026", "/admin/e?latest.offset=2&releases.month=2026-10"))
 }
 
 func TestTheDayThatIsNowIsMarkedByMoreThanColour(t *testing.T) {

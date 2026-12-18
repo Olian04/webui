@@ -49,31 +49,27 @@ var stories = []story{
 	{ID: "e", Title: "2M users but no money", Age: "12h", Source: "exercism.org", Points: 217, Kind: "news", Link: "https://example.com/e"},
 }
 
-// listLoader serves the stories, and notes how many it was asked for.
+// listLoader serves the stories a page at a time, and notes the windows that it was asked for.
 type listLoader struct {
-	mu     sync.Mutex
-	limits []int
+	mu   sync.Mutex
+	asks []webui.PagedQuery
 }
 
-func (f *listLoader) load(_ context.Context, limit int) ([]story, webui.Loaded) {
-	f.mu.Lock()
-	f.limits = append(f.limits, limit)
-	f.mu.Unlock()
-	return stories[:min(limit, len(stories))], webui.Ready()
-}
-
-// loader is the source as a loader that is asked for the first items: it notes the size of the window, which is what the list asked for.
+// loader is the source as a loader that pages: it notes the window that the panel asked for, and says how many there are.
 func (f *listLoader) loader() webui.Loader[story] {
-	return webui.PagedLoader[story]{Load: func(ctx context.Context, q webui.PagedQuery) (webui.PagedWindow[story], webui.Loaded) {
-		items, loaded := f.load(ctx, q.Limit)
-		return webui.PagedWindow[story]{Items: items}, loaded
+	return webui.PagedLoader[story]{Load: func(_ context.Context, q webui.PagedQuery) (webui.PagedWindow[story], webui.Loaded) {
+		f.mu.Lock()
+		f.asks = append(f.asks, q)
+		f.mu.Unlock()
+		from := min(q.Offset, len(stories))
+		return webui.PagedWindow[story]{Items: stories[from:min(from+q.Limit, len(stories))], Total: len(stories)}, webui.Ready()
 	}}
 }
 
-func (f *listLoader) asked() []int {
+func (f *listLoader) asked() []webui.PagedQuery {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return append([]int(nil), f.limits...)
+	return append([]webui.PagedQuery(nil), f.asks...)
 }
 
 // listPages is the page a list is on, and the page its items open, which has an argument.
@@ -116,45 +112,54 @@ func TestCardsAreItemsEachWithAHeadlineAndALineOfFacts(t *testing.T) {
 	assert.Equal(t, strings.Count(rec.Body.String(), "<script>"), 1) // the one that sets the theme
 }
 
-func TestASourceIsAskedForOneMoreThanIsShownAndShowMoreIsARealLinkThatAsksForMore(t *testing.T) {
+func TestASourceIsAskedForThePageOnScreenAndThePagerIsRealLinks(t *testing.T) {
 	t.Parallel()
 
 	src := &listLoader{}
 	h := editorApp(webui.Cards[story]{Title: "Latest", Loader: src.loader(), PageSize: 2, Headline: pTitle})
 
 	p := pageOf(t, h, "/admin/e")
-	assert.DeepEqual(t, src.asked(), []int{3})
+	assert.DeepEqual(t, src.asked(), []webui.PagedQuery{{Offset: 0, Limit: 2}})
 	assert.Equal(t, len(items(p)), 2)
-	assert.Contains(t, p.Root().Text(), "2 shown")
-	more := page.One(t, "the Show more link", p.ByRoleContaining("link", "Show more"))
-	assert.Equal(t, more.Attr("href"), "/admin/e?latest.limit=4") // the same page with more, in the address, so a copied link shows the same
-	assert.True(t, more.Has("data-in-place"))                     // with script it replaces the list, and without it is a navigation
-	assert.True(t, more.Has("data-more"))                         // and it keeps the list as high as it was, which script does
-	assert.Equal(t, len(p.ByAttr("data-items", "")), 1)           // the list is what scrolls
+	assert.Contains(t, p.Root().Text(), "1–2 of 5")
+	next := page.One(t, "the Next link", p.ByRole("link", "Next"))
+	assert.Equal(t, next.Attr("href"), "/admin/e?latest.offset=2") // the same page, at the next page, in the address, so a copied link shows the same
+	assert.True(t, next.Has("data-in-place"))                      // with script it replaces the panel, and without it is a navigation
+	assert.True(t, page.One(t, "the Previous button", p.ByRole("button", "Previous")).Has("disabled"))
 
-	// Following it shows four, and asks for five.
-	p = pageOf(t, h, "/admin/e?latest.limit=4")
-	assert.DeepEqual(t, src.asked(), []int{3, 5})
-	assert.Equal(t, len(items(p)), 4)
-	assert.Equal(t, page.One(t, "the Show more link", p.ByRoleContaining("link", "Show more")).Attr("href"), "/admin/e?latest.limit=6")
+	// Following it shows the next two, and asks for them.
+	p = pageOf(t, h, "/admin/e?latest.offset=2")
+	assert.DeepEqual(t, src.asked()[1:], []webui.PagedQuery{{Offset: 2, Limit: 2}})
+	assert.Equal(t, len(items(p)), 2)
+	assert.Contains(t, p.Root().Text(), "3–4 of 5")
+	assert.Equal(t, page.One(t, "the Next link", p.ByRole("link", "Next")).Attr("href"), "/admin/e?latest.offset=4")
+	assert.Equal(t, page.One(t, "the Previous link", p.ByRole("link", "Previous")).Attr("href"), "/admin/e") // the first page carries no offset
 
-	// The fifth is the last there is: the source gave no more than was asked for, so there is nothing more and no link. The count stays, so that the panel keeps its height.
-	p = pageOf(t, h, "/admin/e?latest.limit=5")
-	assert.Equal(t, len(items(p)), 5)
-	assert.Equal(t, len(p.ByRoleContaining("link", "Show more")), 0)
-	assert.Contains(t, p.Root().Text(), "5 shown")
+	// The fifth is the last there is: a short page, and no Next.
+	p = pageOf(t, h, "/admin/e?latest.offset=4")
+	assert.Equal(t, len(items(p)), 1)
+	assert.Contains(t, p.Root().Text(), "5–5 of 5")
+	assert.True(t, page.One(t, "the Next button", p.ByRole("button", "Next")).Has("disabled"))
 }
 
-// The address says how many, and a hand-edited one cannot ask a source for more than a list may show, or for fewer than it shows at first.
-func TestTheLimitInTheAddressIsHeldToWhatCardsMayShow(t *testing.T) {
+// The address says where the page is, and a hand-edited one that is not a number is the first page; one past the end is an empty page that says so, with a way back.
+func TestTheOffsetInTheAddressIsReadAsATableReadsIt(t *testing.T) {
 	t.Parallel()
 
 	src := &listLoader{}
 	h := editorApp(webui.Cards[story]{Title: "Latest", Loader: src.loader(), PageSize: 2, Headline: pTitle})
-	for _, raw := range []string{"999999", "-5", "0", "x", ""} {
-		serve(h, http.MethodGet, "/admin/e?latest.limit="+raw)
+	for _, raw := range []string{"-5", "0", "x", ""} {
+		serve(h, http.MethodGet, "/admin/e?latest.offset="+raw)
 	}
-	assert.DeepEqual(t, src.asked(), []int{201, 3, 3, 3, 3})
+	for _, q := range src.asked() {
+		assert.Equal(t, q.Offset, 0)
+	}
+
+	rows := editorApp(webui.Cards[story]{Title: "Latest", PageSize: 2, Headline: pTitle, Loader: webui.RowsLoader[story]{Load: func(context.Context) ([]story, webui.Loaded) { return stories, webui.Ready() }}})
+	p := pageOf(t, rows, "/admin/e?latest.offset=999")
+	assert.Equal(t, len(items(p)), 0)
+	assert.Contains(t, p.Root().Text(), "This page is past the end.")
+	assert.Equal(t, page.One(t, "the way back", p.ByRoleContaining("link", "first page")).Attr("href"), "/admin/e")
 }
 
 func TestCardsAreNamedInTheAddressByTheirTitleAndTwoWithNoTitleAreTold(t *testing.T) {
@@ -167,16 +172,19 @@ func TestCardsAreNamedInTheAddressByTheirTitleAndTwoWithNoTitleAreTold(t *testin
 		webui.Cards[story]{Loader: src.loader(), PageSize: 1, Headline: pTitle},
 	})
 	body := serve(h, http.MethodGet, "/admin/e").Body.String()
-	assert.Contains(t, body, `href="/admin/e?cards.limit=2"`)
-	assert.Contains(t, body, `href="/admin/e?cards-2.limit=2"`)
-	assert.Contains(t, body, `href="/admin/e?cards.limit=2"`)
+	assert.Contains(t, body, `href="/admin/e?cards.offset=1"`)
+	assert.Contains(t, body, `href="/admin/e?cards-2.offset=1"`)
+	assert.Contains(t, body, `href="/admin/e?cards-3.offset=1"`)
 
 	// The state of one is not another's.
 	asked := len(src.asked())
-	serve(h, http.MethodGet, "/admin/e?cards-2.limit=3")
-	got := src.asked()[asked:]
+	serve(h, http.MethodGet, "/admin/e?cards-2.offset=3")
+	var got []int
+	for _, q := range src.asked()[asked:] {
+		got = append(got, q.Offset)
+	}
 	slices.Sort(got)                         // the panels of a page load at the same time, so the order they asked in is not fixed
-	assert.DeepEqual(t, got, []int{2, 2, 4}) // the first list and the cards at one past what they show, and the second list at three, which is four
+	assert.DeepEqual(t, got, []int{0, 0, 3}) // the first and the third at their first page, and the second at the page the address names
 }
 
 func TestCardsRefreshAsAPanelOfTheirOwn(t *testing.T) {
@@ -187,7 +195,7 @@ func TestCardsRefreshAsAPanelOfTheirOwn(t *testing.T) {
 		webui.Cards[story]{Title: "First", Loader: src.loader(), PageSize: 1, Headline: pTitle},
 		webui.Cards[story]{Title: "Second", Loader: src.loader(), PageSize: 2, Headline: pTitle},
 	})
-	req := httptest.NewRequest(http.MethodGet, "/admin/e?second.limit=3", nil)
+	req := httptest.NewRequest(http.MethodGet, "/admin/e?second.offset=2", nil)
 	req.Header.Set("X-Webui-View", "p.1")
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -195,7 +203,8 @@ func TestCardsRefreshAsAPanelOfTheirOwn(t *testing.T) {
 	body := rec.Body.String()
 	assert.True(t, page.IsFragment(body))
 	p := page.Parse(t, body)
-	assert.Equal(t, len(items(p)), 3)
+	assert.Equal(t, len(items(p)), 2)
+	assert.Contains(t, p.Root().Text(), "3–4 of 5")
 	assert.Equal(t, len(p.ByRole("heading", "First")), 0)
 	assert.Equal(t, page.One(t, "the panel", p.Views()).Attr("data-view"), "p.1")
 }
@@ -217,7 +226,7 @@ func TestFailingCardsLoadFailsThePanelAndNotThePage(t *testing.T) {
 	assert.Equal(t, len(p.ByRole("list", "")), 0)
 }
 
-func TestCardsWithNoItemsSaySoAndHaveNoFoot(t *testing.T) {
+func TestCardsWithNoItemsSaySoAndHaveNowhereToGo(t *testing.T) {
 	t.Parallel()
 
 	h := editorApp(webui.Cards[story]{
@@ -227,7 +236,7 @@ func TestCardsWithNoItemsSaySoAndHaveNoFoot(t *testing.T) {
 	p := pageOf(t, h, "/admin/e")
 	assert.Contains(t, p.Root().Text(), "Nothing here yet")
 	assert.Equal(t, len(p.ByRole("list", "")), 0)
-	assert.Equal(t, len(p.ByRoleContaining("link", "Show more")), 0)
+	assert.Equal(t, len(p.ByRole("link", "Next")), 0)
 }
 
 // A list of something that is still going asks to be asked again, as any panel does.
@@ -377,9 +386,8 @@ func TestCardsAreAGridThatWrapsAndEachHasItsPictureOverItsHeadline(t *testing.T)
 	card := p.ByRole("listitem", "")[0]
 	picture := page.One(t, "the first card's picture", card.ByRole("presentation", ""))
 	assert.Equal(t, picture.Attr("src"), "/img/a.png")
-	assert.True(t, picture.Before(page.One(t, "its headline", card.ByText("Wealthfolio")))) // the picture first
-	assert.True(t, len(p.ByRoleContaining("link", "Show more")) == 1)                       // and the same Show more
-	assert.Equal(t, p.ByRoleContaining("link", "Show more")[0].Attr("href"), "/admin/e?videos.limit=4")
+	assert.True(t, picture.Before(page.One(t, "its headline", card.ByText("Wealthfolio"))))                          // the picture first
+	assert.Equal(t, page.One(t, "the Next link", p.ByRole("link", "Next")).Attr("href"), "/admin/e?videos.offset=2") // and the pager
 }
 
 // Cards and a Tabs make the widget with two views of what is new: only the selected tab is read.
@@ -500,6 +508,28 @@ func TestAnActionOnAnItemRunsWithTheItemThatTheKeyNames(t *testing.T) {
 	assert.DeepEqual(t, ran, []string{"a"})
 }
 
+// An item is found again on the page that the address names, which is the page that the visitor saw: one of another page is not there to be acted on.
+func TestAnActionOnAnItemOfAnotherPageIsFoundOnThatPage(t *testing.T) {
+	t.Parallel()
+
+	var ran []string
+	open := webui.Action[story]{Run: func(_ context.Context, s story) (webui.Outcome, error) {
+		ran = append(ran, s.ID)
+		return webui.Success("Opened " + s.ID), nil
+	}}
+	h := editorApp(webui.Cards[story]{Title: "Latest", Loader: (&listLoader{}).loader(), PageSize: 2, Headline: pTitle, Open: open, Key: func(s story) string { return s.ID }})
+
+	// The second page has c and d, and its form posts to the address of that page.
+	p := pageOf(t, h, "/admin/e?latest.offset=2")
+	assert.Equal(t, len(p.ByRole("button", "Infinity, realistic AI characters")), 1)
+	assert.Equal(t, post(h, "/admin/e?latest.offset=2", formValues("_view", "p", "_act", "click:0:c")).Code, http.StatusSeeOther)
+	assert.DeepEqual(t, ran, []string{"c"})
+
+	// An item of the first page is not on the second, and runs nothing from it.
+	post(h, "/admin/e?latest.offset=2", formValues("_view", "p", "_act", "click:0:a"))
+	assert.DeepEqual(t, ran, []string{"c"})
+}
+
 func TestAnActionOnAnItemIsCheckedWhenTheAppCompiles(t *testing.T) {
 	t.Parallel()
 
@@ -512,42 +542,51 @@ func TestAnActionOnAnItemIsCheckedWhenTheAppCompiles(t *testing.T) {
 }
 
 // A list takes any kind of Loader, as a table does, and asks it for the first items: one more than it shows, to know there are more, from the start, with no sort and no filter.
-func TestCardsTakeAnyKindOfLoaderAndAskForTheFirstItems(t *testing.T) {
+func TestCardsTakeAnyKindOfLoaderAndAskForTheirPage(t *testing.T) {
 	t.Parallel()
 
 	shown := func(body string) int { return len(items(page.Parse(t, body))) }
-	more := `Show more`
 
-	// Every item at hand: the library shows the first of them.
+	// Every item at hand: the library pages them, and says how many there are.
 	rows := editorApp(webui.Cards[story]{Title: "Latest", PageSize: 2, Headline: pTitle, Loader: webui.RowsLoader[story]{Load: func(context.Context) ([]story, webui.Loaded) { return stories, webui.Ready() }}})
 	body := serve(rows, http.MethodGet, "/admin/e").Body.String()
 	assert.Equal(t, shown(body), 2)
-	assert.Contains(t, body, more)
+	assert.Contains(t, body, "1–2 of 5")
+	body = serve(rows, http.MethodGet, "/admin/e?latest.offset=2").Body.String()
+	assert.Contains(t, body, "Infinity") // the library found the page in what it holds, and not the first of it again
+	assert.Equal(t, shown(body), 2)
 
-	// A source that pages: handed the window of the first items, and nothing else of a table's query.
+	// A source that pages: handed the window of the page, and nothing else of a table's query.
 	var asked webui.PagedQuery
 	paged := editorApp(webui.Cards[story]{Title: "Latest", PageSize: 2, Headline: pTitle, Loader: webui.PagedLoader[story]{Load: func(_ context.Context, q webui.PagedQuery) (webui.PagedWindow[story], webui.Loaded) {
 		asked = q
-		return webui.PagedWindow[story]{Items: stories[:min(q.Limit, len(stories))]}, webui.Ready()
+		return webui.PagedWindow[story]{Items: stories[q.Offset : q.Offset+q.Limit], Total: len(stories)}, webui.Ready()
 	}}})
-	body = serve(paged, http.MethodGet, "/admin/e").Body.String()
+	body = serve(paged, http.MethodGet, "/admin/e?latest.offset=2").Body.String()
 	assert.Equal(t, shown(body), 2)
-	assert.Contains(t, body, more)
-	assert.Equal(t, asked.Offset, 0)
-	assert.Equal(t, asked.Limit, 3)
-	assert.DeepEqual(t, asked, webui.PagedQuery{Offset: 0, Limit: 3}) // a window, and no sort or filter
+	assert.Contains(t, body, "3–4 of 5")
+	assert.DeepEqual(t, asked, webui.PagedQuery{Offset: 2, Limit: 2}) // a window, and no sort or filter
 
-	// A source that pages by a cursor: the first page, of that size.
+	// A source that pages by a cursor: the first page, of that size, and then the page that the cursor names, with the footer of a table of a feed.
 	var after string
 	var limit int
 	feed := editorApp(webui.Cards[story]{Title: "Latest", PageSize: 2, Headline: pTitle, Loader: webui.FeedLoader[story]{Load: func(_ context.Context, a string, n int) ([]story, string, webui.Loaded) {
 		after, limit = a, n
-		return stories[:min(n, len(stories))], "next", webui.Ready()
+		if a == "" {
+			return stories[:n], "next", webui.Ready()
+		}
+		return stories[n : 2*n], "", webui.Ready()
 	}}})
 	body = serve(feed, http.MethodGet, "/admin/e").Body.String()
 	assert.Equal(t, shown(body), 2)
 	assert.Equal(t, after, "")
-	assert.Equal(t, limit, 3)
+	assert.Equal(t, limit, 2)
+	assert.Contains(t, body, "latest.after=next")
+	p := pageOf(t, feed, "/admin/e?latest.after=next&latest.row=3")
+	assert.Equal(t, after, "next")
+	assert.Contains(t, p.Root().Text(), "Showing rows 3–4")
+	assert.Equal(t, len(p.ByRoleContaining("link", "First page")), 1) // a feed's way back
+	assert.True(t, page.One(t, "the Next button", p.ByRole("button", "Next")).Has("disabled"))
 }
 
 // itemLinks are the links to where an item leads: the links of the items of a page, which are not the pager's.

@@ -19,27 +19,12 @@ import (
 // the table did not declare is dropped, so a hand-edited address cannot make a
 // loader sort by something it never offered.
 func queryOf(n *ir.Table, raw map[string]string) ir.Query {
+	q := pageOf(n.ID, n.PageSize, n.Feed, raw)
 	if n.Feed {
-		// A feed has a cursor, and no offset or filters. It may be sorted, but only the page that
-		// the source handed out: the order of the rows in a window of the sequence.
-		q := ir.Query{Limit: n.PageSize, Start: 1}
+		// A feed has no filters. It may be sorted, but only the page that the source handed
+		// out: the order of the rows in a window of the sequence.
 		q.Sort, q.Descending = sortOf(n, raw)
-		if after := raw[args.ViewKey(n.ID, "after")]; after != "" && len(after) <= maxCursor {
-			q.After = after
-			// Past the first page, which row it starts at and the way back are what the
-			// address says; without them they are not known.
-			q.Start = 0
-			if row, err := strconv.Atoi(raw[args.RowKey(n.ID)]); err == nil && row > 0 {
-				q.Start = row
-			}
-			q.Back = args.DecodeTrail(n.ID, raw[args.BackKey(n.ID)])
-		}
 		return q
-	}
-	var q ir.Query
-	q.Limit = n.PageSize
-	if off, err := strconv.Atoi(raw[args.ViewKey(n.ID, "offset")]); err == nil && off > 0 {
-		q.Offset = off
 	}
 	q.Filters = filtersOf(n, raw)
 	q.Ranges = rangesOf(n, raw)
@@ -56,11 +41,6 @@ func sortOf(n *ir.Table, raw map[string]string) (key string, desc bool) {
 	}
 	return key, raw[args.ViewKey(n.ID, "desc")] == "true"
 }
-
-// maxCursor bounds a feed's cursor in the address. It is whatever the source made it,
-// and comes back from the address, which is the visitor's to edit, so it is kept
-// short; a longer one is a first page, as is one the source does not know.
-const maxCursor = 2048
 
 // maxFilterChars bounds a typed filter: it is typed by a person.
 const maxFilterChars = 200
@@ -188,11 +168,7 @@ func (p *Program) table(ctx context.Context, req *Request, page *ir.Page, n *ir.
 	}
 	rows := window.Rows
 	view.Rows, view.Total, view.Options = rows, window.Total, window.Options
-	if len(window.Next) > maxCursor {
-		p.log.ErrorContext(ctx, "webui: a feed's cursor is too long for the address, so there is no next page", "page", page.PathTemplate, "length", len(window.Next))
-	} else {
-		view.Next = window.Next
-	}
+	view.Next = p.nextCursor(ctx, page, window.Next)
 	view.Hrefs = p.rowHrefs(ctx, req, page, n, rows)
 	view.Keys, view.Access, view.ActionHrefs = p.rowControls(ctx, req, page, n, rows)
 	view.ClickRefused = p.clickRefused(ctx, page, n.Click, "a table", rows)

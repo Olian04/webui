@@ -147,18 +147,9 @@ func (r *Renderer) sortLink(v LoadedTable, key string) (string, c.SortDir) {
 	return r.tableHref(v, set, drop...), current
 }
 
-// tableHref is this table's address with some of its view state changed: the keys in drop are removed
-// and those in set are written, and the rest, the page's arguments and every other table's state, stays.
+// tableHref is this table's address with some of its view state changed: see hrefAt.
 func (r *Renderer) tableHref(v LoadedTable, set map[string]string, drop ...string) string {
-	query := maps.Clone(v.Query)
-	if query == nil {
-		query = map[string]string{}
-	}
-	for _, k := range drop {
-		delete(query, k)
-	}
-	maps.Copy(query, set)
-	return r.PageHref(v.Page, v.Path, query)
+	return r.hrefAt(v.Page, v.Path, v.Query, set, drop...)
 }
 
 // emptyLinks are the ways on from a table that shows nothing: to its first page when it is past the end of what there is, and to the table without its filters when
@@ -182,77 +173,6 @@ func (r *Renderer) emptyLinks(v LoadedTable) (first, unfiltered string) {
 		unfiltered = r.tableHref(v, nil, drop...)
 	}
 	return first, unfiltered
-}
-
-// pagerLinks are the previous and next addresses; "" means there is none.
-func (r *Renderer) pagerLinks(v LoadedTable) (prev, next string) {
-	size := v.Node.PageSize
-	offsetKey := args.ViewKey(v.Node.ID, "offset")
-	at := func(offset int) string {
-		if offset > 0 {
-			return r.tableHref(v, map[string]string{offsetKey: strconv.Itoa(offset)})
-		}
-		return r.tableHref(v, nil, offsetKey)
-	}
-	if v.Q.Offset > 0 {
-		prev = at(max(v.Q.Offset-size, 0))
-	}
-	more := len(v.Rows) >= size // total unknown: a full page might have a successor
-	if v.Total >= 0 {
-		more = v.Q.Offset+len(v.Rows) < v.Total
-	}
-	if more && len(v.Rows) > 0 {
-		next = at(v.Q.Offset + size)
-	}
-	return prev, next
-}
-
-// feedLinks are the addresses of a feed's first page, of the one before this, and of
-// the one after. The cursor is a parameter of the address, with the number of the
-// page's first row and the pages before it, so the first page has none of them.
-func (r *Renderer) feedLinks(v LoadedTable) (first, prev, next string) {
-	id := v.Node.ID
-	after, row, back := args.ViewKey(id, "after"), args.RowKey(id), args.BackKey(id)
-	// at is this table's address at a page, with the pages before it.
-	at := func(m ir.Mark, trail []ir.Mark) string {
-		set := map[string]string{}
-		if m.After != "" {
-			set[after] = m.After
-			if m.Start > 0 {
-				set[row] = strconv.Itoa(m.Start)
-			}
-			if len(trail) > 0 {
-				set[back] = args.EncodeTrail(trail)
-			}
-		}
-		return r.tableHref(v, set, after, row, back)
-	}
-	if v.Q.After != "" {
-		first = at(ir.Mark{}, nil)
-	}
-	if n := len(v.Q.Back); n > 0 {
-		prev = at(v.Q.Back[n-1], v.Q.Back[:n-1])
-	}
-	if v.Next != "" {
-		start := 0
-		if v.Q.Start > 0 {
-			start = v.Q.Start + len(v.Rows)
-		}
-		next = at(ir.Mark{Start: start, After: v.Next}, args.PushMark(id, v.Q.Back, ir.Mark{Start: v.Q.Start, After: v.Q.After}))
-	}
-	return first, prev, next
-}
-
-func (r *Renderer) pager(v LoadedTable) c.PagerProps {
-	prev, next := r.pagerLinks(v)
-	p := c.PagerProps{Label: v.label(), Offset: v.Q.Offset, Size: v.Node.PageSize, Total: v.Total, PrevHref: prev, NextHref: next, Export: r.exportLinks(v), ExportNote: exportNote(v)}
-	if v.Total < 0 {
-		p.Size = len(v.Rows) // the range ends at the last row there is
-		if len(v.Rows) == 0 {
-			p.Total = 0
-		}
-	}
-	return p
 }
 
 // ExportCap is how many rows an export has at most: a download is built in memory, so there is an end to it.
@@ -296,6 +216,11 @@ func (r *Renderer) exportLinks(v LoadedTable) []c.ExportLink {
 func gauge(f ir.Field, text string) c.GaugeProps {
 	x, _ := strconv.ParseFloat(text, 64)
 	return c.GaugeProps{Value: x - f.Min, Max: f.Max - f.Min, Text: text}
+}
+
+// paged is the table as its pager sees it.
+func (v LoadedTable) paged() pageView {
+	return pageView{ID: v.Node.ID, Page: v.Page, Path: v.Path, Query: v.Query, Feed: v.Node.Feed, Size: v.Node.PageSize, Rows: len(v.Rows), Total: v.Total, Q: v.Q, Next: v.Next, Label: v.label()}
 }
 
 func (v LoadedTable) label() string {
@@ -697,6 +622,3 @@ func columnNeed(f ir.Field) float64 {
 // and the ways on from an empty or failed one. Script follows such a link by asking the server for that panel alone, and any other link is a navigation, which is
 // what a link is: the markup says which, and script does not guess from where the link leads.
 var inPlace = templ.Attributes{"data-in-place": true}
-
-// moreInPlace marks the Show more link of a list: in place like any other, and one that keeps the list as high as it was and scrolls to what it loaded.
-var moreInPlace = templ.Attributes{"data-in-place": true, "data-more": true}
