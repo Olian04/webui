@@ -48,11 +48,9 @@ var Sites = webui.Page[webui.NoArgs]{
 	View: webui.Stack{SitesTable, SitesCards},
 }
 
-// SitesCards is the same sites as cards in a grid that wraps, as many to a row as there is room for: CardsGrid, which is what a Cards is when it is given no Layout, and is written out here
-// beside the Activity page's cards, which scroll sideways.
+// SitesCards is the same sites as cards in a grid that wraps, as many to a row as there is room for.
 var SitesCards = webui.Cards[SiteSummary]{
 	Title:    "Sites at a glance",
-	Layout:   webui.CardsGrid,
 	PageSize: 6,
 	Loader:   webui.RowsLoader[SiteSummary]{Load: func(context.Context) ([]SiteSummary, webui.Loaded) { return service.Sites(), webui.Ready() }},
 	Headline: SiteName,

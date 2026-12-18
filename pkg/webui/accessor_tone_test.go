@@ -16,5 +16,4 @@ func TestTheTonesHaveTheValuesOfTheIRs(t *testing.T) {
 	assert.Equal(t, ir.Tone(ToneWarning), ir.ToneWarning)
 	assert.Equal(t, ir.Tone(ToneCritical), ir.ToneCritical)
 	assert.Equal(t, ToneNeutral, Tone(0)) // the zero value is the default
-	assert.Equal(t, CardsGrid, CardLayout(0))
 }

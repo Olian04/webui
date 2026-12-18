@@ -183,11 +183,9 @@ var ActivityOnCall = webui.Cards[Person]{
 	Image:    func(p Person) string { return "/art/" + slug(p.Name) + ".png" },
 }
 
-// ActivityDashboards is cards in a row that scrolls sideways: each is a picture over a headline and its facts. The row can be reached and moved by the keyboard, and each card
-// snaps into place. CardsGrid, which is the default, wraps them into rows instead.
+// ActivityDashboards is cards in a grid that wraps: each is a picture over a headline and its facts.
 var ActivityDashboards = webui.Cards[Dashboard]{
 	Title:    "Dashboards",
-	Layout:   webui.CardsScroll,
 	PageSize: 4,
 	Loader: webui.RowsLoader[Dashboard]{Load: func(context.Context) ([]Dashboard, webui.Loaded) {
 		return service.Dashboards(), webui.Ready()

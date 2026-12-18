@@ -380,28 +380,6 @@ func TestCardsAreAGridThatWrapsAndEachHasItsPictureOverItsHeadline(t *testing.T)
 	assert.True(t, picture.Before(page.One(t, "its headline", card.ByText("Wealthfolio")))) // the picture first
 	assert.True(t, len(p.ByRoleContaining("link", "Show more")) == 1)                       // and the same Show more
 	assert.Equal(t, p.ByRoleContaining("link", "Show more")[0].Attr("href"), "/admin/e?videos.limit=4")
-	assert.Equal(t, len(p.ByRole("region", "Videos, scrolls sideways")), 0) // a grid that wraps does not scroll
-}
-
-func TestCardsInARowScrollSidewaysAndTheRowCanBeReachedByTheKeyboard(t *testing.T) {
-	t.Parallel()
-
-	src := &listLoader{}
-	h := editorApp(webui.Cards[story]{Title: "Videos", Loader: src.loader(), PageSize: 3, Headline: pTitle, Layout: webui.CardsScroll})
-	p := pageOf(t, h, "/admin/e")
-	row := page.One(t, "the row that scrolls", p.ByRole("region", "Videos, scrolls sideways"))
-	assert.Equal(t, row.Attr("tabindex"), "0") // a stop of the keys, so that a keyboard can scroll it
-	assert.Equal(t, len(items(p)), 3)
-}
-
-func TestACardsGridThatWrapsIsWhatScrollsAndARowOfThemIsNot(t *testing.T) {
-	t.Parallel()
-
-	src := &listLoader{}
-	grid := pageOf(t, editorApp(webui.Cards[story]{Title: "Videos", Loader: src.loader(), PageSize: 3, Headline: pTitle}), "/admin/e")
-	assert.Equal(t, len(grid.ByAttr("data-items", "")), 1) // the grid keeps its height on Show more
-	row := pageOf(t, editorApp(webui.Cards[story]{Title: "Videos", Loader: src.loader(), PageSize: 3, Headline: pTitle, Layout: webui.CardsScroll}), "/admin/e")
-	assert.Equal(t, len(row.ByAttr("data-items", "")), 0) // a row's height never changes
 }
 
 // Cards and a Tabs make the widget with two views of what is new: only the selected tab is read.
@@ -443,7 +421,6 @@ func TestCardsThatCannotBeDrawnAreACompileError(t *testing.T) {
 		"a bad origin":          {webui.Cards[story]{Loader: load, Headline: pTitle, Image: func(story) string { return "" }, TrustedOrigins: []string{"http://x.example"}}, []string{"\"http://x.example\"", "Cards.TrustedOrigins[0]"}},
 		"origins and no image":  {webui.Cards[story]{Loader: load, Headline: pTitle, TrustedOrigins: []string{"https://x.example"}}, []string{"Cards", "TrustedOrigins", "Image"}},
 		"cards, no load":        {webui.Cards[story]{Headline: pTitle}, []string{"Cards", "Load"}},
-		"an unknown layout":     {webui.Cards[story]{Loader: load, Headline: pTitle, Layout: webui.CardLayout(7)}, []string{"CardLayout(7)", "Cards.Layout"}},
 		"cards, a bad headline": {webui.Cards[story]{Loader: load}, []string{"Cards.Headline"}},
 	} {
 		t.Run(name, func(t *testing.T) {

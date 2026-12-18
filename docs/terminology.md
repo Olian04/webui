@@ -87,7 +87,6 @@ These do not appear in anything a user reads. Each is one thing in one layer.
 ## Words kept as they are, on purpose
 
 - **body** means an HTTP body (`maxBody`, "a multipart body") and nothing else. A View is never a body.
-- **`Cards.Layout`** is how a card list is arranged (a grid or a row that scrolls). It is a field of one panel and not a layout in the sense above.
 - **`args.ViewKey`**, "view state": the state of a **View** in the address. A `Tabs` is a View with state too, so this is the word for all of them.
 - **"Views:"**, the label a tab strip gives to assistive technology: a tab holds a View.
 - **view transition**, the CSS feature. It is the browser's.

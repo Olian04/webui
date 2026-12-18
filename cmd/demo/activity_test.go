@@ -36,7 +36,6 @@ func TestTheActivityPageIsTablesAndCards(t *testing.T) {
 	assert.Equal(t, len(p.ByAttr("src", "/art/ada-lovelace.png")), 1)
 	assert.Equal(t, len(p.ByAttr("src", "/art/ingest-overview.png")), 1)
 	assert.Equal(t, len(panel(t, p, "Dashboards").ByRole("listitem", "")), 4)
-	assert.Equal(t, len(p.ByRole("region", "Dashboards, scrolls sideways")), 1)
 }
 
 func TestTheReleasesAreOnAnotherSiteAndOpenATabOfTheirOwn(t *testing.T) {
