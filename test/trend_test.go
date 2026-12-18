@@ -263,20 +263,6 @@ func TestATrendIsAColumnThatSortsAndFiltersByItsChange(t *testing.T) {
 	assert.DeepEqual(t, order("/admin/e?markets.max.change=-4.2"), []string{"AMD"})
 }
 
-// A trend that has no change to sort by is declared with NoSort and NoFilter, which leave the links off its header; asking for them is ignored.
-func TestATrendColumnCanBeLeftOutOfSortAndFilter(t *testing.T) {
-	t.Parallel()
-
-	chart := webui.Trend[listed]{Label: "Chart", NoSort: true, NoFilter: true, Load: func(l listed) ([]float64, *float64) { return l.Points, nil }}
-	h := listedApp(lName, chart)
-	p := pageOf(t, h, "/admin/e")
-	assert.True(t, hasLink(p, "Name", "/admin/e?markets.sort=name"))
-	assert.Equal(t, len(p.ByRole("link", "Chart")), 0)
-	assert.Equal(t, len(fieldsNamed(p, "markets.min.chart")), 0)
-	asked := serve(h, http.MethodGet, "/admin/e?markets.sort=chart")
-	assert.Equal(t, asked.Code, http.StatusOK)
-}
-
 // A file of a table holds the change as a number, as a column of numbers does, and not the points.
 func TestAnExportHoldsTheChangeAsANumber(t *testing.T) {
 	t.Parallel()

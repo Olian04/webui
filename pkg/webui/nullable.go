@@ -44,20 +44,12 @@ type OptionalInt[M any] struct {
 	// them, on hover and on keyboard focus, and is part of the icon's accessible name. It is shown where the field is, in a
 	// form or a toolbar, read-only too. In a table it is not shown, as a placeholder is not. It is text, not markup.
 	Help string
-
-	// NoSort leaves the sort link off the column's header, in a table: it cannot be sorted by,
-	// and a sort by it in the address is ignored. It does nothing in a form.
-	NoSort bool
-
-	// NoFilter leaves the filter off the column's header, in a table: it cannot be filtered by,
-	// and a filter on it in the address is ignored. It does nothing in a form.
-	NoFilter bool
 }
 
 func (a OptionalInt[M]) label() string { return a.Label }
 
 func (a OptionalInt[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
+	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
 // OptionalFloat projects a *float64 field of M: a number that may be absent, as [OptionalInt] is a whole number that may.
@@ -96,20 +88,12 @@ type OptionalFloat[M any] struct {
 	// them, on hover and on keyboard focus, and is part of the icon's accessible name. It is shown where the field is, in a
 	// form or a toolbar, read-only too. In a table it is not shown, as a placeholder is not. It is text, not markup.
 	Help string
-
-	// NoSort leaves the sort link off the column's header, in a table: it cannot be sorted by,
-	// and a sort by it in the address is ignored. It does nothing in a form.
-	NoSort bool
-
-	// NoFilter leaves the filter off the column's header, in a table: it cannot be filtered by,
-	// and a filter on it in the address is ignored. It does nothing in a form.
-	NoFilter bool
 }
 
 func (a OptionalFloat[M]) label() string { return a.Label }
 
 func (a OptionalFloat[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
+	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
 // OptionalSlider projects a *float64 field of M on a range, as a [Slider] does, for a value that may be absent: a bar that is not
@@ -146,20 +130,12 @@ type OptionalSlider[M any] struct {
 	// them, on hover and on keyboard focus, and is part of the icon's accessible name. It is shown where the field is, in a
 	// form or a toolbar, read-only too. In a table it is not shown, as a placeholder is not. It is text, not markup.
 	Help string
-
-	// NoSort leaves the sort link off the column's header, in a table: it cannot be sorted by,
-	// and a sort by it in the address is ignored. It does nothing in a form.
-	NoSort bool
-
-	// NoFilter leaves the filter off the column's header, in a table: it cannot be filtered by,
-	// and a filter on it in the address is ignored. It does nothing in a form.
-	NoFilter bool
 }
 
 func (a OptionalSlider[M]) label() string { return a.Label }
 
 func (a OptionalSlider[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
+	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
 // OptionalBool projects a *bool field of M: yes, no, or not set, as [OptionalInt] is a whole number that may be absent. A checkbox cannot say "not set", and its unchecked
@@ -187,20 +163,12 @@ type OptionalBool[M any] struct {
 	// them, on hover and on keyboard focus, and is part of the icon's accessible name. It is shown where the field is, in a
 	// form or a toolbar, read-only too. In a table it is not shown, as a placeholder is not. It is text, not markup.
 	Help string
-
-	// NoSort leaves the sort link off the column's header, in a table: it cannot be sorted by,
-	// and a sort by it in the address is ignored. It does nothing in a form.
-	NoSort bool
-
-	// NoFilter leaves the filter off the column's header, in a table: it cannot be filtered by,
-	// and a filter on it in the address is ignored. It does nothing in a form.
-	NoFilter bool
 }
 
 func (a OptionalBool[M]) label() string { return a.Label }
 
 func (a OptionalBool[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
+	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
 // lowerOptionalInt is an OptionalInt as the IR holds it.

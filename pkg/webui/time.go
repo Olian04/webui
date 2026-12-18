@@ -49,20 +49,12 @@ type Time[M any] struct {
 	// them, on hover and on keyboard focus, and is part of the icon's accessible name. It is shown where the field is, in a
 	// form or a toolbar, read-only too. In a table it is not shown, as a placeholder is not. It is text, not markup.
 	Help string
-
-	// NoSort leaves the sort link off the column's header, in a table: it cannot be sorted by,
-	// and a sort by it in the address is ignored. It does nothing in a form.
-	NoSort bool
-
-	// NoFilter leaves the filter off the column's header, in a table: it cannot be filtered by,
-	// and a filter on it in the address is ignored. It does nothing in a form.
-	NoFilter bool
 }
 
 func (a Time[M]) label() string { return a.Label }
 
 func (a Time[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
+	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
 // OptionalTime projects a *time.Time field of M: a moment that may be absent, as [OptionalInt] is a whole number that may be. It reads, sorts, filters and
@@ -97,20 +89,12 @@ type OptionalTime[M any] struct {
 	// them, on hover and on keyboard focus, and is part of the icon's accessible name. It is shown where the field is, in a
 	// form or a toolbar, read-only too. In a table it is not shown, as a placeholder is not. It is text, not markup.
 	Help string
-
-	// NoSort leaves the sort link off the column's header, in a table: it cannot be sorted by,
-	// and a sort by it in the address is ignored. It does nothing in a form.
-	NoSort bool
-
-	// NoFilter leaves the filter off the column's header, in a table: it cannot be filtered by,
-	// and a filter on it in the address is ignored. It does nothing in a form.
-	NoFilter bool
 }
 
 func (a OptionalTime[M]) label() string { return a.Label }
 
 func (a OptionalTime[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
+	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
 // ASSERT: Time and OptionalTime implement Accessor

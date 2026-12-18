@@ -117,7 +117,7 @@ func TestAShowThatIsAFullyDeclaredBoolReadsTheSame(t *testing.T) {
 
 	var g toggle
 	g.open.Store(true)
-	full := webui.Bool[condition]{Label: "Open", Help: "Whether it is open.", NoSort: true, NoFilter: true,
+	full := webui.Bool[condition]{Label: "Open", Help: "Whether it is open.",
 		Load: func(c condition) bool { return c.Open }, Store: func(c *condition, v bool) { c.Open = v }}
 	h := editorApp(webui.When[condition]{Load: g.load, Show: full, View: columnPanel("Inside")})
 	assert.True(t, shown(t, serve(h, http.MethodGet, "/admin/e").Body.String(), "Inside"))

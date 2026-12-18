@@ -20,8 +20,7 @@ import (
 // Either part may be absent for a model: no points draw no chart, and no change shows no change. The sign is always in the text, and the arrow with it, so
 // the colour is never the only thing saying which way it went. A change that is zero as it is shown (a rise of 0.001 reads "0%") has no sign, no arrow and no
 // colour: what the text says and what the colour says are one thing. A column of Trends sorts and filters on the change, and a file of it holds the
-// change as a number, with no points. A model with no change has no number, so it sorts first and a filter by a range leaves it out; a Trend that never
-// has one is declared with NoSort and NoFilter.
+// change as a number, with no points. A model with no change has no number, so it sorts first and a filter by a range leaves it out.
 type Trend[M any] struct {
 	// Label is the column header, and, in a table, it also names the column in the address. It begins
 	// the chart's text alternative.
@@ -43,18 +42,12 @@ type Trend[M any] struct {
 
 	// Help is a line or two that tells the visitor what the trend is of, in the popover beside the label where there is one.
 	Help string
-
-	// NoSort leaves the sort link off the column's header, in a table.
-	NoSort bool
-
-	// NoFilter leaves the filter off the column's header, in a table.
-	NoFilter bool
 }
 
 func (a Trend[M]) label() string { return a.Label }
 
 func (a Trend[M]) meta() accessorMeta {
-	return accessorMeta{NoSort: a.NoSort, NoFilter: a.NoFilter, Help: a.Help, ID: a.ID}
+	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
 // ASSERT: Trend implements Accessor

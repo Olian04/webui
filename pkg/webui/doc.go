@@ -475,8 +475,8 @@
 // [Cards] take a Loader too, and ask it for the first items only (a window of the first rows, one more than they show), so items that are at hand are a [RowsLoader].
 //
 // Every column header is a sort link with a filter beside it: a text box, a minimum
-// and maximum for a number, or a choice among the values of a [Select]. A column that
-// has no use for one says NoSort or NoFilter. A table keeps
+// and maximum for a number, or a choice among the values of a [Select], as far as its Loader sorts and filters: a [RowsLoader] does it for every column, a [PagedLoader] for the
+// columns it lists, and a [FeedLoader] sorts the page and filters nothing. A [Secret] is never sorted or filtered. A table keeps
 // its sort, filters and page in the address, named by its ID or else its title, so a copied address
 // reproduces the view. A table pages, 25 rows at a time unless it says otherwise. A
 // column is named by its ID or else its Label: an ID is what keeps a saved link where it
