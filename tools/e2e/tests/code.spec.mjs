@@ -104,9 +104,9 @@ for (const scheme of ['dark', 'light']) {
   }
 }
 
-test('is not offered by a list, which shows all of its code', async ({ page }) => {
+test('is not offered by a list item that fits, which shows all of its code', async ({ page }) => {
   await page.goto('/admin/activity');
-  expect(await page.locator('.hl-open').count()).toBe(0);
+  await expect(page.locator('.item-fact .hl-open').first()).toBeHidden();
   await expect(page.locator('.item-fact .hl').first()).toBeVisible();
 });
 

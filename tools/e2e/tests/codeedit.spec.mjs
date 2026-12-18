@@ -103,20 +103,19 @@ test.describe('with script on', () => {
   });
 });
 
-test('a long code that is only read is at most the default eight lines high and a short one is not padded', async ({ page }) => {
+test('code that is read follows the cell\'s rule: whole when it fits, the summary when it is taller than Rows, never a scrollbar', async ({ page }) => {
   await page.goto('/admin/alert/alt_001');
-  const code = page.locator('.static .hl').first();
-  await expect(code).toBeVisible();
-  const lh = await code.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
-  const short = await code.evaluate((el) => el.getBoundingClientRect().height);
-  expect(short).toBeLessThan(8 * lh); // three lines: its own height
-  await code.evaluate((el) => { el.textContent = Array.from({ length: 30 }, (_, i) => `line ${i}`).join('\n'); el.style.setProperty('--code-lines', '30'); });
-  const height = await code.evaluate((el) => el.getBoundingClientRect().height);
-  expect(Math.round(height)).toBe(Math.round(8 * lh + 10));
-  expect(await code.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
-  await code.click(); // the keyboard scrolls what was last pointed at or focused
-  await page.keyboard.press('PageDown');
-  await expect.poll(() => code.evaluate((el) => el.scrollTop)).toBeGreaterThan(0); // from the keyboard, which the browser scrolls smoothly
+  const box = page.locator('.static .hl-box').first();
+  await expect(box.locator('.hl-open')).toBeHidden(); // three lines fit in Rows
+  await expect(box.locator('dialog.code-dialog')).toBeVisible();
+  expect(await box.evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(100); // the container has the width of the field
+  // the server counts the lines; make it count 30
+  await box.locator('.hl-state').evaluate((el) => el.style.setProperty('--rows', '30'));
+  await expect(box.locator('.hl-open')).toBeVisible();
+  await expect(box.locator('dialog.code-dialog')).toBeHidden();
+  await box.locator('.hl-state').evaluate((el) => el.style.setProperty('--rows', '2'));
+  await expect(box.locator('.hl-open')).toBeHidden();
+  expect(await box.locator('.hl').evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1)).toBe(true);
 });
 
 // ------------------------------------------------------------------ full screen
@@ -124,27 +123,25 @@ test('a long code that is only read is at most the default eight lines high and 
 const viewport = { width: 1400, height: 1000 };
 
 for (const js of [false, true]) {
-  test.describe(`full screen, with script ${js ? 'on' : 'off'}`, () => {
+  test.describe(`the dialogs of code, with script ${js ? 'on' : 'off'}`, () => {
     test.use({ javaScriptEnabled: js });
 
-    test('code that is only read opens in a large modal, whole, and Close gives the focus back', async ({ page }) => {
+    test('code that is only read opens in the dialog of a table cell, whole, and Close gives the focus back', async ({ page }) => {
       await page.goto('/admin/alert/alt_001');
-      await page.locator('.static .hl').first().evaluate((el) => { el.textContent = Array.from({ length: 30 }, (_, i) => `line ${i}`).join('\n'); el.style.setProperty('--code-lines', '30'); });
-      const button = page.locator('.code-expand').first();
-      const dialog = page.locator('dialog.code-full').first();
-      await expect(dialog.locator('.code-full-bar')).toBeHidden(); // in its place the dialog has no bar
+      await page.locator('.static .hl-state').first().evaluate((el) => el.style.setProperty('--rows', '30')); // the server counts the lines
+      const button = page.locator('.static .hl-open').first();
+      const dialog = page.locator('.static dialog.code-dialog').first();
+      await expect(dialog.locator('.preview-name')).toBeHidden(); // in its place the dialog has no name and no Close
       await button.click();
       await expect(dialog).toBeVisible();
       expect(await dialog.evaluate((el) => el.matches(':modal'))).toBe(true);
+      expect(await dialog.evaluate((el) => el.classList.contains('preview-dialog'))).toBe(true);
+      await expect(dialog.locator('.preview-name')).toBeVisible();
       const box = await dialog.boundingBox();
-      expect(Math.round(box.width)).toBe(viewport.width - 32); // a large modal with the page around it, as the preview of a picture: not the window
-      expect(Math.round(box.height)).toBe(viewport.height - 32);
-      expect(Math.round(box.x)).toBe(16);
-      expect(Math.round(box.y)).toBe(16);
-      const code = dialog.locator('.hl');
-      expect(await code.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true); // all 30 lines, not the cap of eight
+      expect(box.width).toBeLessThan(viewport.width - 32 + 1);
+      expect(box.height).toBeLessThan(viewport.height - 32 + 1);
       await dialog.getByRole('button', { name: 'Close' }).click();
-      await expect(dialog.locator('.code-full-bar')).toBeHidden();
+      await expect(dialog.locator('.preview-name')).toBeHidden();
       await expect(button).toBeFocused();
     });
 
@@ -241,16 +238,42 @@ for (const js of [false, true]) {
       if (js) await expect.poll(() => editor.locator('.monaco-editor').evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(alone + 340);
       else expect(await editor.locator('textarea.code-text').evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(alone + 340);
     });
-
-    test('code that is read is as tall as its code up to the room there is, and at most Rows alone', async ({ page }) => {
-      await page.goto('/admin/alert/alt_001');
-      const code = page.locator('.static .hl').first();
-      await code.evaluate((el) => { el.textContent = Array.from({ length: 30 }, (_, i) => `line ${i}`).join('\n'); el.style.setProperty('--code-lines', '30'); }); // the server counts them; the page has been written over
-      expect(await code.evaluate((el) => el.scrollHeight > el.clientHeight + 1)).toBe(true); // the cap, Rows lines
-      const panel = code.locator('xpath=ancestor::div[contains(concat(" ",normalize-space(@class)," ")," panel ")][1]');
-      const height = await panel.evaluate((el) => el.getBoundingClientRect().height);
-      await panel.evaluate((el, h) => { el.style.minHeight = `${h + 600}px`; }, height);
-      await expect.poll(() => code.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true); // all of it, now that there is room
-    });
   });
 }
+
+// Code in a card, an item or a field is drawn by the table cell's rule: whole when it fits, else the summary and a button, and never a scrollbar.
+for (const [what, url] of [['a list item', '/admin/activity'], ['a read-only field', '/admin/alert/alt_001']]) {
+  test(`code in ${what} has no scrollbar and the width of its place`, async ({ page }) => {
+    await page.goto(url);
+    const box = page.locator('.hl-box').first();
+    await expect(box).toBeVisible();
+    expect(await box.evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(100);
+    for (const code of await page.locator('.hl').all()) {
+      if (!await code.isVisible()) continue;
+      expect(await code.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+    }
+  });
+}
+
+test('in a card a query that is wider than the card is the summary with no scrollbar, and its button opens the cell\'s dialog', async ({ page }) => {
+  await page.goto('/admin/activity');
+  const cards = page.locator('.panel', { hasText: 'Dashboards' }).locator('.item-card');
+  await expect(cards.first()).toBeVisible();
+  const first = cards.first();
+  const open = first.locator('.hl-open');
+  await expect(open).toBeVisible(); // the long query
+  const card = await first.boundingBox();
+  const b = await open.boundingBox();
+  expect(b.x + b.width).toBeLessThanOrEqual(card.x + card.width + 0.5);
+  await open.click();
+  const dialog = first.locator('dialog.code-dialog');
+  await expect(dialog).toBeVisible();
+  expect(await dialog.evaluate((el) => el.matches(':modal'))).toBe(true);
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(open).toBeFocused();
+  // a short query is drawn whole, with no button (the second card's)
+  const last = cards.nth(1);
+  await expect(last.locator('.hl-open')).toBeHidden();
+  // the fact after the code has no dot of its own: it starts a line
+  await expect(first.locator('.item-fact:has(.hl) + .item-fact > .item-sep')).toBeHidden();
+});

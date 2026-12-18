@@ -708,6 +708,15 @@ button.item-button {
 .item-fact:has(.hl) .item-sep {
   display: none;
 }
+/* The fact after a code block starts a line, since the block has the one above: its dot would stand at the start of it. */
+.item-fact:has(.hl) + .item-fact > .item-sep {
+  display: none;
+}
+/* What holds the code may be narrower than the code, which scrolls, so that the button beside it stays in the item or the card and is not pushed out of it by a long line. */
+.item-fact:has(.hl) > :not(.item-sep) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -2579,10 +2588,6 @@ td .hl,
   outline: 2px solid var(--focus-ring-color);
   outline-offset: 1px;
 }
-.static .hl {
-  flex: 1 1 auto;
-  min-width: 0;
-}
 /* Code in a table cell is the code when it fits the column, and a summary with a button when it does not: the cell's own width decides, so a column that is resized changes it, and no
    script is involved. The server says how wide (--cols, the characters of the longest line) and how tall (--rows) the code is. .hl-box is the size the code has to fit, and .hl-state, which
    is in the font the code is in so that a ch is the width of a character of it, works out --over (1 for code that does not fit: a line wider than the cell, or more than three lines) and
@@ -2600,7 +2605,7 @@ td .hl,
 }
 .hl-state {
   --wide: clamp(0, sign(calc(var(--cols) * 1ch - 100cqw + 18px)), 1); /* 18px: the padding and the border of the block */
-  --tall: clamp(0, calc(var(--rows) - 3), 1);
+  --tall: clamp(0, calc(var(--rows) - var(--tall-at, 3)), 1); /* --tall-at: 3 lines in a cell, the field's Rows in a field, an item and a card */
   --over: max(var(--wide), var(--tall));
   font-family: ui-monospace, monospace;
   font-size: 0.92em;
@@ -2671,7 +2676,7 @@ dialog.code-dialog .hl {
   max-height: calc(100vh - 150px);
   min-height: 0;
 }
-/* Code that can be opened over the whole window: an editor, or code that is read where it is a field, an item or a card. The dialog is where the code is, once, and while it is closed it is drawn in its
+/* An editor can be opened in a large modal (.code-full). (Code that is read is opened in the dialog of a table cell's code, .code-dialog, whatever it is in.) The dialog is where the code is, once, and while it is closed it is drawn in its
    place, as the code of a table cell is (the browser's rules for a dialog are all undone), so the button that opens it needs no script and nothing is moved when it opens: a Monaco editor and the textarea
    in the form are as they were. Open, it is the window. The bar with the name and the way out is only drawn then. */
 .code-wrap {
@@ -2710,6 +2715,7 @@ dialog.code-dialog .hl {
 }
 dialog.code-full:not([open]) {
   display: block;
+  min-width: 0; /* a code dialog is as wide as 560px when it is open */
   position: static;
   inset: auto;
   width: auto;
@@ -2777,10 +2783,9 @@ dialog.code-full[open] .code-editor {
   border: 0;
   border-radius: 0;
 }
-/* A form that is taller than its fields (it is beside a taller panel, or under a tab that is) gives the height that is left to its code: an editor is at least Rows lines and takes the rest, and
-   a block that is read is as tall as its code up to the room there is, where it is at most Rows lines when the form is as tall as its fields. Two code fields share it. The chain is the form's body (a
-   flex column only when it holds code), the field, and what is between the field and the box, each of which may be shorter than its content and is not a column otherwise. The server says how many lines
-   the code has (--code-lines), so that a block that has fewer than Rows is not made taller than its code. A code in a row of fields keeps its Rows: a row is a grid. */
+/* A form that is taller than its fields (it is beside a taller panel, or under a tab that is) gives the height that is left to its editor, which is at least Rows lines and takes the rest. Two editors share it. The
+   chain is the form's body (a flex column only when it holds an editor), the field, and what is between the field and the box, each of which may be shorter than its content and is not a column otherwise. An editor
+   in a row of fields keeps its Rows: a row is a grid. Code that is read is never taller than Rows lines where it is shown (it is a summary when it is), so it has nothing to take. */
 @supports selector(:has(*)) {
   :is(.stack, .col, [data-tabbody]) > .panel > .panel-body > form > .panel-body.pad:has(> .field .code-wrap) {
     display: flex;
@@ -2798,7 +2803,7 @@ dialog.code-full[open] .code-editor {
     > form
     > .panel-body.pad
     > .field:has(.code-wrap)
-    :is(.code-body, .static, .code-wrap, dialog.code-full:not([open])) {
+    :is(.code-body, .code-wrap, dialog.code-full:not([open])) {
     flex: 1 1 auto;
     display: flex;
     flex-direction: column;
@@ -2806,10 +2811,6 @@ dialog.code-full[open] .code-editor {
   }
   :is(.stack, .col, [data-tabbody]) > .panel > .panel-body > form > .panel-body.pad > .field:has(.code-wrap) .code-editor {
     flex: 1 1 auto;
-  }
-  :is(.stack, .col, [data-tabbody]) > .panel > .panel-body > form > .panel-body.pad > .field:has(.code-wrap) dialog.code-full:not([open]) .hl {
-    flex: 1 1 calc(var(--code-rows, 1000) * 1lh + 10px);
-    max-height: calc(var(--code-lines, 1000) * 1lh + 10px);
   }
 }
 .md-copy {
@@ -3653,6 +3654,10 @@ a.ext:hover {
   min-height: 28px;
   font-size: 14.5px;
   overflow-wrap: anywhere;
+}
+.static > .hl-box {
+  flex: 1 1 auto; /* a size container has no width of its own in a flex row: it takes the field's */
+  min-width: 0;
 }
 .field-static .lbl-row {
   margin-bottom: 1px; /* the value has its own height */

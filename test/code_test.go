@@ -104,10 +104,11 @@ func TestACodeInAReadOnlyFormIsColouredAndShowsEveryLine(t *testing.T) {
 		Fields: []webui.Accessor[cmd]{cmdCommand},
 	})
 	body := serve(h, http.MethodGet, "/admin/e").Body.String()
-	assert.Contains(t, body, `<code class="hl"`)
-	assert.Equal(t, strings.Count(body, `<dialog `), 1) // the code is in a dialog that is drawn in its place and opens over the window: once
+	assert.Contains(t, body, `<pre class="hl" tabindex="0">`)
+	assert.Contains(t, body, `;--tall-at:8;">`)         // a field that is read has the rule of a cell's code, with Rows lines as what is too tall (four lines fit)
+	assert.Equal(t, strings.Count(body, `<dialog `), 1) // the code is in a dialog that is drawn in its place and opens over the page: once
 	assert.Equal(t, strings.Count(body, `<span class="nb">echo</span> a`), 1)
-	assert.Contains(t, body, "</span> d")               // a form is not a cell: nothing is cut
+	assert.Contains(t, body, "</span> d") // a form is not a cell: nothing is cut
 	assert.Contains(t, body, `<span class="nb">echo</span>`)
 	assert.Contains(t, body, "<span class=\"nb\">echo</span> a\n<span class=\"nb\">echo</span> b") // the lines are as they were written
 }
@@ -118,6 +119,7 @@ func TestACodeCellHasItsSizeForTheStylesheetAndItsCodeInADialogThatAButtonOpens(
 	body := serve(cmdsApp(cmdName, cmdCommand), http.MethodGet, "/admin/j").Body.String()
 	// The stylesheet says from these whether the code fits the column: lines, and characters in the longest.
 	assert.Contains(t, body, `style="--rows:1;--cols:`)
+	assert.Contains(t, body, `;--tall-at:3;">`) // three lines is too tall for a cell
 	assert.Contains(t, body, `<button class="hl-open" type="button" commandfor="code-p-r0c1" command="show-modal" aria-haspopup="dialog">`)
 	assert.Contains(t, body, `1 line · 48 bytes`)                     // what the button says when the code does not fit
 	assert.Contains(t, body, `<dialog id="code-p-r0c1"`)              // and the dialog that it opens, whose code is the only copy
