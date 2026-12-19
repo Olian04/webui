@@ -598,8 +598,8 @@ func itemLinks(p *page.Page) []page.Link {
 	return out
 }
 
-// How many a page holds is the loader's. Left zero, one loader serves a Table and Cards, each with its own default.
-func TestALoaderThatLeavesTheSizeToTheViewIsPagedByTheViewsDefault(t *testing.T) {
+// How many a page holds is the loader's. Left zero it is 25, whichever view shows it.
+func TestALoaderThatLeavesTheSizeAloneIsPagedBy25InEveryView(t *testing.T) {
 	t.Parallel()
 
 	var mu sync.Mutex
@@ -615,7 +615,7 @@ func TestALoaderThatLeavesTheSizeToTheViewIsPagedByTheViewsDefault(t *testing.T)
 		webui.Cards[story]{Title: "Cards", Loader: loader, Headline: pTitle},
 	})
 	assert.Equal(t, serve(h, http.MethodGet, "/admin/e").Code, http.StatusOK)
-	assert.DeepEqual(t, limits, map[int]bool{25: true, 5: true})
+	assert.DeepEqual(t, limits, map[int]bool{25: true})
 }
 
 // A negative size is refused at the loader, of whichever kind, and the message names it.

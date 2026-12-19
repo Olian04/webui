@@ -12,7 +12,7 @@ import (
 // Cards is a panel of items of a model, each a card: a picture over a headline, a badge and a line of small facts, in a grid that wraps. It is for
 // items that are looked at as much as read, such as videos, products or people.
 //
-// It shows one page of what its Loader gives it, a page of its Loader's PageSize cards (five when that is left zero), with the footer that a table has: where the reader is, and Previous and Next. A page is a link to the same page of
+// It shows one page of what its Loader gives it, a page of its Loader's PageSize cards (25 when that is left zero), with the footer that a table has: where the reader is, and Previous and Next. A page is a link to the same page of
 // the app, so it works without script, which with script replaces the cards in place. Where the page is, is in the address as the panel's name and ".offset" (a Feed's, ".after"), as
 // a table keeps its page. Nothing is kept on the server. It only reads: a headline leads to where the item is, with [Cards.Open], and a card has no row actions.
 //
@@ -147,20 +147,15 @@ func (s itemsSpec[M]) validate(v *viewValidator) {
 	}
 }
 
-// defaultItems is how many items a list shows when it does not say.
-const defaultItems = 5
-
 func (s itemsSpec[M]) lower(at ir.Pos) ir.Node {
 	n := &ir.Items{
-		At: at, ID: s.id, Title: s.title, Description: s.desc, PageSize: defaultItems,
+		At: at, ID: s.id, Title: s.title, Description: s.desc,
 		Headline: fieldOf[M](s.headline, "h"),
 		Meta:     lowerAccessors(s.meta, "m"),
 	}
 	n.HeadActions = lowerHeadActions(at, s.head)
 	loading := s.loader.lowerLoader(nil)
-	if loading.pageSize > 0 {
-		n.PageSize = loading.pageSize
-	}
+	n.PageSize = loading.pageSize
 	n.Load, n.Feed = loading.load, loading.feed
 	if s.open != nil {
 		n.Click = s.open.lowerControl()

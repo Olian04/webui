@@ -199,10 +199,12 @@ design element.
 
 - **How many rows a page holds is the Loader's, not the view's** (`PageSize` moved from `Table` and `Cards` to `RowsLoader`, `PagedLoader` and
   `FeedLoader`). The source is what is paged, and it is handed the size as the `Limit` of its query or the `limit` of its cursor, so the number
-  belongs beside the thing that receives it; the view only shows what it is given. Zero means the view's default (25 rows in a `Table`, 5 items in
-  `Cards`), since a `RowsLoader` is presentation only and one loader value may serve both views, which default differently. A negative size is
-  refused at the loader. What it costs: a table that is read at a glance no longer has its size beside its title, and a loader shared by two views
-  has one size for both. Not done: a size on the view that overrides the loader's, which is one fact said in two places.
+  belongs beside the thing that receives it; the view only shows what it is given. Zero means 25, for every loader and so for every view: a
+  default that changed with the view consuming the loader would make one fact (how a source is paged) depend on who asks. Cards used to default
+  to five, a number from when Cards had Show more; it now pages 25 like a table, and an app that wants a short panel says so. A negative size is
+  refused at the loader. What it costs: a table's size is no longer beside its title, and a loader shared by two views has one size for both.
+  Not done: a size on the view that overrides the loader's, which is one fact said in two places, and a default per view, which is the same
+  fact said by two defaults.
 
 - **A field may say what it is for, with `Help`.** A label names a field and its rules say what a value may be, and neither says what
   it is for or what to put in it ("0.25 keeps one event in four"). `Help` is a field of every accessor, and so is one method on the accessor interface (`meta`) in place of one for each. It goes in the popover that is

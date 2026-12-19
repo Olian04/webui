@@ -222,17 +222,6 @@ func keysOf[M any](listed []Accessor[M]) map[string]bool {
 	return out
 }
 
-// defaultPageSize is how many rows a page shows when the loader does not say: a table always pages, because one that listed every row would grow without bound.
-const defaultPageSize = 25
-
-// pageSizeOf is the rows a page shows: what the loader asked for, or the default.
-func pageSizeOf(size int) int {
-	if size == 0 {
-		return defaultPageSize
-	}
-	return size
-}
-
 func (t Table[M]) slot() placed { return placed{view: t} }
 
 func (t Table[M]) lowerView(at ir.Pos) ir.Node {
@@ -256,7 +245,7 @@ func (t Table[M]) lowerView(at ir.Pos) ir.Node {
 		}
 	}
 	out := &ir.Table{
-		At: at, ID: t.ID, Title: t.Title, Description: t.Description, PageSize: pageSizeOf(loading.pageSize), Feed: loading.feed,
+		At: at, ID: t.ID, Title: t.Title, Description: t.Description, PageSize: loading.pageSize, Feed: loading.feed,
 		Export: t.Export, InMemory: loading.inMemory,
 		Columns: columns,
 		Load:    loading.load,
