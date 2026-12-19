@@ -23,7 +23,7 @@ To see what the demo does not use yet, list the exported names of `pkg/webui` an
 | `Theme`: `Accent`, `OK`, `Warning`, `Critical`, `Light` and `Dark` (`ModeColors`: `Canvas`, `Accent`, `OK`, `Warning`, `Critical`) | `main.go` (`-accent`, `-palette forest`) |
 | Navigation: `NavPage`, `NavPages` (`Load`, `Label`), `NavURL`, `NavGroup` | `main.go`, `sites.go` |
 | `Page`, `PageID`, `Guard`, `Crumb`, `Search` (`Hit`), `Open`, `ArgsOf`, path and query arguments, `{path...}` | `devices.go`, `sites.go`, `alerts.go`, `files.go`, `compare.go` |
-| `Table` and its options: `Columns`, `PageSize`, `Export`, `Key`, `RowClick`, `Actions`, `BulkActions`, `HeadActions`; a `PagedLoader`'s `SortBy` and `FilterBy` | `devices.go`, `alerts.go`, `sites.go`, `system.go` |
+| `Table` and its options: `Columns`, `Export`, `Key`, `RowClick`, `Actions`, `BulkActions`, `HeadActions`; a Loader's `PageSize`, a `PagedLoader`'s `SortBy` and `FilterBy` | `devices.go`, `alerts.go`, `sites.go`, `system.go` |
 | Loaders: `RowsLoader`, `PagedLoader` (`SortBy`, `FilterBy`, `PagedQuery`, `PagedWindow`), `FeedLoader`; a column read from the query: `SortedBy`, `Filter`, `Bounds` | `alerts.go`, `devices.go`, `system.go` |
 | `Form`, `Editor`, `Diff`, `Markdown`, `FileUpload`, `Toolbar` | `settings.go`, `config.go`, `rule.go`, `handbook.go`, `uploads.go`, `overview.go`, `devices.go` |
 | `Cards`, `Calendar` | `activity.go`, `sites.go` |

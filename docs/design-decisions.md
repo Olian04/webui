@@ -197,6 +197,15 @@ design element.
   whole table, and a per-column opt-out on the `RowsLoader`, which would be the flag again under another name. In the demo, the events table
   gained a sort link on Detail and the sites table a range filter on Mean rate.
 
+- **How many rows a page holds is the Loader's, not the view's** (`PageSize` moved from `Table` and `Cards` to `RowsLoader`, `PagedLoader` and
+  `FeedLoader`). The source is what is paged, and it is handed the size as the `Limit` of its query or the `limit` of its cursor, so the number
+  belongs beside the thing that receives it; the view only shows what it is given. Zero means 25, for every loader and so for every view: a
+  default that changed with the view consuming the loader would make one fact (how a source is paged) depend on who asks. Cards used to default
+  to five, a number from when Cards had Show more; it now pages 25 like a table, and an app that wants a short panel says so. A negative size is
+  refused at the loader. What it costs: a table's size is no longer beside its title, and a loader shared by two views has one size for both.
+  Not done: a size on the view that overrides the loader's, which is one fact said in two places, and a default per view, which is the same
+  fact said by two defaults.
+
 - **A field may say what it is for, with `Help`.** A label names a field and its rules say what a value may be, and neither says what
   it is for or what to put in it ("0.25 keeps one event in four"). `Help` is a field of every accessor, and so is one method on the accessor interface (`meta`) in place of one for each. It goes in the popover that is
   already beside the label, the information icon that lists the rules, as a section of its own: the heading "Help:" and the
@@ -670,7 +679,7 @@ design element.
 ## Tables, filters and view state
 
 - Pagination and sorting are library-owned view state. A table always pages, 25
-  rows a page unless `Table.PageSize` says, since one that listed every row would
+  rows a page unless its Loader's `PageSize` says, since one that listed every row would
   grow without bound, and every column of a `RowsLoader` is sortable and filterable (a `PagedLoader`'s lists say which
   columns are, see Accessors).
 - **A table's rows come from a `Loader`, which is one of three kinds.** (They were three fields, `Rows`, `Load` and `Feed`, of which exactly one was to be set: a `Compile` check for "none" and for "more than one", which is a state the type could not say. A `Loader[M]` is a sealed interface, so a table has one source and cannot have two.) A `RowsLoader` returns every row and the library filters, sorts and pages them from the columns' own accessors, a number as a number and text

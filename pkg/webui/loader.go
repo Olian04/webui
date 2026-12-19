@@ -26,6 +26,9 @@ type Loader[M any] interface {
 	// handles is the columns that the loader sorts by and filters by itself, and whether it is a loader that says: a PagedLoader does the work of its source and says which of the columns it
 	// does it for, and the table offers no other. The library does the work of the others, which have no list.
 	handles() (sortBy, filterBy []Accessor[M], declared bool)
+
+	// pageSize is the loader's PageSize: how many rows a page holds, or zero for the default.
+	pageSize() int
 }
 
 // loading is a loader as the IR holds it: how to ask for a window of rows, and what kind of source it is.
@@ -34,6 +37,9 @@ type loading struct {
 
 	// feed says the rows come from a cursor, and inMemory that the library holds all of them.
 	feed, inMemory bool
+
+	// pageSize is how many rows a page holds, always positive: the loader's PageSize, or the default.
+	pageSize int
 }
 
 // RowsLoader returns every row, and the library does the rest: it filters, sorts and pages them by the columns' own values, comparing numbers as numbers and text
@@ -46,6 +52,10 @@ type loading struct {
 type RowsLoader[M any] struct {
 	// Load returns every row.
 	Load func(ctx context.Context) ([]M, Loaded)
+
+	// PageSize is how many rows (or items) a page holds, or 25 when it is left zero, whatever view shows it. It is the source's to say, since it is
+	// the source that is paged, and the view only shows what it is given.
+	PageSize int
 }
 
 // PagedLoader returns one page of rows, and does the filtering, sorting and paging itself. Its Load receives the window, the sort and the filters as a [PagedQuery], and
@@ -66,6 +76,10 @@ type PagedLoader[M any] struct {
 
 	// FilterBy is the columns that Load can filter by, as SortBy is the ones it can order by. A column that is not here has no filter, and a filter on it in the address is ignored.
 	FilterBy []Accessor[M]
+
+	// PageSize is how many rows (or items) a page holds, or 25 when it is left zero, whatever view shows it. It is the source's to say, since it is
+	// the source that is paged, and the view only shows what it is given.
+	PageSize int
 }
 
 // FeedLoader is for a source that pages by a cursor, also called a continuation token, such as an object store's listing or a feed of events. The rows come in the order
@@ -82,8 +96,12 @@ type PagedLoader[M any] struct {
 // is kept on the server, and the source is handed only the cursor and the size. So cursors must be short enough to be in an address, and Previous goes back as
 // far as the address can remember, which is further for short cursors; the oldest pages are forgotten first, and First page is always there.
 type FeedLoader[M any] struct {
-	// Load returns the rows of the page that starts at the cursor, at most limit of them, and the cursor of the page after.
+	// Load returns the rows of the page that starts at the cursor, at most limit of them (its PageSize, or 25), and the cursor of the page after.
 	Load func(ctx context.Context, after string, limit int) (rows []M, next string, loaded Loaded)
+
+	// PageSize is how many rows (or items) a page holds, or 25 when it is left zero, whatever view shows it. It is the source's to say, since it is
+	// the source that is paged, and the view only shows what it is given.
+	PageSize int
 }
 
 // ASSERT: RowsLoader, PagedLoader and FeedLoader implement Loader
@@ -92,6 +110,10 @@ var (
 	_ Loader[struct{}] = PagedLoader[struct{}]{}
 	_ Loader[struct{}] = FeedLoader[struct{}]{}
 )
+
+func (l RowsLoader[M]) pageSize() int  { return l.PageSize }
+func (l PagedLoader[M]) pageSize() int { return l.PageSize }
+func (l FeedLoader[M]) pageSize() int  { return l.PageSize }
 
 func (RowsLoader[M]) handles() (sortBy, filterBy []Accessor[M], declared bool) {
 	return nil, nil, false
@@ -106,25 +128,46 @@ func (FeedLoader[M]) handles() (sortBy, filterBy []Accessor[M], declared bool) {
 }
 
 func (l RowsLoader[M]) validateLoader(v *viewValidator, at string) {
+	validatePageSize(v, at, l.PageSize)
 	if l.Load == nil {
 		v.add(ErrMissing, at+" is a RowsLoader with no Load", "Set Load to func(ctx) ([]M, Loaded), returning every row.")
 	}
 }
 
 func (l PagedLoader[M]) validateLoader(v *viewValidator, at string) {
+	validatePageSize(v, at, l.PageSize)
 	if l.Load == nil {
 		v.add(ErrMissing, at+" is a PagedLoader with no Load", "Set Load to func(ctx, PagedQuery) (PagedWindow[M], Loaded), returning the rows of the window asked for.")
 	}
 }
 
 func (l FeedLoader[M]) validateLoader(v *viewValidator, at string) {
+	validatePageSize(v, at, l.PageSize)
 	if l.Load == nil {
 		v.add(ErrMissing, at+" is a FeedLoader with no Load", "Set Load to func(ctx, after string, limit int) (rows []M, next string, loaded Loaded), returning the page that starts at the cursor.")
 	}
 }
 
+// defaultPageSize is how many rows a page holds when the loader does not say: a table always pages, because one that listed every row would grow without bound.
+const defaultPageSize = 25
+
+// pageSizeOf is how many rows a page holds: what the loader asked for, or the default.
+func pageSizeOf(size int) int {
+	if size <= 0 {
+		return defaultPageSize
+	}
+	return size
+}
+
+// validatePageSize refuses a negative page: zero is the view's default.
+func validatePageSize(v *viewValidator, at string, size int) {
+	if size < 0 {
+		v.add(ErrOutOfRange, at+".PageSize is negative", "Use a number of rows or items, or leave it zero for the default of 25.")
+	}
+}
+
 func (l RowsLoader[M]) lowerLoader(columns []ir.Field) loading {
-	return loading{inMemory: true, load: func(ctx context.Context, q ir.Query) (ir.Window, error) {
+	return loading{inMemory: true, pageSize: pageSizeOf(l.PageSize), load: func(ctx context.Context, q ir.Query) (ir.Window, error) {
 		all, loaded := l.Load(ctx)
 		if err := loaded.apply(ctx); err != nil {
 			return ir.Window{}, err
@@ -136,7 +179,7 @@ func (l RowsLoader[M]) lowerLoader(columns []ir.Field) loading {
 }
 
 func (l PagedLoader[M]) lowerLoader(_ []ir.Field) loading {
-	return loading{load: func(ctx context.Context, q ir.Query) (ir.Window, error) {
+	return loading{pageSize: pageSizeOf(l.PageSize), load: func(ctx context.Context, q ir.Query) (ir.Window, error) {
 		rows, loaded := l.Load(ctx, queryOf(q))
 		if err := loaded.apply(ctx); err != nil {
 			return ir.Window{}, err
@@ -151,7 +194,7 @@ func (l PagedLoader[M]) lowerLoader(_ []ir.Field) loading {
 }
 
 func (l FeedLoader[M]) lowerLoader(columns []ir.Field) loading {
-	return loading{feed: true, load: func(ctx context.Context, q ir.Query) (ir.Window, error) {
+	return loading{feed: true, pageSize: pageSizeOf(l.PageSize), load: func(ctx context.Context, q ir.Query) (ir.Window, error) {
 		rows, next, loaded := l.Load(ctx, q.After, q.Limit)
 		if err := loaded.apply(ctx); err != nil {
 			return ir.Window{}, err

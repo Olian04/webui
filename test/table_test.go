@@ -60,7 +60,7 @@ func tableApp(load func(context.Context, webui.PagedQuery) (webui.PagedWindow[De
 		Path: "/device",
 		View: webui.Table[Device]{
 			Title: "Devices",
-			Loader: webui.PagedLoader[Device]{Load: func(ctx context.Context, q webui.PagedQuery) (webui.PagedWindow[Device], webui.Loaded) {
+			Loader: webui.PagedLoader[Device]{PageSize: 10, Load: func(ctx context.Context, q webui.PagedQuery) (webui.PagedWindow[Device], webui.Loaded) {
 				mu.Lock()
 				last = q
 				mu.Unlock()
@@ -74,7 +74,6 @@ func tableApp(load func(context.Context, webui.PagedQuery) (webui.PagedWindow[De
 				end := min(q.Offset+q.Limit, len(all))
 				return webui.PagedWindow[Device]{Items: all[q.Offset:end], Total: len(all)}, webui.Ready()
 			}, SortBy: tblColumns, FilterBy: tblColumns},
-			PageSize: 10,
 			RowClick: webui.Link[Device, detailsArgs]{
 				Page: details,
 				Args: func(_ context.Context, d Device) detailsArgs { return detailsArgs{Id: d.Id} },
@@ -210,8 +209,8 @@ func twoTables() (http.Handler, *[2]webui.PagedQuery) {
 	var seen [2]webui.PagedQuery
 	table := func(i int) webui.Table[Device] {
 		return webui.Table[Device]{
-			Title: fmt.Sprintf("T%d", i), PageSize: 5,
-			Loader: webui.PagedLoader[Device]{Load: func(_ context.Context, q webui.PagedQuery) (webui.PagedWindow[Device], webui.Loaded) {
+			Title: fmt.Sprintf("T%d", i),
+			Loader: webui.PagedLoader[Device]{PageSize: 5, Load: func(_ context.Context, q webui.PagedQuery) (webui.PagedWindow[Device], webui.Loaded) {
 				seen[i] = q
 				return webui.PagedWindow[Device]{Items: []Device{{Id: "row"}}, Total: 50}, webui.Ready()
 			}, SortBy: []webui.Accessor[Device]{tblID}},

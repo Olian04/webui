@@ -45,10 +45,6 @@ type Table[M any] struct {
 	// [Toolbar], and with the same Guard, Confirm and Role. They are not a menu: each is drawn, and an app that has more than a few has a Toolbar.
 	HeadActions []ToolbarItem
 
-	// PageSize is how many rows a page shows, or 25 when it is left zero. A table
-	// always pages, because one that listed every row would grow without bound.
-	PageSize int
-
 	// Loader is where the rows come from, and how much of the work the library does: a [RowsLoader] hands over every row and lets the library filter, sort and
 	// page them, a [PagedLoader] pages by offset and filters and sorts itself, and a [FeedLoader] pages by a cursor, which continues one sequence and so cannot be sorted or filtered
 	// by the library. A table has one, and exactly one.
@@ -161,9 +157,6 @@ func (t Table[M]) validateView(v *viewValidator) {
 			names[name] = label
 		}
 	}
-	if t.PageSize < 0 {
-		v.add(ErrOutOfRange, "Table.PageSize is negative", "Use a number of rows, or leave it zero for the default of 25.")
-	}
 
 	posts := len(t.BulkActions) > 0 || (t.RowClick != nil && t.RowClick.posts())
 	for i, a := range t.Actions {
@@ -229,17 +222,6 @@ func keysOf[M any](listed []Accessor[M]) map[string]bool {
 	return out
 }
 
-// defaultPageSize is how many rows a page shows when the table does not say.
-const defaultPageSize = 25
-
-// pageSizeOf is the rows a page shows: what the table asked for, or the default.
-func pageSizeOf(size int) int {
-	if size == 0 {
-		return defaultPageSize
-	}
-	return size
-}
-
 func (t Table[M]) slot() placed { return placed{view: t} }
 
 func (t Table[M]) lowerView(at ir.Pos) ir.Node {
@@ -263,7 +245,7 @@ func (t Table[M]) lowerView(at ir.Pos) ir.Node {
 		}
 	}
 	out := &ir.Table{
-		At: at, ID: t.ID, Title: t.Title, Description: t.Description, PageSize: pageSizeOf(t.PageSize), Feed: loading.feed,
+		At: at, ID: t.ID, Title: t.Title, Description: t.Description, PageSize: loading.pageSize, Feed: loading.feed,
 		Export: t.Export, InMemory: loading.inMemory,
 		Columns: columns,
 		Load:    loading.load,

@@ -33,8 +33,7 @@ A table on the page that is sorted or paged keeps every element of both lists, s
 var CompareDevices = webui.Table[Device]{
 	Title:       "Devices",
 	Description: "The devices that the address names.",
-	PageSize:    5,
-	Loader: webui.RowsLoader[Device]{Load: func(ctx context.Context) ([]Device, webui.Loaded) {
+	Loader: webui.RowsLoader[Device]{PageSize: 5, Load: func(ctx context.Context) ([]Device, webui.Loaded) {
 		args := webui.ArgsOf[CompareArgs](ctx)
 		var out []Device
 		for _, id := range args.Device {

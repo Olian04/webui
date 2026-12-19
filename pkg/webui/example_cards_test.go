@@ -27,8 +27,8 @@ func ExampleCards() {
 	page := webui.Page[webui.NoArgs]{
 		Path: "/news",
 		View: webui.Cards[Story]{
-			Title: "Latest", PageSize: 2,
-			Loader: webui.RowsLoader[Story]{Load: func(context.Context) ([]Story, webui.Loaded) {
+			Title: "Latest",
+			Loader: webui.RowsLoader[Story]{PageSize: 2, Load: func(context.Context) ([]Story, webui.Loaded) {
 				return stories, webui.Ready()
 			}},
 			Headline: webui.String[Story]{Label: "Title", Load: func(s Story) string { return s.Title }},

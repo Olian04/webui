@@ -147,8 +147,7 @@ var (
 var ActivityAlerts = webui.Table[Alert]{
 	Title:       "Open alerts",
 	Description: "The same alerts as the Alerts page's table, a few at a time: the device, how long ago, and how bad.",
-	PageSize:    4,
-	Loader: webui.RowsLoader[Alert]{Load: func(context.Context) ([]Alert, webui.Loaded) {
+	Loader: webui.RowsLoader[Alert]{PageSize: 4, Load: func(context.Context) ([]Alert, webui.Loaded) {
 		return service.OpenAlerts(), webui.Ready()
 	}},
 	RowClick: webui.Link[Alert, AlertArgs]{
@@ -160,9 +159,8 @@ var ActivityAlerts = webui.Table[Alert]{
 
 // ActivityReleases is what has been published. Each is on another site, so a row is an Href: it opens a tab of its own, as a link to another site does everywhere else.
 var ActivityReleases = webui.Table[Release]{
-	Title:    "Releases",
-	PageSize: 4,
-	Loader: webui.RowsLoader[Release]{Load: func(context.Context) ([]Release, webui.Loaded) {
+	Title: "Releases",
+	Loader: webui.RowsLoader[Release]{PageSize: 4, Load: func(context.Context) ([]Release, webui.Loaded) {
 		return service.Releases(1 << 10), webui.Ready()
 	}},
 	RowClick: webui.Href[Release]{URL: func(r Release) string { return r.Link }},
@@ -172,9 +170,8 @@ var ActivityReleases = webui.Table[Release]{
 // ActivityOnCall is who looks after the collector: cards with a picture of each (an avatar, which is decoration, since the name is beside it) and a badge for whether they are on call.
 // The pictures are on this site (/art), so no origin is trusted; a picture from another origin needs TrustedOrigins, and is otherwise left out. It shows two to a page, with the pager of a table.
 var ActivityOnCall = webui.Cards[Person]{
-	Title:    "People",
-	PageSize: 2,
-	Loader: webui.RowsLoader[Person]{Load: func(context.Context) ([]Person, webui.Loaded) {
+	Title: "People",
+	Loader: webui.RowsLoader[Person]{PageSize: 2, Load: func(context.Context) ([]Person, webui.Loaded) {
 		return service.OnCall(), webui.Ready()
 	}},
 	Headline: personName,
@@ -185,9 +182,8 @@ var ActivityOnCall = webui.Cards[Person]{
 
 // ActivityDashboards is cards in a grid that wraps: each is a picture over a headline and its facts.
 var ActivityDashboards = webui.Cards[Dashboard]{
-	Title:    "Dashboards",
-	PageSize: 4,
-	Loader: webui.RowsLoader[Dashboard]{Load: func(context.Context) ([]Dashboard, webui.Loaded) {
+	Title: "Dashboards",
+	Loader: webui.RowsLoader[Dashboard]{PageSize: 4, Load: func(context.Context) ([]Dashboard, webui.Loaded) {
 		return service.Dashboards(), webui.Ready()
 	}},
 	Headline: dashboardName,

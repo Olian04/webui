@@ -12,7 +12,7 @@ import (
 // Cards is a panel of items of a model, each a card: a picture over a headline, a badge and a line of small facts, in a grid that wraps. It is for
 // items that are looked at as much as read, such as videos, products or people.
 //
-// It shows one page of what its Loader gives it, PageSize cards, with the footer that a table has: where the reader is, and Previous and Next. A page is a link to the same page of
+// It shows one page of what its Loader gives it, a page of its Loader's PageSize cards (25 when that is left zero), with the footer that a table has: where the reader is, and Previous and Next. A page is a link to the same page of
 // the app, so it works without script, which with script replaces the cards in place. Where the page is, is in the address as the panel's name and ".offset" (a Feed's, ".after"), as
 // a table keeps its page. Nothing is kept on the server. It only reads: a headline leads to where the item is, with [Cards.Open], and a card has no row actions.
 //
@@ -35,12 +35,9 @@ type Cards[M any] struct {
 	HeadActions []ToolbarItem
 
 	// Loader is where the items come from, in the order they are shown: a [RowsLoader] hands over every item and the library pages them, a [PagedLoader] is asked for the
-	// window of the page on screen (its Offset and a Limit of PageSize, with no sort and no filter) and says how many there are if it can, and a [FeedLoader] for the page that starts at
+	// window of the page on screen (its Offset and a Limit of its PageSize, with no sort and no filter) and says how many there are if it can, and a [FeedLoader] for the page that starts at
 	// the cursor. The loader is called on every request that needs the panel's items, and the library keeps nothing between requests: if asking is costly, cache it in your app.
 	Loader Loader[M]
-
-	// PageSize is how many items a page shows. Five when it is left zero.
-	PageSize int
 
 	// Headline is the item's title: an accessor for text, such as a [String]. It is required. It is text, and the address it leads to is Open's: a [URL],
 	// whose text is the same on every row, is not a headline.
@@ -77,13 +74,12 @@ var _ View = Cards[struct{}]{}
 
 // itemsSpec is the item model of a panel of items, validated and lowered in one place: what a Cards is, and what a later view of items would share.
 type itemsSpec[M any] struct {
-	what     string // "Cards"
-	title    string
-	id       string
-	desc     string
-	head     []ToolbarItem
-	loader   Loader[M]
-	pageSize int
+	what   string // "Cards"
+	title  string
+	id     string
+	desc   string
+	head   []ToolbarItem
+	loader Loader[M]
 
 	headline Accessor[M]
 	open     Control[M]
@@ -96,7 +92,7 @@ type itemsSpec[M any] struct {
 
 func (c Cards[M]) spec() itemsSpec[M] {
 	return itemsSpec[M]{
-		what: "Cards", title: c.Title, id: c.ID, desc: c.Description, head: c.HeadActions, loader: c.Loader, pageSize: c.PageSize,
+		what: "Cards", title: c.Title, id: c.ID, desc: c.Description, head: c.HeadActions, loader: c.Loader,
 		headline: c.Headline, open: c.Open, key: c.Key, meta: c.Meta, image: c.Image, badge: c.Badge, origins: c.TrustedOrigins,
 	}
 }
@@ -124,9 +120,6 @@ func (s itemsSpec[M]) validate(v *viewValidator) {
 		checkAccessor[M](v, s.headline, s.what+".Headline", accessorSite{where: s.what + ".Headline", headline: true}, map[string]bool{})
 	}
 	validateAccessors(v, s.meta, accessorSite{where: s.what + ".Meta"})
-	if s.pageSize < 0 {
-		v.add(ErrOutOfRange, s.what+".PageSize is negative", "Use a number of items, or leave it zero for the default of five.")
-	}
 	if s.badge != nil {
 		if shape := s.badge.badge(); shape.load {
 			checkAccessor[M](v, s.badge, s.what+".Badge", accessorSite{where: s.what + ".Badge"}, map[string]bool{})
@@ -154,20 +147,15 @@ func (s itemsSpec[M]) validate(v *viewValidator) {
 	}
 }
 
-// defaultItems is how many items a list shows when it does not say.
-const defaultItems = 5
-
 func (s itemsSpec[M]) lower(at ir.Pos) ir.Node {
 	n := &ir.Items{
-		At: at, ID: s.id, Title: s.title, Description: s.desc, PageSize: defaultItems,
+		At: at, ID: s.id, Title: s.title, Description: s.desc,
 		Headline: fieldOf[M](s.headline, "h"),
 		Meta:     lowerAccessors(s.meta, "m"),
 	}
 	n.HeadActions = lowerHeadActions(at, s.head)
-	if s.pageSize > 0 {
-		n.PageSize = s.pageSize
-	}
 	loading := s.loader.lowerLoader(nil)
+	n.PageSize = loading.pageSize
 	n.Load, n.Feed = loading.load, loading.feed
 	if s.open != nil {
 		n.Click = s.open.lowerControl()

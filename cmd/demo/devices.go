@@ -181,7 +181,6 @@ var DevicesTable = webui.Table[Device]{
 	// ?devices.sort, ?devices.desc, a ?devices.filter.<column> per filtered
 	// column, and ?devices.min.<column> and ?devices.max.<column> for the
 	// numeric ones.
-	PageSize: 10,
 	// Export adds CSV and JSON links to the footer. A Load table is asked for every row
 	// the sort and filters keep, 500 at a time from Offset 0, so a download is not a page.
 	Export: true,
@@ -189,7 +188,7 @@ var DevicesTable = webui.Table[Device]{
 	// handed the window, the sort and the filters and does that work. Every
 	// other table in the demo says only what its rows are, with Rows, and
 	// leaves the rest to the library.
-	Loader: webui.PagedLoader[Device]{Load: func(_ context.Context, q webui.PagedQuery) (webui.PagedWindow[Device], webui.Loaded) {
+	Loader: webui.PagedLoader[Device]{PageSize: 10, Load: func(_ context.Context, q webui.PagedQuery) (webui.PagedWindow[Device], webui.Loaded) {
 		// The query is asked about each column by its accessor: a text typed, the options chosen, a
 		// range of numbers or of moments, and which column the table is sorted by.
 		devices, total := service.Devices(deviceFilterOf(q), Order{Offset: q.Offset, Limit: q.Limit, Sort: deviceSortOf(q), Descending: q.Descending})
