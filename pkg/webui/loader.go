@@ -15,7 +15,7 @@ import (
 //
 // If a Loader's Load returns [Failed] the panel says "Could not load", the cause is logged and the rest of the page stands. The error's text is not shown to
 // the visitor, since it may name things they should not see. Return no rows, not a failure, for a panel that is empty. A panel that shows a job that is still going
-// returns [Loaded.RefreshAfter]. Cards ask for the page on screen, as a table does, and give a loader no sort and no filter.
+// returns [Loaded.RefreshAfter]. Cards ask for the page on screen, as a table does, and sort and filter by what they show, under the same rules.
 type Loader[M any] interface {
 	// validateLoader checks the loader where it is, which at names.
 	validateLoader(v *viewValidator, at string)
@@ -63,7 +63,7 @@ type RowsLoader[M any] struct {
 //
 // Use it when the source can do that work better than the library, or is too large to list in full, such as a database table or a remote API.
 //
-// It says which columns it does that for, and the table offers a sort or a filter by those and no others: a column that the source cannot order by has no sort link, and one that it
+// It says which columns it does that for (the accessors that [Cards] show, for Cards), and the table offers a sort or a filter by those and no others: a column that the source cannot order by has no sort link, and one that it
 // cannot filter by has no filter, so a control never does nothing. A loader that lists none sorts and filters nothing, and its table is paged and nothing else. It asks the query about
 // each column by the accessor that declared it: see [PagedQuery].
 type PagedLoader[M any] struct {

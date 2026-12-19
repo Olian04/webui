@@ -206,6 +206,16 @@ design element.
   Not done: a size on the view that overrides the loader's, which is one fact said in two places, and a default per view, which is the same
   fact said by two defaults.
 
+- **Cards are sorted and filtered by what they show, in one popover.** A table has column headers to hold a sort link and a filter, and `Cards` has none,
+  so the controls are one `<details>` in the panel head, "Sort and filter" (a mock of a bar under the title, of this popover and of sort links alone
+  was drawn first, and this one chosen). What can be sorted or filtered is what a card draws: its headline, its facts and its badge, which already
+  lower to fields with a key, so the address, `tablequery`, the runtime's readers and the renderer's `filterView` are the table's own, generalised from "a
+  table's columns" to "a panel's fields" and not copied. The Loader decides as it does for a table (a `RowsLoader` every one, a `PagedLoader` what it
+  lists, a `FeedLoader` the page in hand and no filters), so the `Cards`-has-no-columns refusal is gone and a list is refused only for naming something the
+  panel does not show. The button carries a number: how many filters are on, one for each field filtered, not the sort, so that a panel that is looked at
+  through a filter says so before it is opened. Not done: a search box (the owner: not yet), and a control on the card for a panel that is read at a
+  glance. What it costs: two things a card shows may not share a name, as two columns may not.
+
 - **A field may say what it is for, with `Help`.** A label names a field and its rules say what a value may be, and neither says what
   it is for or what to put in it ("0.25 keeps one event in four"). `Help` is a field of every accessor, and so is one method on the accessor interface (`meta`) in place of one for each. It goes in the popover that is
   already beside the label, the information icon that lists the rules, as a section of its own: the heading "Help:" and the

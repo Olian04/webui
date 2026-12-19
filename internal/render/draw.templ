@@ -995,50 +995,7 @@ templ (r *Renderer) filterMenu(v LoadedTable, fv filterView) {
 		</summary>
 		<div class="filter-pop raise pop">
 			<div class="filter-title caption">{ fv.Label }</div>
-			if fv.Numeric && fv.Moment {
-				<div class="filter-range moment">
-					<label>
-						<span>From</span>
-						<input class="input" form={ fv.FormID } type={ fv.boundType() } name={ fv.MinKey } value={ fv.Min } aria-label={ "From " + fv.Label + " (UTC)" }/>
-					</label>
-					<label>
-						<span>To</span>
-						<input class="input" form={ fv.FormID } type={ fv.boundType() } name={ fv.MaxKey } value={ fv.Max } aria-label={ "To " + fv.Label + " (UTC)" }/>
-					</label>
-					<span class="filter-note">UTC</span>
-				</div>
-			} else if fv.Numeric {
-				<div class="filter-range">
-					<label>
-						<span>Min</span>
-						<input class="input" form={ fv.FormID } type="number" step="any" name={ fv.MinKey } value={ fv.Min } aria-label={ "Minimum " + fv.Label }/>
-					</label>
-					<label>
-						<span>Max</span>
-						<input class="input" form={ fv.FormID } type="number" step="any" name={ fv.MaxKey } value={ fv.Max } aria-label={ "Maximum " + fv.Label }/>
-					</label>
-				</div>
-			} else if fv.Options != nil {
-				<div class="filter-options">
-					for _, opt := range fv.Options {
-						<label class="filter-opt">
-							@c.Checkbox(c.CheckboxProps{Name: fv.Key, Value: opt, Checked: slices.Contains(fv.Chosen, opt), Form: fv.FormID})
-							<span>{ fv.name(opt) }</span>
-						</label>
-					}
-				</div>
-			} else {
-				<input
-					class="input"
-					form={ fv.FormID }
-					type="search"
-					name={ fv.Key }
-					value={ fv.text() }
-					placeholder="Contains…"
-					maxlength="200"
-					aria-label={ "Filter " + fv.Label }
-				/>
-			}
+			@filterInputs(fv)
 			<div class="filter-actions">
 				if fv.Clear != "" {
 					@c.Button(c.ButtonProps{Href: fv.Clear, Variant: c.VariantGhost, Size: c.SizeSmall, Attrs: inPlace}) {
@@ -1051,6 +1008,55 @@ templ (r *Renderer) filterMenu(v LoadedTable, fv filterView) {
 			</div>
 		</div>
 	</details>
+}
+
+// filterInputs are the controls of a filter, whatever holds them: a column's popover, or the one popover of a panel of cards. A field with a fixed set of options offers a multi-select of
+// exactly those, a numeric one a minimum and a maximum, a moment two date and time inputs, and any other takes text.
+templ filterInputs(fv filterView) {
+	if fv.Numeric && fv.Moment {
+		<div class="filter-range moment">
+			<label>
+				<span>From</span>
+				<input class="input" form={ fv.FormID } type={ fv.boundType() } name={ fv.MinKey } value={ fv.Min } aria-label={ "From " + fv.Label + " (UTC)" }/>
+			</label>
+			<label>
+				<span>To</span>
+				<input class="input" form={ fv.FormID } type={ fv.boundType() } name={ fv.MaxKey } value={ fv.Max } aria-label={ "To " + fv.Label + " (UTC)" }/>
+			</label>
+			<span class="filter-note">UTC</span>
+		</div>
+	} else if fv.Numeric {
+		<div class="filter-range">
+			<label>
+				<span>Min</span>
+				<input class="input" form={ fv.FormID } type="number" step="any" name={ fv.MinKey } value={ fv.Min } aria-label={ "Minimum " + fv.Label }/>
+			</label>
+			<label>
+				<span>Max</span>
+				<input class="input" form={ fv.FormID } type="number" step="any" name={ fv.MaxKey } value={ fv.Max } aria-label={ "Maximum " + fv.Label }/>
+			</label>
+		</div>
+	} else if fv.Options != nil {
+		<div class="filter-options">
+			for _, opt := range fv.Options {
+				<label class="filter-opt">
+					@c.Checkbox(c.CheckboxProps{Name: fv.Key, Value: opt, Checked: slices.Contains(fv.Chosen, opt), Form: fv.FormID})
+					<span>{ fv.name(opt) }</span>
+				</label>
+			}
+		</div>
+	} else {
+		<input
+			class="input"
+			form={ fv.FormID }
+			type="search"
+			name={ fv.Key }
+			value={ fv.text() }
+			placeholder="Contains…"
+			maxlength="200"
+			aria-label={ "Filter " + fv.Label }
+		/>
+	}
 }
 
 // filterForm is the form that a column's filter is the controls of. It is not the popover: a table that has actions is itself one form, and
@@ -1167,10 +1173,20 @@ templ (r *Renderer) Markdown(v LoadedMarkdown) {
 templ (r *Renderer) Items(v LoadedItems) {
 	{{ frame := r.frame(v.Node.At, v.Node.Title, v.Node.Description, v.Failed, v.Refusal, r.PageHref(v.Page, v.Path, v.Query)) }}
 	{{ frame.Footer = r.itemsFoot(v) }}
+	{{ query := r.query(v) }}
+	if query != nil {
+		{{ frame.Tools = r.itemsQuery(query) }}
+	}
 	@c.Panel(frame) {
 		<div class="panel-body items-body">
 			if len(v.Rows) == 0 {
-				if first := r.firstPageHref(v.paged()); first != "" {
+				if _, unfiltered := r.emptyLinksOf(v.queried()); unfiltered != "" {
+					@c.EmptyState(c.EmptyStateProps{Icon: c.IconSearch, Title: "Nothing matches", Desc: "No item has what the filters ask for."}) {
+						@c.Button(c.ButtonProps{Href: unfiltered, Variant: c.VariantGhost, Size: c.SizeSmall, Attrs: inPlace}) {
+							Clear the filters
+						}
+					}
+				} else if first := r.firstPageHref(v.paged()); first != "" {
 					@c.EmptyState(c.EmptyStateProps{Icon: c.IconSearch, Title: "Nothing here", Desc: "This page is past the end."}) {
 						@c.Button(c.ButtonProps{Href: first, Variant: c.VariantGhost, Size: c.SizeSmall, Attrs: inPlace}) {
 							Go to the first page
@@ -1189,6 +1205,69 @@ templ (r *Renderer) Items(v LoadedItems) {
 				}
 			}
 		</div>
+	}
+}
+
+// itemsQuery is the popover that sorts and filters a panel of cards, in its head: a <details>, as a column's filter is, that opens and submits without script, with a link for each way to
+// sort and the inputs of every filter in the one form, which is beside it for the reason a column's is (see filterForm). The number on the button is how many filters are on.
+templ (r *Renderer) itemsQuery(q *queryView) {
+	<details class={ "filter", "query", templ.KV("on", q.On > 0) }>
+		<summary class="btn btn-ghost btn-sm query-btn" title={ q.summary() } aria-label={ q.summary() }>
+			@c.Icon(c.IconProps{Name: c.IconFilter})
+			<span>Sort and filter</span>
+			if q.On > 0 {
+				<span class="query-count" aria-hidden="true">{ strconv.Itoa(q.On) }</span>
+			}
+		</summary>
+		<div class="filter-pop query-pop raise pop">
+			if len(q.Sorts) > 0 {
+				<div class="filter-title caption">Sort by</div>
+				<div class="sort-opts">
+					for _, s := range q.Sorts {
+						<a class={ "sort-opt", templ.KV("on", s.Dir != c.SortNone) } href={ s.Href } data-in-place
+							if s.Dir != c.SortNone {
+								aria-current="true"
+							}
+						>
+							<span>{ s.Label }</span>
+							if s.Dir == c.SortAsc {
+								<span aria-hidden="true">↑</span>
+								<span class="sr-only">(ascending)</span>
+							} else if s.Dir == c.SortDesc {
+								<span aria-hidden="true">↓</span>
+								<span class="sr-only">(descending)</span>
+							}
+						</a>
+					}
+				</div>
+			}
+			if len(q.Filters) > 0 {
+				<div class="filter-title caption">Filter by</div>
+				for _, fv := range q.Filters {
+					<div class="query-field">
+						<div class="query-label">{ fv.Label }</div>
+						@filterInputs(fv)
+					</div>
+				}
+				<div class="filter-actions">
+					if q.Clear != "" {
+						@c.Button(c.ButtonProps{Href: q.Clear, Variant: c.VariantGhost, Size: c.SizeSmall, Attrs: inPlace}) {
+							Clear
+						}
+					}
+					@c.Button(c.ButtonProps{Variant: c.VariantPrimary, Size: c.SizeSmall, Attrs: templ.Attributes{"form": q.FormID}}) {
+						Apply
+					}
+				</div>
+			}
+		</div>
+	</details>
+	if len(q.Filters) > 0 {
+		<form id={ q.FormID } method="get" action={ q.Action } data-filter-form>
+			for _, h := range q.Carry {
+				<input type="hidden" name={ h.Name } value={ h.Value }/>
+			}
+		</form>
 	}
 }
 

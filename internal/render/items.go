@@ -1,8 +1,11 @@
 package render
 
 import (
+	"strconv"
+
 	"github.com/Olian04/webui/internal/ir"
 	"github.com/Olian04/webui/internal/markdown"
+	c "github.com/Olian04/webui/internal/render/templates/components"
 )
 
 // LoadedItems is a page of items with its items loaded. The runtime fills it.
@@ -21,6 +24,9 @@ type LoadedItems struct {
 	Total int
 	Next  string
 
+	// Options is, for each open-set field by Key, the values its items hold: what its filter offers.
+	Options map[string][]string
+
 	// Hrefs is where each item leads, in the app or on another site, "" for one that leads nowhere or that the visitor may not follow.
 	Hrefs []string
 
@@ -30,6 +36,10 @@ type LoadedItems struct {
 
 	Failed  bool // Load failed: the panel says so, the page stands
 	Refusal *ir.Refusal
+}
+
+func (v LoadedItems) queried() queried {
+	return queried{ID: v.Node.ID, At: v.Node.At, Page: v.Page, Path: v.Path, Query: v.Query, Q: v.Q, Options: v.Options}
 }
 
 // paged is the items as their pager sees them.
@@ -75,4 +85,80 @@ func (v LoadedItems) label() string {
 		return v.Node.Title
 	}
 	return "Cards"
+}
+
+// queryView is the control that sorts and filters a panel of cards: one popover in its head, with a link for each field that it can be sorted by and the inputs of each filter, which
+// are one form. The fields are the ones that a table has for columns, by the same rules.
+type queryView struct {
+	Sorts   []sortOption
+	Filters []filterView
+
+	// FormID is the id of the form that the filters' inputs belong to, which is drawn beside the popover and not in it (see filterForm), and Action and Carry are what it submits to and keeps.
+	FormID string
+	Action string
+	Carry  []carried
+
+	// Clear is the address without any of the filters, "" when none is set, and On how many are.
+	Clear string
+	On    int
+}
+
+// sortOption is one way to sort: the link that sorts by a field, and which way it is sorted by now.
+type sortOption struct {
+	Label string
+	Href  string
+	Dir   c.SortDir
+}
+
+// summary is what the popover's button is called: that it sorts and filters, and how many filters are on, which the number beside it says to the eye.
+func (q *queryView) summary() string {
+	switch q.On {
+	case 0:
+		return "Sort and filter"
+	case 1:
+		return "Sort and filter (1 filter on)"
+	}
+	return "Sort and filter (" + strconv.Itoa(q.On) + " filters on)"
+}
+
+// query is the panel's control for sorting and filtering, nil when there is nothing to offer: the panel failed, or none of what it shows can be sorted or filtered by.
+func (r *Renderer) query(v LoadedItems) *queryView {
+	if v.Failed {
+		return nil
+	}
+	at := v.queried()
+	q := &queryView{FormID: fieldID(v.Node.At, "query")}
+	var gone []string // the address parameters that the filters own
+	for _, f := range v.Node.Queryable() {
+		if f.Key == "" {
+			continue
+		}
+		if !f.NoSort {
+			href, dir := r.sortLink(at, f.Key)
+			q.Sorts = append(q.Sorts, sortOption{Label: f.Label, Href: href, Dir: dir})
+		}
+		if f.NoFilter || v.Node.Feed { // a feed is one sequence, which there is nothing to filter
+			continue
+		}
+		fv := r.filter(at, f)
+		fv.FormID = q.FormID
+		if fv.Numeric {
+			gone = append(gone, fv.MinKey, fv.MaxKey)
+		} else {
+			gone = append(gone, fv.Key)
+		}
+		if fv.On {
+			q.On++
+		}
+		q.Filters = append(q.Filters, fv)
+	}
+	if len(q.Sorts)+len(q.Filters) == 0 {
+		return nil
+	}
+	q.Action = r.PageHref(v.Page, v.Path, nil)
+	q.Carry = carry(v.Query, gone...)
+	if q.On > 0 {
+		q.Clear = r.PageHref(v.Page, v.Path, without(v.Query, gone...))
+	}
+	return q
 }

@@ -909,6 +909,9 @@
 // page with the panel's name and ".offset" (a Feed's ".after") in the address, so it works without script and a copied link shows the same, and with script it replaces the cards in place. A headline is an accessor for text. Where it leads is Open, a [Control]: a [Link] to a page of the app (an item whose page refuses the visitor is text), an [Href], an
 // address that opens in a tab of its own, or an [Action], which is handed the item (found again by Key) and makes the headline a button. Meta are the small facts, shown as they are in a cell and separated by a dot, and a fact with no value is left out. Badge is a [Select].
 //
+// Cards are sorted and filtered by what they show, as a table is by its columns, and by the same rules (see Loader): the headline, each fact and the badge. It is one popover in the panel's head, "Sort and
+// filter", with a link for each way to sort and an input for each filter, and a number beside the button when filters are on. The sort and the filters are in the address under the panel's name, as a table's are.
+//
 // Image is the URL of a picture: a path on this site, or an https address from one of TrustedOrigins, which are written as they are for [Markdown] and which the page's content security
 // policy then allows for this page and no other. A picture from anywhere else is not drawn. See [ExampleCards].
 //

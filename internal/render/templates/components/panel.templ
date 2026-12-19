@@ -39,6 +39,9 @@ type PanelProps struct {
 	Grows bool
 
 	Footer templ.Component
+
+	// Tools is what the panel offers for how it is looked at, in its head at the right of the title and before its actions: the control that sorts and filters what it shows.
+	Tools templ.Component
 }
 
 type refreshKey struct{}
@@ -120,6 +123,11 @@ templ Panel(p PanelProps) {
 			}
 			if p.Failed {
 				@Icon(IconProps{Name: IconAlert, Class: "glyph panel-status tone-bad", Title: "Failed"})
+			}
+			if p.Tools != nil {
+				<div class="panel-tools">
+					@p.Tools
+				</div>
 			}
 			if h := headOf(ctx); h != nil {
 				@h

@@ -103,5 +103,6 @@ func TestABadgeOfAListIsASelectOfAnyType(t *testing.T) {
 	refuses(t, editorErrors(t, list(jobPhases)), "Cards.Badge", "Store")
 
 	h := streamApp(list(webui.Select[job, phase]{Label: "Phase", Load: jobPhases.Load, Options: jobPhases.Options}))
-	assert.Equal(t, len(pageOf(t, h, "/admin/p").ByText("Done")), 1)
+	// The badge is on the item, and the filter that the badge makes offers it as an option: the items are what is looked at.
+	assert.DeepEqual(t, items(pageOf(t, h, "/admin/p")), []string{"x Done"})
 }

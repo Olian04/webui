@@ -1111,6 +1111,16 @@ form[data-filter-form] {
   flex-basis: auto;
   padding-block: 6px;
 }
+/* What the panel offers for how it is looked at sits at the right of its title, and its actions follow it. */
+.panel-tools {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  flex: none;
+}
+.panel-tools ~ .panel-actions {
+  margin-left: 0;
+}
 .panel-actions ~ .refresh-note {
   margin-left: 8px;
 }
@@ -3700,6 +3710,78 @@ th:focus-within .filter-btn,
   text-align: left;
   white-space: normal;
 }
+/* The one popover of a panel of cards: a button with the number of filters that are on, and a list of ways to sort above the inputs of every filter. */
+.query-btn {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.query-btn::-webkit-details-marker {
+  display: none;
+}
+.query.on > .query-btn {
+  color: var(--accent-text-color);
+}
+.query-count {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--accent-color);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+.query-pop {
+  left: auto;
+  right: 0;
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+}
+/* Apply stays in reach at the foot of a popover that scrolls. */
+.query-pop .filter-actions {
+  position: sticky;
+  bottom: -10px;
+  margin: 0 -10px -10px;
+  padding: 8px 10px 10px;
+  background: inherit;
+  border-top: 1px solid var(--border-color);
+}
+.sort-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sort-opt {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: var(--radius);
+  color: var(--text-color);
+  text-decoration: none;
+}
+.sort-opt:hover {
+  background: var(--hover-color);
+}
+.sort-opt.on {
+  background: var(--active-color);
+  font-weight: 500;
+}
+.query-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.query-label {
+  font-size: 12.5px;
+  color: var(--text-muted-color);
+}
+
 /* A right-aligned header keeps its label flush with the numbers beneath it: the
    filter button goes before the label, where its hidden box takes no space from it. */
 th.num .th-in {
