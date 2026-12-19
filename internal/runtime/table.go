@@ -19,27 +19,33 @@ import (
 // the table did not declare is dropped, so a hand-edited address cannot make a
 // loader sort by something it never offered.
 func queryOf(n *ir.Table, raw map[string]string) ir.Query {
-	q := pageOf(n.ID, n.PageSize, n.Feed, raw)
-	if n.Feed {
+	return queryOver(n.ID, n.PageSize, n.Feed, n.Columns, raw)
+}
+
+// queryOver is what the view state in the address asks of a panel named id, whose rows or items are shown by the fields: the page, the sort and the filters. A table's fields are its
+// columns, and a panel of cards' are its headline, its facts and its badge.
+func queryOver(id string, size int, feed bool, fields []ir.Field, raw map[string]string) ir.Query {
+	q := pageOf(id, size, feed, raw)
+	if feed {
 		// A feed has no filters. It may be sorted, but only the page that the source handed
 		// out: the order of the rows in a window of the sequence.
-		q.Sort, q.Descending = sortOf(n, raw)
+		q.Sort, q.Descending = sortOf(id, fields, raw)
 		return q
 	}
-	q.Filters = filtersOf(n, raw)
-	q.Ranges = rangesOf(n, raw)
-	q.Sort, q.Descending = sortOf(n, raw)
+	q.Filters = filtersOf(id, fields, raw)
+	q.Ranges = rangesOf(id, fields, raw)
+	q.Sort, q.Descending = sortOf(id, fields, raw)
 	return q
 }
 
 // sortOf is the column the address sorts the table by, and whether it is descending. A
 // column the table does not have is no sort.
-func sortOf(n *ir.Table, raw map[string]string) (key string, desc bool) {
-	key = raw[args.ViewKey(n.ID, "sort")]
-	if key == "" || !slices.ContainsFunc(n.Columns, func(col ir.Field) bool { return col.Key == key && !col.NoSort }) {
+func sortOf(id string, fields []ir.Field, raw map[string]string) (key string, desc bool) {
+	key = raw[args.ViewKey(id, "sort")]
+	if key == "" || !slices.ContainsFunc(fields, func(col ir.Field) bool { return col.Key == key && !col.NoSort }) {
 		return "", false
 	}
-	return key, raw[args.ViewKey(n.ID, "desc")] == "true"
+	return key, raw[args.ViewKey(id, "desc")] == "true"
 }
 
 // maxFilterChars bounds a typed filter: it is typed by a person.
@@ -50,13 +56,13 @@ const maxFilterChars = 200
 // make a loader filter by a value nobody could choose; any other column keeps
 // the text, trimmed. Empty filters are not there at all, so a table with none
 // has a nil map.
-func filtersOf(n *ir.Table, raw map[string]string) map[string][]string {
+func filtersOf(id string, fields []ir.Field, raw map[string]string) map[string][]string {
 	var out map[string][]string
-	for _, col := range n.Columns {
+	for _, col := range fields {
 		if col.Key == "" || col.NoFilter || col.Ranged() {
 			continue
 		}
-		value := raw[args.FilterKey(n.ID, col.Key)]
+		value := raw[args.FilterKey(id, col.Key)]
 		if value == "" {
 			continue
 		}
@@ -98,13 +104,13 @@ func filtersOf(n *ir.Table, raw map[string]string) map[string][]string {
 // rangesOf reads the bounds on the numeric columns, which a table filters by
 // range, not by text: "5" is not a way to ask for more than 5. A bound that is not a
 // finite number is dropped, so a loader never compares against NaN or infinity.
-func rangesOf(n *ir.Table, raw map[string]string) map[string]ir.Range {
+func rangesOf(id string, fields []ir.Field, raw map[string]string) map[string]ir.Range {
 	var out map[string]ir.Range
-	for _, col := range n.Columns {
+	for _, col := range fields {
 		if col.Key == "" || col.NoFilter || !col.Ranged() {
 			continue
 		}
-		loKey, hiKey := args.RangeKeys(n.ID, col.Key)
+		loKey, hiKey := args.RangeKeys(id, col.Key)
 		read := bound
 		if col.Display == ir.DisplayTime {
 			read = momentBound

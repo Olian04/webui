@@ -124,8 +124,8 @@ func (t Table[M]) validateView(v *viewValidator) {
 	} else {
 		t.Loader.validateLoader(v, "Table.Loader")
 		if sortBy, filterBy, declared := t.Loader.handles(); declared {
-			validateHandled(v, "Table.Loader.SortBy", sortBy, t.Columns)
-			validateHandled(v, "Table.Loader.FilterBy", filterBy, t.Columns)
+			validateHandled(v, "Table.Loader.SortBy", "a column of the table", sortBy, t.Columns)
+			validateHandled(v, "Table.Loader.FilterBy", "a column of the table", filterBy, t.Columns)
 		}
 	}
 	validateAccessors(v, t.Columns, accessorSite{where: "Table.Columns", rowClick: t.RowClick != nil})
@@ -181,7 +181,7 @@ func (t Table[M]) validateView(v *viewValidator) {
 
 // validateHandled checks the columns that a loader says it sorts or filters by: each is a column of the table, once, and not one that is never sorted or filtered, which is a Secret. Columns
 // are matched as the address names them, by their ID or their label.
-func validateHandled[M any](v *viewValidator, at string, listed, columns []Accessor[M]) {
+func validateHandled[M any](v *viewValidator, at, noun string, listed, columns []Accessor[M]) {
 	byKey := map[string]Accessor[M]{}
 	for _, c := range columns {
 		if c != nil {
@@ -201,13 +201,29 @@ func validateHandled[M any](v *viewValidator, at string, listed, columns []Acces
 		col, ok := byKey[key]
 		switch {
 		case a.label() == "" || !ok:
-			v.add(ErrUnknown, fmt.Sprintf("%s, %q, is not a column of the table", here, a.label()), "List the accessors that the table's Columns are made of; a loader can only handle a column that is shown.")
+			v.add(ErrUnknown, fmt.Sprintf("%s, %q, is not %s", here, a.label(), noun), "List the accessors that the panel shows; a loader can only handle what is shown.")
 		case seen[key]:
 			v.add(ErrDuplicate, fmt.Sprintf("%s, %q, is listed twice", here, a.label()), "Remove one: a column is handled once.")
 		case col.meta().NoSort && col.meta().NoFilter:
 			v.add(ErrConflict, fmt.Sprintf("%s, %q, is a Secret, which is never sorted or filtered", here, a.label()), "Remove it from the list: a Secret is shown as a mask, and has nothing to order or search by.")
 		}
 		seen[key] = true
+	}
+}
+
+// restrictToLoader turns off the sort and the filter of the fields that a loader which does the work itself did not say it handles: such a source offers a sort and a filter by the
+// columns that it listed, and by no other. A loader that leaves the work to the library, which sorts and filters by every field, turns nothing off.
+func restrictToLoader[M any](fields []ir.Field, loader Loader[M]) {
+	sortBy, filterBy, declared := loader.handles()
+	if !declared {
+		return
+	}
+	sorts, filters := keysOf(sortBy), keysOf(filterBy)
+	for i := range fields {
+		if fields[i].Key != "" {
+			fields[i].NoSort = fields[i].NoSort || !sorts[fields[i].Key]
+			fields[i].NoFilter = fields[i].NoFilter || !filters[fields[i].Key]
+		}
 	}
 }
 
@@ -226,16 +242,7 @@ func (t Table[M]) slot() placed { return placed{view: t} }
 
 func (t Table[M]) lowerView(at ir.Pos) ir.Node {
 	columns := lowerAccessors(t.Columns, "c")
-	if sortBy, filterBy, declared := t.Loader.handles(); declared {
-		// A source that does the work itself offers a sort and a filter by the columns that it said, and by no other.
-		sorts, filters := keysOf(sortBy), keysOf(filterBy)
-		for i := range columns {
-			if columns[i].Key != "" {
-				columns[i].NoSort = columns[i].NoSort || !sorts[columns[i].Key]
-				columns[i].NoFilter = columns[i].NoFilter || !filters[columns[i].Key]
-			}
-		}
-	}
+	restrictToLoader(columns, t.Loader)
 	loading := t.Loader.lowerLoader(columns)
 	if loading.inMemory {
 		// The library holds every row, so a select's choices are the values the rows

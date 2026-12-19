@@ -544,7 +544,14 @@ func (p *Program) itemsAct(w http.ResponseWriter, r *http.Request, page *ir.Page
 		return
 	}
 	// The item is on the page that the address names, which is the page the visitor saw: a table finds its row the same way.
-	window, err := timed(p, ctx, page, ir.LoadCards, func() (ir.Window, error) { return n.Load(ctx, pageOf(n.ID, n.PageSize, n.Feed, req.Raw)) })
+	resolved, err := resolve(p, ctx, page, n.ReadsOptions(), func() (*ir.Items, error) { return n.Resolved(ctx) }) // a filter by a select is held to the options it has now
+	if err != nil {
+		p.fail(w, r, page, req, fmt.Errorf("cards options: %w", err))
+		return
+	}
+	window, err := timed(p, ctx, page, ir.LoadCards, func() (ir.Window, error) {
+		return n.Load(ctx, queryOver(n.ID, n.PageSize, n.Feed, resolved.Queryable(), req.Raw))
+	})
 	if err != nil {
 		p.fail(w, r, page, req, fmt.Errorf("cards load: %w", err))
 		return

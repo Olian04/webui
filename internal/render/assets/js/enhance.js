@@ -658,8 +658,11 @@
     var at = btn.getBoundingClientRect();
     pop.classList.add('pinned');
     pop.style.top = at.bottom + 6 + 'px';
+    // Never taller than the room below, so its foot (Apply) stays reachable.
+    pop.style.maxHeight = Math.max(160, window.innerHeight - at.bottom - 14) + 'px';
+    pop.style.overflowY = 'auto';
     var width = pop.offsetWidth;
-    var left = d.closest('th.num') ? at.right - width : at.left;
+    var left = d.closest('th.num') || pop.classList.contains('query-pop') ? at.right - width : at.left;
     pop.style.left = Math.max(8, Math.min(left, window.innerWidth - width - 8)) + 'px';
   }
 
@@ -667,7 +670,7 @@
     var pop = $('.filter-pop', d);
     if (!pop) return;
     pop.classList.remove('pinned');
-    pop.style.top = pop.style.left = '';
+    pop.style.top = pop.style.left = pop.style.maxHeight = pop.style.overflowY = '';
   }
 
   document.addEventListener(

@@ -228,37 +228,43 @@ func viewKeys(n ir.Node) (keys, lists []string) {
 		case *ir.Tabs:
 			keys = append(keys, args.ViewKey(node.ID, "tab"))
 		case *ir.Items:
-			k, l := pageKeys(node.ID, node.Feed)
+			k, l := queryKeys(node.ID, node.Feed, node.Queryable())
 			keys, lists = append(keys, k...), append(lists, l...)
 		case *ir.Calendar:
 			keys = append(keys, args.ViewKey(node.ID, "month"))
 		case *ir.Table:
-			id := node.ID
-			k, l := pageKeys(id, node.Feed)
+			k, l := queryKeys(node.ID, node.Feed, node.Columns)
 			keys, lists = append(keys, k...), append(lists, l...)
-			if slices.ContainsFunc(node.Columns, func(col ir.Field) bool { return col.Key != "" && !col.NoSort }) {
-				keys = append(keys, args.ViewKey(id, "sort"), args.ViewKey(id, "desc"))
-			}
-			if node.Feed {
-				return // one sequence: nothing to filter
-			}
-			for _, col := range node.Columns {
-				if col.Key == "" || col.NoFilter {
-					continue
-				}
-				if col.Ranged() {
-					lo, hi := args.RangeKeys(id, col.Key)
-					keys = append(keys, lo, hi)
-					continue
-				}
-				key := args.FilterKey(id, col.Key)
-				keys = append(keys, key)
-				if col.Options != nil || col.OpenSet {
-					lists = append(lists, key)
-				}
-			}
 		}
 	})
+	return keys, lists
+}
+
+// queryKeys are the address parameters that a table or a panel of cards named id keeps its state in, and which of them may repeat: where it is in its pages, and, for each of the
+// fields that it is sorted or filtered by, the sort and the filters.
+func queryKeys(id string, feed bool, fields []ir.Field) (keys, lists []string) {
+	keys, lists = pageKeys(id, feed)
+	if slices.ContainsFunc(fields, func(col ir.Field) bool { return col.Key != "" && !col.NoSort }) {
+		keys = append(keys, args.ViewKey(id, "sort"), args.ViewKey(id, "desc"))
+	}
+	if feed {
+		return keys, lists // one sequence: nothing to filter
+	}
+	for _, col := range fields {
+		if col.Key == "" || col.NoFilter {
+			continue
+		}
+		if col.Ranged() {
+			lo, hi := args.RangeKeys(id, col.Key)
+			keys = append(keys, lo, hi)
+			continue
+		}
+		key := args.FilterKey(id, col.Key)
+		keys = append(keys, key)
+		if col.Options != nil || col.OpenSet {
+			lists = append(lists, key)
+		}
+	}
 	return keys, lists
 }
 

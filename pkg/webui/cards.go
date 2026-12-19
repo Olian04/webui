@@ -17,7 +17,7 @@ import (
 // a table keeps its page. Nothing is kept on the server. It only reads: a headline leads to where the item is, with [Cards.Open], and a card has no row actions.
 //
 // Its source is a [Loader], as a table's is: a [RowsLoader] suits items that are at hand, a [PagedLoader] pages by offset and says how many there are, and a [FeedLoader] pages by a
-// cursor, which has no total and a footer to match. Cards sort and filter nothing yet, so a PagedLoader is given a window and nothing else.
+// cursor, which has no total and a footer to match. Cards are sorted and filtered by what they show, as a table is by its columns, and by the same rules: a [RowsLoader] sorts and filters by the headline, every fact and the badge, a [PagedLoader] by the accessors it lists in SortBy and FilterBy, and a [FeedLoader] sorts the page in hand and filters nothing. They are one popover in the panel's head, "Sort and filter", with a number beside it when filters are on.
 type Cards[M any] struct {
 	// Title is the panel's heading, and, when it has no ID, names the panel's view state in the address: "latest" for Cards titled "Latest", and "cards" when it has none.
 	Title string
@@ -35,7 +35,7 @@ type Cards[M any] struct {
 	HeadActions []ToolbarItem
 
 	// Loader is where the items come from, in the order they are shown: a [RowsLoader] hands over every item and the library pages them, a [PagedLoader] is asked for the
-	// window of the page on screen (its Offset and a Limit of its PageSize, with no sort and no filter) and says how many there are if it can, and a [FeedLoader] for the page that starts at
+	// window of the page on screen (its Offset and a Limit of its PageSize, and the sort and the filters of the accessors it lists in SortBy and FilterBy) and says how many there are if it can, and a [FeedLoader] for the page that starts at
 	// the cursor. The loader is called on every request that needs the panel's items, and the library keeps nothing between requests: if asking is costly, cache it in your app.
 	Loader Loader[M]
 
@@ -110,8 +110,9 @@ func (s itemsSpec[M]) validate(v *viewValidator) {
 		v.add(ErrMissing, "a "+s.what+" has no Loader", "Set Loader to a RowsLoader, which lists every item, a PagedLoader, or a FeedLoader: the first items are asked of it.")
 	} else {
 		s.loader.validateLoader(v, s.what+".Loader")
-		if sortBy, filterBy, declared := s.loader.handles(); declared && len(sortBy)+len(filterBy) > 0 {
-			v.add(ErrConflict, s.what+".Loader lists columns to sort or filter by", "A "+s.what+" has no columns to sort or filter: its PagedLoader is given a window and nothing else. Remove SortBy and FilterBy.")
+		if sortBy, filterBy, declared := s.loader.handles(); declared {
+			validateHandled(v, s.what+".Loader.SortBy", "something that "+s.what+" shows", sortBy, s.queryable())
+			validateHandled(v, s.what+".Loader.FilterBy", "something that "+s.what+" shows", filterBy, s.queryable())
 		}
 	}
 	if s.headline == nil {
@@ -120,6 +121,17 @@ func (s itemsSpec[M]) validate(v *viewValidator) {
 		checkAccessor[M](v, s.headline, s.what+".Headline", accessorSite{where: s.what + ".Headline", headline: true}, map[string]bool{})
 	}
 	validateAccessors(v, s.meta, accessorSite{where: s.what + ".Meta"})
+	// What the panel shows is named in the address by its ID, or by its label, for the sort and the filter, so the names must tell it apart.
+	names := map[string]string{}
+	for _, a := range s.queryable() {
+		if name := keyOf(a); name != "" {
+			if other, taken := names[name]; taken {
+				v.add(ErrDuplicate, fmt.Sprintf("%s: the headline, facts and badge %q and %q have the same name, %q", s.what, other, a.label(), name),
+					"Set ID on one of them (or reword a label): what is shown is named by its ID, or by its label in lower case.")
+			}
+			names[name] = a.label()
+		}
+	}
 	if s.badge != nil {
 		if shape := s.badge.badge(); shape.load {
 			checkAccessor[M](v, s.badge, s.what+".Badge", accessorSite{where: s.what + ".Badge"}, map[string]bool{})
@@ -147,14 +159,47 @@ func (s itemsSpec[M]) validate(v *viewValidator) {
 	}
 }
 
+// queryable are the accessors that the panel shows and so can be sorted and filtered by: the headline, the facts and the badge, in the order they are drawn.
+func (s itemsSpec[M]) queryable() []Accessor[M] {
+	var out []Accessor[M]
+	if s.headline != nil {
+		out = append(out, s.headline)
+	}
+	for _, a := range s.meta {
+		if a != nil {
+			out = append(out, a)
+		}
+	}
+	if s.badge != nil && s.badge.badge().load {
+		out = append(out, s.badge)
+	}
+	return out
+}
+
 func (s itemsSpec[M]) lower(at ir.Pos) ir.Node {
-	n := &ir.Items{
-		At: at, ID: s.id, Title: s.title, Description: s.desc,
-		Headline: fieldOf[M](s.headline, "h"),
-		Meta:     lowerAccessors(s.meta, "m"),
+	n := &ir.Items{At: at, ID: s.id, Title: s.title, Description: s.desc}
+	// What the panel shows is what it is sorted and filtered by, as a table is by its columns, and by the same rules: a loader that does the work itself says which,
+	// and a loader that leaves it to the library gets every one.
+	fields := make([]ir.Field, 0, len(s.meta)+2)
+	fields = append(fields, fieldOf[M](s.headline, "h"))
+	fields = append(fields, lowerAccessors(s.meta, "m")...)
+	badged := s.badge != nil && s.badge.badge().load
+	if badged {
+		fields = append(fields, fieldOf[M](s.badge, "b"))
+	}
+	restrictToLoader(fields, s.loader)
+	loading := s.loader.lowerLoader(fields)
+	if loading.inMemory {
+		// The library holds every item, so a select's choices are the values the items have.
+		for i := range fields {
+			fields[i].OpenSet = fields[i].Display == ir.DisplaySelect
+		}
+	}
+	n.Headline, n.Meta = fields[0], fields[1:1+len(s.meta)]
+	if badged {
+		n.Badge = &fields[len(fields)-1]
 	}
 	n.HeadActions = lowerHeadActions(at, s.head)
-	loading := s.loader.lowerLoader(nil)
 	n.PageSize = loading.pageSize
 	n.Load, n.Feed = loading.load, loading.feed
 	if s.open != nil {
@@ -167,10 +212,6 @@ func (s itemsSpec[M]) lower(at ir.Pos) ir.Node {
 		f := head("i", "Image", ir.KindString)
 		f.Get = func(m any) string { return s.image(m.(M)) }
 		n.Image = &f
-	}
-	if s.badge != nil && s.badge.badge().load {
-		f := fieldOf[M](s.badge, "b")
-		n.Badge = &f
 	}
 	for _, o := range s.origins {
 		if clean, err := markdown.Origin(o); err == nil && !slices.Contains(n.TrustedOrigins, clean) {

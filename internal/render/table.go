@@ -112,10 +112,10 @@ func (r *Renderer) columns(v LoadedTable) []columnView {
 			col.Align = c.AlignEnd
 		}
 		if f.Key != "" && !f.NoSort {
-			col.SortHref, col.SortDir = r.sortLink(v, f.Key)
+			col.SortHref, col.SortDir = r.sortLink(v.queried(), f.Key)
 		}
 		if f.Key != "" && !f.NoFilter && !v.Node.Feed { // a feed is one sequence, which there is nothing to filter
-			fv := r.filter(v, f)
+			fv := r.filter(v.queried(), f)
 			col.Filter, col.FilterForm = r.filterMenu(v, fv), r.filterForm(fv)
 		}
 		out[i] = col
@@ -128,8 +128,8 @@ func (r *Renderer) columns(v LoadedTable) []columnView {
 // descending (when the table has somewhere to record that). Either way the
 // table returns to its first page, except a feed, which stays where it is: it
 // orders the page on screen, and its cursor is the way back to it.
-func (r *Renderer) sortLink(v LoadedTable, key string) (string, c.SortDir) {
-	id := v.Node.ID
+func (r *Renderer) sortLink(v queried, key string) (string, c.SortDir) {
+	id := v.ID
 	current := c.SortNone
 	if v.Q.Sort == key {
 		current = c.SortAsc
@@ -144,7 +144,7 @@ func (r *Renderer) sortLink(v LoadedTable, key string) (string, c.SortDir) {
 	} else {
 		drop = append(drop, args.ViewKey(id, "desc"))
 	}
-	return r.tableHref(v, set, drop...), current
+	return r.hrefAt(v.Page, v.Path, v.Query, set, drop...), current
 }
 
 // tableHref is this table's address with some of its view state changed: see hrefAt.
@@ -155,10 +155,15 @@ func (r *Renderer) tableHref(v LoadedTable, set map[string]string, drop ...strin
 // emptyLinks are the ways on from a table that shows nothing: to its first page when it is past the end of what there is, and to the table without its filters when
 // some are set, "" for each that does not apply. The empty state says why there is nothing, and these are what the visitor can do about it.
 func (r *Renderer) emptyLinks(v LoadedTable) (first, unfiltered string) {
-	id := v.Node.ID
+	return r.emptyLinksOf(v.queried())
+}
+
+// emptyLinksOf is emptyLinks for a table or a panel of cards alike.
+func (r *Renderer) emptyLinksOf(v queried) (first, unfiltered string) {
+	id := v.ID
 	pages := []string{args.ViewKey(id, "offset"), args.ViewKey(id, "after"), args.RowKey(id), args.BackKey(id)}
 	if v.Q.Offset > 0 || v.Query[args.ViewKey(id, "after")] != "" {
-		first = r.tableHref(v, nil, pages...)
+		first = r.hrefAt(v.Page, v.Path, v.Query, nil, pages...)
 	}
 	if len(v.Q.Filters)+len(v.Q.Ranges) > 0 {
 		// The filters are in the address under the column's name, which is not the key that the query holds them by, so they are found by what they begin with.
@@ -170,7 +175,7 @@ func (r *Renderer) emptyLinks(v LoadedTable) (first, unfiltered string) {
 				drop = append(drop, key)
 			}
 		}
-		unfiltered = r.tableHref(v, nil, drop...)
+		unfiltered = r.hrefAt(v.Page, v.Path, v.Query, nil, drop...)
 	}
 	return first, unfiltered
 }
@@ -216,6 +221,21 @@ func (r *Renderer) exportLinks(v LoadedTable) []c.ExportLink {
 func gauge(f ir.Field, text string) c.GaugeProps {
 	x, _ := strconv.ParseFloat(text, 64)
 	return c.GaugeProps{Value: x - f.Min, Max: f.Max - f.Min, Text: text}
+}
+
+// queried is a table, or a panel of cards, as the sort and the filters see it: which panel it is, the address it is at, what was asked of it, and the values that its open sets hold.
+type queried struct {
+	ID      string
+	At      ir.Pos
+	Page    *ir.Page
+	Path    map[string]string
+	Query   map[string]string
+	Q       ir.Query
+	Options map[string][]string
+}
+
+func (v LoadedTable) queried() queried {
+	return queried{ID: v.Node.ID, At: v.Node.At, Page: v.Page, Path: v.Path, Query: v.Query, Q: v.Q, Options: v.Options}
 }
 
 // paged is the table as its pager sees it.
@@ -472,9 +492,9 @@ func linkAttrs(c *ir.Control) templ.Attributes {
 // name is what an option of the filter says: for a select, its label, and otherwise the value.
 func (f filterView) name(option string) string { return f.Field.LabelOf(option) }
 
-func (r *Renderer) filter(v LoadedTable, f ir.Field) filterView {
-	id := v.Node.ID
-	fv := filterView{Label: f.Label, Field: f, Action: r.PageHref(v.Page, v.Path, nil), FormID: fieldID(v.Node.At, "filter-"+f.Name)}
+func (r *Renderer) filter(v queried, f ir.Field) filterView {
+	id := v.ID
+	fv := filterView{Label: f.Label, Field: f, Action: r.PageHref(v.Page, v.Path, nil), FormID: fieldID(v.At, "filter-"+f.Name)}
 	gone := []string{} // the address parameters this filter owns
 	if f.Ranged() {
 		fv.Numeric = true

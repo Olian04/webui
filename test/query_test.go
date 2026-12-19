@@ -173,18 +173,23 @@ func TestWhatAPagedLoaderListsMustBeColumnsOfItsTableThatCanBeHandled(t *testing
 	assert.NoError(t, err)
 }
 
-// A list is given a window and nothing else, so it has no columns to list.
-func TestAListsPagedLoaderCannotListColumns(t *testing.T) {
+// Cards are sorted and filtered by what they show, as a table is by its columns: a PagedLoader lists the accessors it handles, which are the headline, the facts and the badge.
+func TestACardsPagedLoaderListsWhatItShows(t *testing.T) {
 	t.Parallel()
 
-	list := webui.Cards[queried]{
-		Title: "Things", Headline: qName,
-		Loader: webui.PagedLoader[queried]{
-			Load: func(context.Context, webui.PagedQuery) (webui.PagedWindow[queried], webui.Loaded) {
-				return webui.PagedWindow[queried]{}, webui.Ready()
+	cards := func(sortBy, filterBy []webui.Accessor[queried]) webui.View {
+		return webui.Cards[queried]{
+			Title: "Things", Headline: qName, Meta: []webui.Accessor[queried]{qCount},
+			Loader: webui.PagedLoader[queried]{
+				Load: func(context.Context, webui.PagedQuery) (webui.PagedWindow[queried], webui.Loaded) {
+					return webui.PagedWindow[queried]{}, webui.Ready()
+				},
+				SortBy: sortBy, FilterBy: filterBy,
 			},
-			SortBy: []webui.Accessor[queried]{qName},
-		},
+		}
 	}
-	refuses(t, editorErrors(t, list), "Loader lists columns to sort or filter by")
+	assert.NoError(t, compileOf(cards([]webui.Accessor[queried]{qName, qCount}, []webui.Accessor[queried]{qName})))
+	refuses(t, editorErrors(t, cards([]webui.Accessor[queried]{qRate}, nil)), "Cards.Loader.SortBy[0]", `"Rate"`, "not something that Cards shows")
+	refuses(t, editorErrors(t, cards(nil, []webui.Accessor[queried]{qRate})), "Cards.Loader.FilterBy[0]", `"Rate"`, "not something that Cards shows")
+	refuses(t, editorErrors(t, cards([]webui.Accessor[queried]{qName, qName}, nil)), "Cards.Loader.SortBy[1]", "listed twice")
 }
