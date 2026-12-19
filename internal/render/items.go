@@ -1,6 +1,7 @@
 package render
 
 import (
+	"slices"
 	"strconv"
 
 	"github.com/Olian04/webui/internal/ir"
@@ -30,9 +31,15 @@ type LoadedItems struct {
 	// Hrefs is where each item leads, in the app or on another site, "" for one that leads nowhere or that the visitor may not follow.
 	Hrefs []string
 
-	// Keys is each item's identity, and ClickRefused whether this viewer may not click it, for a list whose click is an Action; both are empty for any other.
+	// Keys is each item's identity, and ClickRefused whether this viewer may not click it, for a list whose click is an Action; both are empty for any other. Keys are also there for a list that
+	// has an action of its own for each item.
 	Keys         []string
 	ClickRefused []bool
+
+	// Access is what each item's action is for this viewer, by item then control as they were declared, and ActionHrefs where each leads, "" for an action, which posts, and for a link that
+	// leads nowhere for this viewer. Both are empty for a list that has no actions.
+	Access      [][]Access
+	ActionHrefs [][]string
 
 	Failed  bool // Load failed: the panel says so, the page stands
 	Refusal *ir.Refusal
@@ -64,11 +71,42 @@ func picture(n *ir.Items, row any) string {
 func (v LoadedItems) isExternal() bool { return v.Node.Click != nil && v.Node.Click.External != nil }
 
 // posts is whether a click on an item is an action, and so the list is a form.
-func (v LoadedItems) posts() bool { return v.Node.Click.Posts() && len(v.Keys) == len(v.Rows) }
+func (v LoadedItems) posts() bool {
+	if len(v.Keys) != len(v.Rows) {
+		return false
+	}
+	return v.Node.Click.Posts() || slices.ContainsFunc(v.Node.Actions, (*ir.Control).Posts)
+}
+
+// access is what item i's action is for this viewer: not drawn, disabled, or as it is.
+func (v LoadedItems) access(i, action int) Access {
+	if i < len(v.Access) && action < len(v.Access[i]) {
+		return v.Access[i][action]
+	}
+	return Access{}
+}
+
+// actionHref is where item i's control leads, "" for one that posts.
+func (v LoadedItems) actionHref(i, action int) string {
+	if i < len(v.ActionHrefs) && action < len(v.ActionHrefs[i]) {
+		return v.ActionHrefs[i][action]
+	}
+	return ""
+}
+
+// hasActions is whether item i has a button drawn at its foot.
+func (v LoadedItems) hasActions(i int) bool {
+	for a := range v.Node.Actions {
+		if v.access(i, a).Drawn() {
+			return true
+		}
+	}
+	return false
+}
 
 // clicks is whether item i runs the list's action when its headline is clicked.
 func (v LoadedItems) clicks(i int) bool {
-	return v.posts() && (i >= len(v.ClickRefused) || !v.ClickRefused[i])
+	return v.Node.Click.Posts() && v.posts() && (i >= len(v.ClickRefused) || !v.ClickRefused[i])
 }
 
 // href is where item i leads, "" for none.

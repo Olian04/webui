@@ -180,7 +180,8 @@ var ActivityOnCall = webui.Cards[Person]{
 	Image:    func(p Person) string { return "/art/" + slug(p.Name) + ".png" },
 }
 
-// ActivityDashboards is cards in a grid that wraps: each is a picture over a headline and its facts.
+// ActivityDashboards is cards in a grid that wraps: each is a picture over a headline and its facts. The headline and the picture lead to the board, on another site, and the buttons at the foot of
+// a card are what a table's row actions are: one that leads somewhere, and one that posts, which asks first and is for editors.
 var ActivityDashboards = webui.Cards[Dashboard]{
 	Title: "Dashboards",
 	Loader: webui.RowsLoader[Dashboard]{PageSize: 4, Load: func(context.Context) ([]Dashboard, webui.Loaded) {
@@ -189,6 +190,25 @@ var ActivityDashboards = webui.Cards[Dashboard]{
 	Headline: dashboardName,
 	Meta:     []webui.Accessor[Dashboard]{dashboardOwner, dashboardPanels, dashboardQuery, dashboardUpdated},
 	Image:    func(d Dashboard) string { return "/art/" + slug(d.Name) + ".png" },
+	Key:      func(d Dashboard) string { return slug(d.Name) },
+	Open:     webui.Href[Dashboard]{URL: dashboardURL},
+	Actions: []webui.Control[Dashboard]{
+		webui.Href[Dashboard]{Label: "Explore", URL: func(d Dashboard) string { return dashboardURL(d) + "/explore" }},
+		DuplicateDashboard,
+	},
+}
+
+// dashboardURL is where a board is, in the tool that shows them.
+func dashboardURL(d Dashboard) string { return "https://dashboards.example.com/d/" + slug(d.Name) }
+
+// DuplicateDashboard makes a copy of a board. The demo keeps no boards, so it only says so.
+var DuplicateDashboard = webui.Action[Dashboard]{
+	Label:   "Duplicate",
+	Confirm: "Make a copy of this dashboard?",
+	Guard:   canEdit[Dashboard],
+	Run: func(_ context.Context, d Dashboard) (webui.Outcome, error) {
+		return webui.Success("Copied " + d.Name), nil
+	},
 }
 
 // slug is a name as a path has it: lower case, with dashes for spaces, since a picture's address may not hold a space.

@@ -2,6 +2,7 @@ package runtime
 
 import (
 	"context"
+	"slices"
 
 	"github.com/a-h/templ"
 
@@ -34,12 +35,12 @@ func (p *Program) items(ctx context.Context, req *Request, page *ir.Page, n *ir.
 	view.Rows, view.Total, view.Options = rows, window.Total, window.Options
 	view.Next = p.nextCursor(ctx, page, window.Next)
 	view.Hrefs = p.controlHrefs(ctx, req, page, n.Click, rows)
+	if n.Key != nil && (n.Click.Posts() || slices.ContainsFunc(n.Actions, (*ir.Control).Posts)) {
+		view.Keys = keysOf(n.Key, rows)
+	}
 	if n.Click.Posts() && n.Key != nil {
-		view.Keys = make([]string, len(rows))
-		for i, row := range rows {
-			view.Keys[i] = n.Key(row)
-		}
 		view.ClickRefused = p.clickRefused(ctx, page, n.Click, "an item", rows)
 	}
+	view.Access, view.ActionHrefs = p.controlAccess(ctx, req, page, n.Actions, rows)
 	return p.render.Items(view)
 }

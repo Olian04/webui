@@ -244,23 +244,35 @@ func (p *Program) clickRefused(ctx context.Context, page *ir.Page, click *ir.Con
 // as for a click on a row; an address has no Guard. The access are by the position that a control was declared at, whether it is drawn or not, since that is
 // what its button posts. A row has a key when the table has a Key, which a table that posts must.
 func (p *Program) rowControls(ctx context.Context, req *Request, page *ir.Page, n *ir.Table, rows []any) ([]string, [][]render.Access, [][]string) {
-	var keys []string
-	if n.Key != nil {
-		keys = make([]string, len(rows))
-		for i, row := range rows {
-			keys[i] = n.Key(row)
-		}
+	keys := keysOf(n.Key, rows)
+	access, hrefs := p.controlAccess(ctx, req, page, n.Actions, rows)
+	return keys, access, hrefs
+}
+
+// keysOf is the identity of each row, nil when there is no Key.
+func keysOf(key func(any) string, rows []any) []string {
+	if key == nil {
+		return nil
 	}
-	if len(n.Actions) == 0 {
-		return keys, nil, nil
+	keys := make([]string, len(rows))
+	for i, row := range rows {
+		keys[i] = key(row)
+	}
+	return keys
+}
+
+// controlAccess is what each of the controls of a table's rows or a panel's items is for each row, and where each that leads somewhere leads: by row, then by the control as it was declared.
+func (p *Program) controlAccess(ctx context.Context, req *Request, page *ir.Page, controls []*ir.Control, rows []any) ([][]render.Access, [][]string) {
+	if len(controls) == 0 {
+		return nil, nil
 	}
 	access := make([][]render.Access, len(rows))
 	hrefs := make([][]string, len(rows))
 	for i := range rows {
-		access[i] = make([]render.Access, len(n.Actions))
-		hrefs[i] = make([]string, len(n.Actions))
+		access[i] = make([]render.Access, len(controls))
+		hrefs[i] = make([]string, len(controls))
 	}
-	for a, control := range n.Actions {
+	for a, control := range controls {
 		if act := control.Action; act != nil {
 			for i, row := range rows {
 				if act.Guard != nil {
@@ -274,7 +286,7 @@ func (p *Program) rowControls(ctx context.Context, req *Request, page *ir.Page, 
 			access[i][a] = render.Access{Hidden: href == ""} // a link that cannot be followed, or an address that is none, is not drawn
 		}
 	}
-	return keys, access, hrefs
+	return access, hrefs
 }
 
 // bulkGates says what each bulk action is for this viewer. Its Guard takes a selection, which does not exist

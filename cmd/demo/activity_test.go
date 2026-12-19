@@ -36,6 +36,10 @@ func TestTheActivityPageIsTablesAndCards(t *testing.T) {
 	assert.Equal(t, len(p.ByAttr("src", "/art/ada-lovelace.png")), 1)
 	assert.Equal(t, len(p.ByAttr("src", "/art/ingest-overview.png")), 1)
 	assert.Equal(t, len(panel(t, p, "Dashboards").ByRole("listitem", "")), 4)
+
+	// A dashboard's card has the buttons of its actions at its foot, for an editor, and its picture leads where its headline does.
+	assert.True(t, len(panel(t, p, "Dashboards").ByRole("button", "Duplicate Ingest overview")) > 0) // and a dialog asks first
+	assert.Equal(t, len(panel(t, p, "Dashboards").ByRoleContaining("link", "Explore")), 4)
 }
 
 func TestTheReleasesAreOnAnotherSiteAndOpenATabOfTheirOwn(t *testing.T) {
