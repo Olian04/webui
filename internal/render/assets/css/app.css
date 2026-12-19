@@ -744,10 +744,11 @@ button.item-button {
   color: inherit;
   cursor: pointer;
 }
-/* The buttons at a card's foot: below what the card says, wrapping, and kept down at its foot when the cards of a row are of different heights. */
+/* The buttons at a card's foot: at its right edge, below what the card says, wrapping, and kept down at its foot when the cards of a row are of different heights. */
 .item-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
   box-sizing: border-box;
   width: 100%;
