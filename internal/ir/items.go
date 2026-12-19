@@ -5,7 +5,7 @@ import (
 )
 
 // Items is a panel that shows items of a model as cards, each a headline with a line of small facts beneath it, and a picture and a badge when it has
-// them, in a grid that wraps. It shows one page of what its source gives, paged as a table is, and it only reads. It is the item model that a later view of items would
+// them, in a grid that wraps. It shows one page of what its source gives, paged as a table is, and it leads or acts through Click and Actions. It is the item model that a later view of items would
 // share.
 type Items struct {
 	At Pos
@@ -34,6 +34,10 @@ type Items struct {
 	// Click is what a click on the item's headline does: lead to a page or an address, or run an Action, which is a POST to the page naming the item by Key.
 	// nil means items do not lead anywhere.
 	Click *Control
+
+	// Actions are the controls of each item, in a row at the foot of its card: a button that posts, or a link drawn as one, as a table's Actions are for each row. A POST names
+	// the one it runs by its position here, and the item by Key.
+	Actions []*Control
 
 	// Key identifies an item for an Action; nil when the list declares none.
 	Key func(item any) string

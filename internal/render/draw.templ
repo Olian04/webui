@@ -1323,9 +1323,42 @@ templ itemBadge(f ir.Field, row any) {
 	@value(f, f.Shown(ctx, row), row)
 }
 
+// itemActions are the buttons at the foot of card i, as a table's are in the cell of a row: a button for each control that is drawn for this viewer, named for the item for a reader who
+// meets it out of its card.
+templ (r *Renderer) itemActions(v LoadedItems, i int, row any) {
+	<div class="item-actions">
+		for a, act := range v.Node.Actions {
+			if v.access(i, a).Drawn() && act.Action != nil {
+				@c.Button(c.ButtonProps{
+					Variant: variant(act.Role), Size: c.SizeSmall,
+					Name: "_act", Value: RowActionValue(a, v.Keys[i]), Guard: v.access(i, a).Reason,
+					Confirm: act.Action.Confirm, ConfirmID: confirmID(v.Node.At, "i"+strconv.Itoa(i)+"a", a),
+				}) {
+					{ act.Label }
+					<span class="sr-only">{ v.Node.Headline.Shown(ctx, row) }</span>
+				}
+			} else if v.access(i, a).Drawn() {
+				@c.Button(c.ButtonProps{Variant: variant(act.Role), Size: c.SizeSmall, Href: v.actionHref(i, a), Attrs: linkAttrs(act)}) {
+					{ act.Label }
+					<span class="sr-only">{ v.Node.Headline.Shown(ctx, row) }</span>
+				}
+			}
+		}
+	</div>
+}
+
 // item is one item as the component takes it. A fact with no value is left out, so that a line is not a row of dashes.
 func (r *Renderer) item(v LoadedItems, i int, row any) c.ItemProps {
 	p := c.ItemProps{Image: picture(v.Node, row), Headline: itemHeadline(v, i, row)}
+	// The picture leads where the headline does.
+	if href := v.href(i); href != "" {
+		p.ImageHref, p.ImageExternal = href, v.isExternal()
+	} else if v.clicks(i) {
+		p.ImageClick = RowClickValue(v.Keys[i])
+	}
+	if v.hasActions(i) {
+		p.Actions = r.itemActions(v, i, row)
+	}
 	if v.Node.Badge != nil {
 		p.Badge = itemBadge(*v.Node.Badge, row)
 	}

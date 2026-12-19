@@ -907,7 +907,10 @@
 //
 // Their source is a [Loader], as a table's is. They show their Loader's PageSize items a page, 25 when that is left zero, with the footer of a table: where the reader is, and Previous and Next, real links to the same
 // page with the panel's name and ".offset" (a Feed's ".after") in the address, so it works without script and a copied link shows the same, and with script it replaces the cards in place. A headline is an accessor for text. Where it leads is Open, a [Control]: a [Link] to a page of the app (an item whose page refuses the visitor is text), an [Href], an
-// address that opens in a tab of its own, or an [Action], which is handed the item (found again by Key) and makes the headline a button. Meta are the small facts, shown as they are in a cell and separated by a dot, and a fact with no value is left out. Badge is a [Select].
+// address that opens in a tab of its own, or an [Action], which is handed the item (found again by Key) and makes the headline a button; the picture leads there too, as a second way in that the keyboard and a screen reader do not stop at. Meta are the small facts, shown as they are in a cell and separated by a dot, and a fact with no value is left out. Badge is a [Select].
+//
+// Actions are the buttons at the foot of each card, as [Table] Actions are in a column of their own: an [Action] posts, with the item found again by Key, and a [Link] or an [Href] leads somewhere. They are the
+// same controls, with the same Guard, Confirm and Role, and the same rules for who has a button, and a button is named for its item for a reader who meets it out of its card.
 //
 // Cards are sorted and filtered by what they show, as a table is by its columns, and by the same rules (see Loader): the headline, each fact and the badge. It is one popover in the panel's head, "Sort and
 // filter", with a link for each way to sort and an input for each filter, and a number beside the button when filters are on. The sort and the filters are in the address under the panel's name, as a table's are.

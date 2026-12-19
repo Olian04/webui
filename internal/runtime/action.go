@@ -72,7 +72,7 @@ func actionable(panels map[string]ir.Node) bool {
 				return true
 			}
 		case *ir.Items:
-			if n.Click.Posts() {
+			if n.Click.Posts() || slices.ContainsFunc(n.Actions, (*ir.Control).Posts) {
 				return true
 			}
 		case *ir.Calendar:
@@ -538,8 +538,16 @@ func (p *Program) actOn(w http.ResponseWriter, r *http.Request, page *ir.Page, r
 // list may have changed since the visitor saw it.
 func (p *Program) itemsAct(w http.ResponseWriter, r *http.Request, page *ir.Page, req *Request, n *ir.Items) {
 	ctx := r.Context()
-	kind, _, key, ok := parseAct(r.PostForm.Get("_act"))
-	if !ok || kind != "click" || !n.Click.Posts() || n.Key == nil {
+	kind, index, key, ok := parseAct(r.PostForm.Get("_act"))
+	var action *ir.Action
+	switch {
+	case !ok || n.Key == nil:
+	case kind == "click" && n.Click.Posts():
+		action = n.Click.Action
+	case kind == "row" && index < len(n.Actions) && n.Actions[index].Posts():
+		action = n.Actions[index].Action
+	}
+	if action == nil {
 		p.refuse(w, r, notUnderstood)
 		return
 	}
@@ -558,7 +566,7 @@ func (p *Program) itemsAct(w http.ResponseWriter, r *http.Request, page *ir.Page
 	}
 	for _, row := range window.Rows {
 		if n.Key(row) == key {
-			p.actOn(w, r, page, req, n.Click.Action, row, fmt.Sprintf("action on an item of %q", n.Title))
+			p.actOn(w, r, page, req, action, row, fmt.Sprintf("action on an item of %q", n.Title))
 			return
 		}
 	}

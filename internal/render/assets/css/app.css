@@ -734,6 +734,27 @@ button.item-button {
   width: 100%;
   padding: 10px 12px;
 }
+/* A picture that leads where the headline does is a link or a button around it, which is not a stop of its own. */
+.item-img-link {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+/* The buttons at a card's foot: below what the card says, wrapping, and kept down at its foot when the cards of a row are of different heights. */
+.item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: auto;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border-color);
+}
 
 /* the app's menu: the button in the top bar and the list of its own links behind it */
 .menu {

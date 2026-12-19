@@ -11,18 +11,38 @@ templ ItemList(p ItemListProps) {
 
 // ItemProps is one item, as a card. Image is an address that has been checked: the picture is decoration and has no text of its own, since the headline
 // names the item. The rest are slots, since an item places what it is given and knows nothing of what a headline or a fact is.
+//
+// The picture leads where the headline does, as a second way in rather than a second control: ImageHref is an address it is a link to (a tab of its own when ImageExternal), and ImageClick
+// is the "_act" value of a button that it is the face of, in the form that the list is. Neither is a stop for the keyboard or a reader, who have the headline. Actions are the buttons
+// at the card's foot, nil for none.
 type ItemProps struct {
-	Image string
+	Image         string
+	ImageHref     string
+	ImageExternal bool
+	ImageClick    string
 
 	Headline templ.Component
 	Badge    templ.Component   // nil for none
 	Meta     []templ.Component // the small facts, in order, each drawn only when it is there
+	Actions  templ.Component   // nil for none
 }
 
 templ Item(p ItemProps) {
 	<li class="item item-card">
-		if p.Image != "" {
-			<img class="item-img" src={ p.Image } alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"/>
+		if p.Image != "" && p.ImageHref != "" {
+			<a class="item-img-link" href={ templ.SafeURL(p.ImageHref) } tabindex="-1" aria-hidden="true"
+				if p.ImageExternal {
+					target="_blank" rel="noopener noreferrer"
+				}
+			>
+				@itemImage(p.Image)
+			</a>
+		} else if p.Image != "" && p.ImageClick != "" {
+			<button class="item-img-link" type="submit" name="_act" value={ p.ImageClick } tabindex="-1" aria-hidden="true">
+				@itemImage(p.Image)
+			</button>
+		} else if p.Image != "" {
+			@itemImage(p.Image)
 		}
 		<div class="item-main">
 			<div class="item-head">
@@ -48,5 +68,12 @@ templ Item(p ItemProps) {
 				</div>
 			}
 		</div>
+		if p.Actions != nil {
+			@p.Actions
+		}
 	</li>
+}
+
+templ itemImage(src string) {
+	<img class="item-img" src={ src } alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"/>
 }

@@ -159,15 +159,7 @@ func (t Table[M]) validateView(v *viewValidator) {
 	}
 
 	posts := len(t.BulkActions) > 0 || (t.RowClick != nil && t.RowClick.posts())
-	for i, a := range t.Actions {
-		at := fmt.Sprintf("Table.Actions[%d]", i)
-		if a == nil {
-			v.add(ErrNil, at+" is nil", "Remove it or declare a control.")
-			continue
-		}
-		posts = posts || a.posts()
-		a.validateControl(v, at, slotButton)
-	}
+	posts = validateRowActions(v, "Table", t.Actions) || posts
 	if posts && t.Key == nil {
 		v.add(ErrConflict, "a Table declares actions but no Key", "Set Key to return a stable identity for a row, such as its ID.")
 	}
@@ -177,6 +169,32 @@ func (t Table[M]) validateView(v *viewValidator) {
 	if t.RowClick != nil {
 		t.RowClick.validateControl(v, "Table.RowClick", slotClick)
 	}
+}
+
+// validateRowActions checks the controls that a view offers for each of its rows or items, a table's Actions and a card's: each is declared, and a button or a link with a label.
+// It says whether one of them posts, and so needs a Key.
+func validateRowActions[M any](v *viewValidator, what string, actions []Control[M]) (posts bool) {
+	for i, a := range actions {
+		at := fmt.Sprintf("%s.Actions[%d]", what, i)
+		if a == nil {
+			v.add(ErrNil, at+" is nil", "Remove it or declare a control.")
+			continue
+		}
+		posts = posts || a.posts()
+		a.validateControl(v, at, slotButton)
+	}
+	return posts
+}
+
+// lowerRowActions is the controls of validateRowActions, in the order they were declared, which is the position that a button posts.
+func lowerRowActions[M any](actions []Control[M]) []*ir.Control {
+	var out []*ir.Control
+	for _, a := range actions {
+		if a != nil {
+			out = append(out, a.lowerControl())
+		}
+	}
+	return out
 }
 
 // validateHandled checks the columns that a loader says it sorts or filters by: each is a column of the table, once, and not one that is never sorted or filtered, which is a Secret. Columns
@@ -264,11 +282,7 @@ func (t Table[M]) lowerView(at ir.Pos) ir.Node {
 	if t.RowClick != nil {
 		out.Click = t.RowClick.lowerControl()
 	}
-	for _, a := range t.Actions {
-		if a != nil {
-			out.Actions = append(out.Actions, a.lowerControl())
-		}
-	}
+	out.Actions = lowerRowActions(t.Actions)
 	for _, a := range t.BulkActions {
 		out.Bulk = append(out.Bulk, lowerBulk(a))
 	}

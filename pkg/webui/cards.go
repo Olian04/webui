@@ -14,7 +14,7 @@ import (
 //
 // It shows one page of what its Loader gives it, a page of its Loader's PageSize cards (25 when that is left zero), with the footer that a table has: where the reader is, and Previous and Next. A page is a link to the same page of
 // the app, so it works without script, which with script replaces the cards in place. Where the page is, is in the address as the panel's name and ".offset" (a Feed's, ".after"), as
-// a table keeps its page. Nothing is kept on the server. It only reads: a headline leads to where the item is, with [Cards.Open], and a card has no row actions.
+// a table keeps its page. Nothing is kept on the server. A headline and the picture lead to where the item is, with [Cards.Open], and a card has the buttons of [Cards.Actions].
 //
 // Its source is a [Loader], as a table's is: a [RowsLoader] suits items that are at hand, a [PagedLoader] pages by offset and says how many there are, and a [FeedLoader] pages by a
 // cursor, which has no total and a footer to match. Cards are sorted and filtered by what they show, as a table is by its columns, and by the same rules: a [RowsLoader] sorts and filters by the headline, every fact and the badge, a [PagedLoader] by the accessors it lists in SortBy and FilterBy, and a [FeedLoader] sorts the page in hand and filters nothing. They are one popover in the panel's head, "Sort and filter", with a number beside it when filters are on.
@@ -49,7 +49,13 @@ type Cards[M any] struct {
 	// whichever error says so, and a Label, a Role and a Confirm are not drawn, there being no button. Left nil, no item leads anywhere.
 	Open Control[M]
 
-	// Key identifies an item, such as by its ID. It is required when Open is an Action, because a request names an item by identity and never by position, and is
+	// Actions render as a control per item, in a row at the foot of its card, as a table's do in a column of their own: an [Action] is a button that posts, and a [Link] or an
+	// [Href] is a button that leads somewhere, such as an "Edit" that opens the item's page. Each needs a Label. An item for whom an action's Guard returns an error has no button
+	// for it, and [Disabled] draws it disabled, with its message; an item whose Link leads to a page that refuses the visitor has none for it. They are the controls of
+	// [Table.Actions], with the same rules, and an item has them as a row does.
+	Actions []Control[M]
+
+	// Key identifies an item, such as by its ID. It is required when Open or one of Actions is an Action, because a request names an item by identity and never by position, and is
 	// asked of the items that Load returns, which are found again when the action is posted.
 	Key func(M) string
 
@@ -83,6 +89,7 @@ type itemsSpec[M any] struct {
 
 	headline Accessor[M]
 	open     Control[M]
+	actions  []Control[M]
 	key      func(M) string
 	meta     []Accessor[M]
 	image    func(M) string
@@ -93,7 +100,7 @@ type itemsSpec[M any] struct {
 func (c Cards[M]) spec() itemsSpec[M] {
 	return itemsSpec[M]{
 		what: "Cards", title: c.Title, id: c.ID, desc: c.Description, head: c.HeadActions, loader: c.Loader,
-		headline: c.Headline, open: c.Open, key: c.Key, meta: c.Meta, image: c.Image, badge: c.Badge, origins: c.TrustedOrigins,
+		headline: c.Headline, open: c.Open, actions: c.Actions, key: c.Key, meta: c.Meta, image: c.Image, badge: c.Badge, origins: c.TrustedOrigins,
 	}
 }
 
@@ -142,11 +149,15 @@ func (s itemsSpec[M]) validate(v *viewValidator) {
 			v.add(ErrMissing, s.what+".Badge has no Load", "Set Load to func(M) []V, or remove the Badge: one with no Load has none.")
 		}
 	}
+	posts := validateRowActions(v, s.what, s.actions)
 	if s.open != nil {
 		s.open.validateControl(v, s.what+".Open", slotClick)
 		if s.open.posts() && s.key == nil {
 			v.add(ErrConflict, s.what+".Open is an Action but there is no Key", "Set Key to return a stable identity for an item, such as its ID.")
 		}
+	}
+	if posts && s.key == nil {
+		v.add(ErrConflict, "a "+s.what+" declares actions but no Key", "Set Key to return a stable identity for an item, such as its ID.")
 	}
 	for i, o := range s.origins {
 		if _, err := markdown.Origin(o); err != nil {
@@ -204,9 +215,10 @@ func (s itemsSpec[M]) lower(at ir.Pos) ir.Node {
 	n.Load, n.Feed = loading.load, loading.feed
 	if s.open != nil {
 		n.Click = s.open.lowerControl()
-		if s.key != nil {
-			n.Key = func(item any) string { return s.key(item.(M)) }
-		}
+	}
+	n.Actions = lowerRowActions(s.actions)
+	if s.key != nil {
+		n.Key = func(item any) string { return s.key(item.(M)) }
 	}
 	if s.image != nil {
 		f := head("i", "Image", ir.KindString)
