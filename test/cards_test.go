@@ -336,7 +336,7 @@ func TestAPictureIsDrawnFromThisSiteOrATrustedOriginAndFromNowhereElse(t *testin
 				Loader: webui.RowsLoader[story]{Load: func(context.Context) ([]story, webui.Loaded) {
 					return []story{{ID: "a", Title: "X"}}, webui.Ready()
 				}},
-				Image: func(story) string { return image },
+				Image: webui.Image[story]{Load: func(story) string { return image }},
 			})
 			body := serve(h, http.MethodGet, "/admin/e").Body.String()
 			p := page.Parse(t, body)
@@ -360,8 +360,8 @@ func TestThePolicyOfAPageThatTrustsAnOriginForPicturesHasItAndNoOtherPageDoes(t 
 
 	src := &listLoader{}
 	with := webui.Page[webui.NoArgs]{Path: "/with", View: webui.Stack{
-		webui.Cards[story]{Title: "A", Loader: src.loader(0), Headline: pTitle, Image: func(story) string { return "" }, TrustedOrigins: []string{"https://a.example", "https://shared.example"}},
-		webui.Cards[story]{Title: "B", Loader: src.loader(0), Headline: pTitle, Image: func(story) string { return "" }, TrustedOrigins: []string{"https://shared.example", "https://B.example:443"}},
+		webui.Cards[story]{Title: "A", Loader: src.loader(0), Headline: pTitle, Image: webui.Image[story]{Load: func(story) string { return "" }}, TrustedOrigins: []string{"https://a.example", "https://shared.example"}},
+		webui.Cards[story]{Title: "B", Loader: src.loader(0), Headline: pTitle, Image: webui.Image[story]{Load: func(story) string { return "" }}, TrustedOrigins: []string{"https://shared.example", "https://B.example:443"}},
 	}}
 	without := webui.Page[webui.NoArgs]{Path: "/without", View: webui.Cards[story]{Title: "C", Loader: src.loader(0), Headline: pTitle}}
 	h := webui.App{Pages: webui.Pages{with, without}}.MustCompile("/admin")
@@ -379,7 +379,7 @@ func TestCardsAreAGridThatWrapsAndEachHasItsPictureOverItsHeadline(t *testing.T)
 	src := &listLoader{}
 	h := editorApp(webui.Cards[story]{
 		Title: "Videos", Loader: src.loader(2), Headline: pTitle, Meta: []webui.Accessor[story]{pAge, pSource},
-		Image: func(p story) string { return "/img/" + p.ID + ".png" },
+		Image: webui.Image[story]{Load: func(p story) string { return "/img/" + p.ID + ".png" }},
 	})
 	p := pageOf(t, h, "/admin/e")
 	assert.Equal(t, len(items(p)), 2)
@@ -426,8 +426,10 @@ func TestCardsThatCannotBeDrawnAreACompileError(t *testing.T) {
 		"a url headline":        {webui.Cards[story]{Loader: load, Headline: webui.URL[story]{Label: "T", Load: pLink}}, []string{"Cards.Headline", "URL"}},
 		"a badge no load":       {webui.Cards[story]{Loader: load, Headline: pTitle, Badge: webui.Select[story, string]{Label: "K"}}, []string{"Cards.Badge", "Load"}},
 		"a badge with a store":  {webui.Cards[story]{Loader: load, Headline: pTitle, Badge: webui.Select[story, string]{Label: "K", Load: pKind.Load, Store: func(*story, []string) {}, Options: pKind.Options}}, []string{"Cards.Badge", "Store"}},
-		"a bad origin":          {webui.Cards[story]{Loader: load, Headline: pTitle, Image: func(story) string { return "" }, TrustedOrigins: []string{"http://x.example"}}, []string{"\"http://x.example\"", "Cards.TrustedOrigins[0]"}},
+		"a bad origin":          {webui.Cards[story]{Loader: load, Headline: pTitle, Image: webui.Image[story]{Load: func(story) string { return "" }}, TrustedOrigins: []string{"http://x.example"}}, []string{"\"http://x.example\"", "Cards.TrustedOrigins[0]"}},
 		"origins and no image":  {webui.Cards[story]{Loader: load, Headline: pTitle, TrustedOrigins: []string{"https://x.example"}}, []string{"Cards", "TrustedOrigins", "Image"}},
+		"an image in a table":   {webui.Table[story]{Loader: webui.RowsLoader[story]{Load: func(context.Context) ([]story, webui.Loaded) { return nil, webui.Ready() }}, Columns: []webui.Accessor[story]{pTitle, webui.Image[story]{Load: func(story) string { return "" }}}}, []string{"Table.Columns[1]", "Image", "Cards.Image"}},
+		"an image in a form":    {webui.Form[story]{Load: func(context.Context) (story, webui.Loaded) { return story{}, webui.Ready() }, Fields: []webui.Accessor[story]{webui.Image[story]{Load: func(story) string { return "" }}}}, []string{"Form.Fields[0]", "Image", "Cards.Image"}},
 		"cards, no load":        {webui.Cards[story]{Headline: pTitle}, []string{"Cards", "Load"}},
 		"cards, a bad headline": {webui.Cards[story]{Loader: load}, []string{"Cards.Headline"}},
 	} {

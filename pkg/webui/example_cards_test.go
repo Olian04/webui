@@ -38,7 +38,7 @@ func ExampleCards() {
 				webui.Int[Story]{Label: "Points", Load: func(s Story) int { return s.Points }, Format: func(n int) string { return fmt.Sprintf("%d points", n) }},
 			},
 			// A picture from this site, or from an origin that is trusted: any other is not drawn.
-			Image:          func(s Story) string { return s.Picture },
+			Image:          webui.Image[Story]{Load: func(s Story) string { return s.Picture }},
 			TrustedOrigins: []string{"https://cdn.example.com"},
 		},
 	}

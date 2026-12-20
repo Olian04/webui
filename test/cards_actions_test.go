@@ -131,7 +131,7 @@ func TestALinkInACardsActionsIsLeftOutForAPageThatRefusesTheVisitor(t *testing.T
 func TestThePictureOfACardLeadsWhereItsHeadlineDoes(t *testing.T) {
 	t.Parallel()
 
-	image := func(s story) string { return "/art/" + s.ID + ".png" }
+	image := webui.Image[story]{Load: func(s story) string { return "/art/" + s.ID + ".png" }}
 	src := &listLoader{}
 
 	linked, _ := listPages(webui.Cards[story]{Title: "Latest", Loader: src.loader(1), Headline: pTitle, Image: image, Open: webui.Href[story]{URL: pLink}}, nil)

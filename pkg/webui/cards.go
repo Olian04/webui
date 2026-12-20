@@ -62,10 +62,10 @@ type Cards[M any] struct {
 	// Meta are the small facts under the headline, in order, separated by a dot: an item that has no value for one (an empty text) is shown without it.
 	Meta []Accessor[M]
 
-	// Image is the URL of the item's picture, when it has one: a path on this site, which the app serves, or an https address from one of TrustedOrigins.
-	// Any other address is not drawn, and the item has no picture, as one with none has not: never a broken one. It is decoration, with no text of its own, since the
-	// headline names the item. Left nil, no item has one.
-	Image func(M) string
+	// Image is the item's picture, when it has one: an [Image] whose Load reads the address, a path on this site, which the app serves, or an https address from one of
+	// TrustedOrigins. Any other address is not drawn, and the item has no picture, as one with none has not: never a broken one. It is decoration, with no text of its own, since
+	// the headline names the item. Left as it is, no item has one.
+	Image Image[M]
 
 	// Badge is a [Select] drawn beside the headline, such as Live or the kind of an item. Left empty, no item has one.
 	Badge SelectLike[M]
@@ -92,7 +92,7 @@ type itemsSpec[M any] struct {
 	actions  []Control[M]
 	key      func(M) string
 	meta     []Accessor[M]
-	image    func(M) string
+	image    Image[M]
 	badge    SelectLike[M]
 	origins  []string
 }
@@ -165,7 +165,7 @@ func (s itemsSpec[M]) validate(v *viewValidator) {
 				`Write it as "https://example.com", or "https://cdn.example.com:8443" for a port that is not 443.`)
 		}
 	}
-	if len(s.origins) > 0 && s.image == nil {
+	if len(s.origins) > 0 && s.image.Load == nil {
 		v.add(ErrConflict, s.what+" has TrustedOrigins and no Image", "Origins are trusted to serve pictures: set Image, or remove them.")
 	}
 }
@@ -220,9 +220,8 @@ func (s itemsSpec[M]) lower(at ir.Pos) ir.Node {
 	if s.key != nil {
 		n.Key = func(item any) string { return s.key(item.(M)) }
 	}
-	if s.image != nil {
-		f := head("i", "Image", ir.KindString)
-		f.Get = func(m any) string { return s.image(m.(M)) }
+	if s.image.Load != nil {
+		f := s.image.lowerAccessor("i")
 		n.Image = &f
 	}
 	for _, o := range s.origins {

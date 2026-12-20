@@ -177,7 +177,7 @@ var ActivityOnCall = webui.Cards[Person]{
 	Headline: personName,
 	Meta:     []webui.Accessor[Person]{personRole, personSince},
 	Badge:    personState,
-	Image:    func(p Person) string { return "/art/" + slug(p.Name) + ".png" },
+	Image:    webui.Image[Person]{Load: func(p Person) string { return "/art/" + slug(p.Name) + ".png" }},
 }
 
 // ActivityDashboards is cards in a grid that wraps: each is a picture over a headline and its facts. The headline and the picture lead to the board, on another site, and the buttons at the foot of
@@ -189,7 +189,7 @@ var ActivityDashboards = webui.Cards[Dashboard]{
 	}},
 	Headline: dashboardName,
 	Meta:     []webui.Accessor[Dashboard]{dashboardOwner, dashboardPanels, dashboardQuery, dashboardUpdated},
-	Image:    func(d Dashboard) string { return "/art/" + slug(d.Name) + ".png" },
+	Image:    webui.Image[Dashboard]{Load: func(d Dashboard) string { return "/art/" + slug(d.Name) + ".png" }},
 	Key:      func(d Dashboard) string { return slug(d.Name) },
 	Open:     webui.Href[Dashboard]{URL: dashboardURL},
 	Actions: []webui.Control[Dashboard]{

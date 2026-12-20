@@ -915,7 +915,7 @@
 // Cards are sorted and filtered by what they show, as a table is by its columns, and by the same rules (see Loader): the headline, each fact and the badge. It is one popover in the panel's head, "Sort and
 // filter", with a link for each way to sort and an input for each filter, and a number beside the button when filters are on. The sort and the filters are in the address under the panel's name, as a table's are.
 //
-// Image is the URL of a picture: a path on this site, or an https address from one of TrustedOrigins, which are written as they are for [Markdown] and which the page's content security
+// Image is an [Image] accessor, whose Load reads the URL of a picture: a path on this site, or an https address from one of TrustedOrigins, which are written as they are for [Markdown] and which the page's content security
 // policy then allows for this page and no other. A picture from anywhere else is not drawn. See [ExampleCards].
 //
 // # Calendar
