@@ -98,6 +98,8 @@ A release is a **prerelease** when its version is `vX.Y.Z-N` and **stable** when
 
 What counts as breaking is what makes an existing app stop compiling, stop passing `Compile`, or behave differently without a change by its author: a renamed, removed or retyped identifier or field, a signature that changed, a `Compile` check that now refuses what it accepted, a default or a rule that changed (the sidebar being drawn only when a page declares a `Nav` entry was one), and a changed address or id that an app, a link or a test could have named.
 
+The promise to the people who use the library, what it covers and what it leaves free, is [`compatibility.md`](compatibility.md); this section is how a break is recognised and written up.
+
 So that the guide can be built when the release is cut, a breaking PR is recognisable when it merges:
 
 - its title has the `!` of a conventional commit (`feat!: …`), which becomes the squash commit's title and so a line of the release's changelog;
