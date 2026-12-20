@@ -362,7 +362,7 @@ the design's *Text*). It only reads. The text is trusted no further than any oth
 HTML is never rendered, and a link goes only to an http or https address, a mailto or a path in the
 application. A path is an address in the application whatever it is mounted at, so it is given the prefix and
 opens in the same tab; any other link opens in a tab of its own. A picture is a link to it, named by its alt text,
-unless its origin is one of `TrustedOrigins`, which the page's content security policy then allows for this
+unless its origin is one of the `Image`'s `TrustedOrigins`, which the page's content security policy then allows for this
 page and no other. It needs no script; a fenced block that names a language is coloured by the editor, which the page
 then loads, and is plain text in a monospace block without script.
 

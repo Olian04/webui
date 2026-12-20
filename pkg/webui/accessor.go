@@ -395,12 +395,16 @@ func (a URL[M]) meta() accessorMeta {
 }
 
 // Image projects the picture of an M: the address of an image, which a view draws as decoration, with no text of its own, since the item's own words name it. It is the picture of
-// [Cards] and is only for [Cards.Image]; it is refused in a column of a table, a field of a form and anywhere else a list of accessors is. What a page may fetch pictures from, besides
-// this site, is the panel's policy and not the picture's: see [Cards.TrustedOrigins].
+// [Cards] and is only for [Cards.Image]; it is refused in a column of a table, a field of a form and anywhere else a list of accessors is. An address that is not on this site is drawn only
+// when its origin is one that the picture trusts, since the address is data and would otherwise make every visitor's browser fetch from a server that the data chooses.
 type Image[M any] struct {
 	// Load reads the address of the picture from the model: a path on this site, or an https address from one of the panel's trusted origins. An empty string is no picture. It is
 	// required: an Image with no Load is no picture at all.
 	Load func(M) string
+
+	// TrustedOrigins are the origins that serve the pictures besides this site, each written as https://host or https://host:port, with nothing after it, as they are for a
+	// [Markdown]. The content security policy of a page with a panel that names origins has them in its img-src, and no other page does. An address from any other origin is not drawn.
+	TrustedOrigins []string
 }
 
 func (a Image[M]) label() string { return "Image" }

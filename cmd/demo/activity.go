@@ -168,7 +168,7 @@ var ActivityReleases = webui.Table[Release]{
 }
 
 // ActivityOnCall is who looks after the collector: cards with a picture of each (an avatar, which is decoration, since the name is beside it) and a badge for whether they are on call.
-// The pictures are on this site (/art), so no origin is trusted; a picture from another origin needs TrustedOrigins, and is otherwise left out. It shows two to a page, with the pager of a table.
+// The pictures are on this site (/art), so no origin is trusted; a picture from another origin needs the Image's TrustedOrigins, and is otherwise left out. It shows two to a page, with the pager of a table.
 var ActivityOnCall = webui.Cards[Person]{
 	Title: "People",
 	Loader: webui.RowsLoader[Person]{PageSize: 2, Load: func(context.Context) ([]Person, webui.Loaded) {

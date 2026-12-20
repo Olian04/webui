@@ -63,16 +63,12 @@ type Cards[M any] struct {
 	Meta []Accessor[M]
 
 	// Image is the item's picture, when it has one: an [Image] whose Load reads the address, a path on this site, which the app serves, or an https address from one of
-	// TrustedOrigins. Any other address is not drawn, and the item has no picture, as one with none has not: never a broken one. It is decoration, with no text of its own, since
+	// its TrustedOrigins. Any other address is not drawn, and the item has no picture, as one with none has not: never a broken one. It is decoration, with no text of its own, since
 	// the headline names the item. Left as it is, no item has one.
 	Image Image[M]
 
 	// Badge is a [Select] drawn beside the headline, such as Live or the kind of an item. Left empty, no item has one.
 	Badge SelectLike[M]
-
-	// TrustedOrigins are the origins that serve the pictures of Image besides this site, each written as https://host or https://host:port, with nothing after it, as
-	// they are for a [Markdown]. The content security policy of a page with a panel that names origins has them in its img-src, and no other page does.
-	TrustedOrigins []string
 }
 
 // ASSERT: Cards implements View
@@ -94,13 +90,12 @@ type itemsSpec[M any] struct {
 	meta     []Accessor[M]
 	image    Image[M]
 	badge    SelectLike[M]
-	origins  []string
 }
 
 func (c Cards[M]) spec() itemsSpec[M] {
 	return itemsSpec[M]{
 		what: "Cards", title: c.Title, id: c.ID, desc: c.Description, head: c.HeadActions, loader: c.Loader,
-		headline: c.Headline, open: c.Open, actions: c.Actions, key: c.Key, meta: c.Meta, image: c.Image, badge: c.Badge, origins: c.TrustedOrigins,
+		headline: c.Headline, open: c.Open, actions: c.Actions, key: c.Key, meta: c.Meta, image: c.Image, badge: c.Badge,
 	}
 }
 
@@ -159,14 +154,14 @@ func (s itemsSpec[M]) validate(v *viewValidator) {
 	if posts && s.key == nil {
 		v.add(ErrConflict, "a "+s.what+" declares actions but no Key", "Set Key to return a stable identity for an item, such as its ID.")
 	}
-	for i, o := range s.origins {
+	for i, o := range s.image.TrustedOrigins {
 		if _, err := markdown.Origin(o); err != nil {
-			v.addCause(ErrInvalid, err, fmt.Sprintf("%s.TrustedOrigins[%d], %q, is not an origin: %v", s.what, i, o, err),
+			v.addCause(ErrInvalid, err, fmt.Sprintf("%s.Image.TrustedOrigins[%d], %q, is not an origin: %v", s.what, i, o, err),
 				`Write it as "https://example.com", or "https://cdn.example.com:8443" for a port that is not 443.`)
 		}
 	}
-	if len(s.origins) > 0 && s.image.Load == nil {
-		v.add(ErrConflict, s.what+" has TrustedOrigins and no Image", "Origins are trusted to serve pictures: set Image, or remove them.")
+	if len(s.image.TrustedOrigins) > 0 && s.image.Load == nil {
+		v.add(ErrConflict, s.what+".Image has TrustedOrigins and no Load", "Origins are trusted to serve pictures: set Load, or remove them.")
 	}
 }
 
@@ -224,7 +219,7 @@ func (s itemsSpec[M]) lower(at ir.Pos) ir.Node {
 		f := s.image.lowerAccessor("i")
 		n.Image = &f
 	}
-	for _, o := range s.origins {
+	for _, o := range s.image.TrustedOrigins {
 		if clean, err := markdown.Origin(o); err == nil && !slices.Contains(n.TrustedOrigins, clean) {
 			n.TrustedOrigins = append(n.TrustedOrigins, clean)
 		}
