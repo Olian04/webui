@@ -394,6 +394,35 @@ func (a URL[M]) meta() accessorMeta {
 	return accessorMeta{Help: a.Help, ID: a.ID}
 }
 
+// Image projects the picture of an M: the address of an image, which a view draws as decoration, with no text of its own, since the item's own words name it. It is the picture of
+// [Cards] and is only for [Cards.Image]; it is refused in a column of a table, a field of a form and anywhere else a list of accessors is. An address that is not on this site is drawn only
+// when its origin is one that the picture trusts, since the address is data and would otherwise make every visitor's browser fetch from a server that the data chooses.
+type Image[M any] struct {
+	// Load reads the address of the picture from the model: a path on this site, or an https address from one of the panel's trusted origins. An empty string is no picture. It is
+	// required: an Image with no Load is no picture at all.
+	Load func(M) string
+
+	// TrustedOrigins are the origins that serve the pictures besides this site, each written as https://host or https://host:port, with nothing after it, as they are for a
+	// [Markdown]. The content security policy of a page with a panel that names origins has them in its img-src, and no other page does. An address from any other origin is not drawn.
+	TrustedOrigins []string
+}
+
+func (a Image[M]) label() string { return "Image" }
+
+func (a Image[M]) meta() accessorMeta { return accessorMeta{NoSort: true, NoFilter: true} }
+
+// validateAccessor refuses an Image where a list of accessors has it: a picture is for [Cards.Image], which checks it itself and does not come here.
+func (a Image[M]) validateAccessor(v *viewValidator, at string, _ accessorSite, _ map[string]bool) {
+	v.add(ErrMisplaced, at+" is an Image", "An Image is the picture of an item, and only for Cards.Image: put it there, or show the address with a URL.")
+}
+
+func (a Image[M]) lowerAccessor(name string) ir.Field {
+	f := head(name, "Image", ir.KindString)
+	f.NoSort, f.NoFilter = true, true
+	f.Get = func(m any) string { return a.Load(m.(M)) }
+	return f
+}
+
 // Slider projects a float64 field of M on a range from Min to Max (Max must be
 // greater). Without Store it is a bar: in a table, and read-only in a form. With
 // Store a form shows a range input, and the server rejects a value outside the

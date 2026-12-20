@@ -362,7 +362,7 @@ the design's *Text*). It only reads. The text is trusted no further than any oth
 HTML is never rendered, and a link goes only to an http or https address, a mailto or a path in the
 application. A path is an address in the application whatever it is mounted at, so it is given the prefix and
 opens in the same tab; any other link opens in a tab of its own. A picture is a link to it, named by its alt text,
-unless its origin is one of `TrustedOrigins`, which the page's content security policy then allows for this
+unless its origin is one of the `Image`'s `TrustedOrigins`, which the page's content security policy then allows for this
 page and no other. It needs no script; a fenced block that names a language is coloured by the editor, which the page
 then loads, and is plain text in a monospace block without script.
 
@@ -370,7 +370,7 @@ then loads, and is plain text in a monospace block without script.
 
 One panel. Header as above; the body is items of one model, each a headline over a line of small facts, with a badge beside the headline and a picture when it has them, as boxes in a grid that wraps. (A `List`, which was a column of them, was removed: see `design-decisions.md`.) The source is a `Loader`, as a table's is, and the panel shows one page of it with the footer of a table: where the reader is, and *Previous* and *Next*, links to the same page with `<name>.offset` changed in the address (a `FeedLoader` has a cursor and the cursor footer; the name is the panel's title as the address spells any label, as a table's is), so it works without script and a copied link shows
 the same, and with script it replaces the cards in place. A headline is text, and where it leads is `Open`: a `Link` to a page of the app (left out for an item whose page refuses the visitor), an `Href` (an address, which
-opens in a tab of its own, as any link to another site does), or an `Action` (the headline is a button, with no button's own look, in a form that posts the item's `Key`). The facts are accessors, shown as they are in a cell, in order, with a dot between them. A picture is `Image`, an address from this site or from a trusted origin
+opens in a tab of its own, as any link to another site does), or an `Action` (the headline is a button, with no button's own look, in a form that posts the item's `Key`). The facts are accessors, shown as they are in a cell, in order, with a dot between them. A picture is `Image`, an `Image[M]` accessor whose `Load` reads an address from this site or from a trusted origin
 (`TrustedOrigins`, as for `Markdown`), decoration, and an address from anywhere else is not drawn. It is sorted and filtered by what it shows (the headline, each fact and the badge) under the Loader's rules, as a table is by its columns: one popover in the head, "Sort and filter", with a link for each sort and an input for each filter, and the number of filters that are on beside its label; the state is in the address as a table's is (`<name>.sort`, `<name>.filter.<field>`, `<name>.min.<field>`). The picture leads where the headline does (a link around it, or the face of the headline's button), and not as a stop of its own. `Actions` are the buttons at the card's foot, the controls of `Table.Actions` with the same rules (`row:<n>:<key>` is what a button posts), and it refreshes as any panel does. It is not `Table.Feed`, which is a cursor source for a table.
 
 ### `Calendar` → a panel of a month

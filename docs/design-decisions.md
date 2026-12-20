@@ -206,6 +206,15 @@ design element.
   Not done: a size on the view that overrides the loader's, which is one fact said in two places, and a default per view, which is the same
   fact said by two defaults.
 
+- **A picture is an `Image[M]` accessor, and the other naked functions were audited and stay.** `Cards.Image` was a `func(M) string`, but a picture is a value that a view shows, as the
+  headline, the facts and the badge are, so it is an accessor (`Image[M]{Load}`): the same shape for every thing a card shows. It is the concrete type of `Cards.Image`, so a `String` there
+  is a compile error, and an `Image` anywhere else a list of accessors is (a column, a form field, a `Group`) is refused, since a picture in a column is a question of sizing that is
+  not asked yet (webui-y3t) and is additive. The trusted origins are the `Image`'s (`Image.TrustedOrigins`, and `Cards.TrustedOrigins` is gone): a picture's address is data, so which servers may serve it is a rule of the
+  picture, and one idea is one type. An earlier plan kept them on `Cards` as a policy of the panel (as `Markdown.TrustedOrigins` is, which stays: it is for the pictures inside a text); the owner
+  chose the picture. The page's content security policy is still the union of the origins of every picture on it. The audit of every exported func-typed field of `pkg/webui` kept the rest:
+  `Calendar.Date` (positions an item on a day, which the calendar never shows), `Nav.Label` (the text of an entry for page arguments, not for a model, so a label, sort and filter do not
+  apply), `Href.URL` (where a control leads, a destination: the `URL` accessor is for a link that is shown), `Key`, `Guard`, `Run`, `Args`, `Crumb`, `Search`, `Today`, every loader's `Load`,
+  `Format`, and the `Load` and `Store` of the accessors. They are behaviour or identity, not something drawn.
 - **A card has the actions of a table row, and its picture opens what its headline does.** `Cards.Actions` is `[]Control[M]`, the type and the rules of `Table.Actions`, drawn as a row of
   small buttons at the foot of the card: not a second kind of control, and not several sections (the owner's correction: one set). Validation (`validateRowActions`), lowering
   (`lowerRowActions`), the per-item guard and address (`controlAccess`, which `rowControls` is now written with) and the POST (`row:<n>:<key>`, found again by key in the page that the address names)
