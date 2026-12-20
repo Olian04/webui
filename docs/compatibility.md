@@ -32,7 +32,7 @@ An app that reads the HTML to test or to scrape does so knowing that it can chan
 
 A new exported identifier, field, type or kind; a new metric, or a new label value; a new parameter that a panel keeps in the address; and a fix to a markup, a message or a style, accessibility included. Code that switches on the kinds of `CompileError` should have a default, since a kind can be added.
 
-A security fix may change behaviour inside one major version when the old behaviour was the hole. The release's notes say so.
+A fix for a critical bug may change behaviour inside one major version when the bug cannot be fixed without it. Critical means the old behaviour is a security hole, loses or exposes data, lets a visitor do what the app did not allow, or crashes or hangs the server. The fix is the smallest one that closes the bug, and the release's notes say what changed and what an app has to do. Any other bug, however wrong the old behaviour, waits for the next major version if fixing it is a break.
 
 ## How a break is made
 
