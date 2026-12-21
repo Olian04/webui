@@ -349,12 +349,12 @@ func FeedList(p FeedListProps) templ.Component {
 
 // StepProps is one step of an item of a feed: a headline, a badge beside it and small facts, as an item has, and nothing of its own to do.
 //
-// When is when the step happened, at the right of its head before the badge, nil for none. Detail is what it produced, behind a disclosure that is closed and headed DetailLabel, nil for none; DetailID names the
+// Time is when the step happened, at the right of its head before the badge, nil for none. Detail is what it produced, behind a disclosure that is closed and headed DetailLabel, nil for none; DetailID names the
 // step among those of the panel, so that script can keep a disclosure that a reader opened open when the panel is replaced.
 type StepProps struct {
 	Headline    templ.Component
 	Badge       templ.Component   // nil for none
-	When        templ.Component   // nil for none
+	Time        templ.Component   // nil for none
 	Meta        []templ.Component // the small facts, in order, each drawn only when it is there
 	Detail      templ.Component   // nil for none
 	DetailLabel string
@@ -365,7 +365,7 @@ type StepProps struct {
 type FeedItemProps struct {
 	Headline templ.Component
 	Badge    templ.Component
-	When     templ.Component // nil for none
+	Time     templ.Component // nil for none
 	Meta     []templ.Component
 	Steps    []StepProps
 	Actions  templ.Component
@@ -404,12 +404,12 @@ func FeedItem(p FeedItemProps) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if p.When != nil {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<span class=\"item-when\">")
+		if p.Time != nil {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<span class=\"item-time\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = p.When.Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = p.Time.Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -490,12 +490,12 @@ func FeedItem(p FeedItemProps) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if st.When != nil {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "<span class=\"item-when\">")
+				if st.Time != nil {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "<span class=\"item-time\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = st.When.Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = st.Time.Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

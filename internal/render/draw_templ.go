@@ -6281,8 +6281,8 @@ func (r *Renderer) feedItem(v LoadedItems, i int, row any) c.FeedItemProps {
 		p.Badge = itemBadge(*v.Node.Badge, row)
 	}
 	id := "code-" + ViewID(v.Node.At) + "-i" + strconv.Itoa(i)
-	if w := v.Node.When; w != nil && (w.Get == nil || w.Get(row) != "") {
-		p.When = itemFact(*w, row, id+"w")
+	if w := v.Node.Time; w != nil && (w.Get == nil || w.Get(row) != "") {
+		p.Time = itemFact(*w, row, id+"w")
 	}
 	for k, f := range v.Node.Meta {
 		if f.Get != nil && f.Get(row) == "" {
@@ -6297,8 +6297,8 @@ func (r *Renderer) feedItem(v LoadedItems, i int, row any) c.FeedItemProps {
 				sp.Badge = itemBadge(*st.Badge, step)
 			}
 			at := id + "s" + strconv.Itoa(j)
-			if w := st.When; w != nil && (w.Get == nil || w.Get(step) != "") {
-				sp.When = itemFact(*w, step, at+"w")
+			if w := st.Time; w != nil && (w.Get == nil || w.Get(step) != "") {
+				sp.Time = itemFact(*w, step, at+"w")
 			}
 			for k, f := range st.Meta {
 				if f.Get != nil && f.Get(step) == "" {

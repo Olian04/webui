@@ -94,7 +94,7 @@ type itemsSpec[M any] struct {
 	// sequence is a feed, which is read in order, and steps are what an item of it holds: nil for none, and always nil for cards.
 	sequence bool
 	steps    StepsLike[M]
-	when     Accessor[M]
+	time     Accessor[M]
 }
 
 func (c Cards[M]) spec() itemsSpec[M] {
@@ -143,8 +143,8 @@ func (s itemsSpec[M]) validate(v *viewValidator) {
 	if s.sequence && s.key == nil {
 		v.add(ErrMissing, "a "+s.what+" has no Key", "Set Key to return a stable identity for an item, such as its ID: a feed is a sequence of things that stay the same ones.")
 	}
-	if s.when != nil {
-		checkAccessor[M](v, s.when, s.what+".When", accessorSite{where: s.what + ".When"}, map[string]bool{})
+	if s.time != nil {
+		checkAccessor[M](v, s.time, s.what+".Time", accessorSite{where: s.what + ".Time"}, map[string]bool{})
 	}
 	if s.steps != nil {
 		s.steps.validateSteps(v, s.what+".Steps")
@@ -238,9 +238,9 @@ func (s itemsSpec[M]) lower(at ir.Pos) ir.Node {
 	if s.key != nil {
 		n.Key = func(item any) string { return s.key(item.(M)) }
 	}
-	if s.when != nil {
-		f := fieldOf[M](s.when, "w")
-		n.When = &f
+	if s.time != nil {
+		f := fieldOf[M](s.time, "w")
+		n.Time = &f
 	}
 	if s.image.Load != nil {
 		f := s.image.lowerAccessor("i")

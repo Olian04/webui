@@ -87,8 +87,8 @@ test('an item and a step say when, and a step\'s output is behind a disclosure t
   await startJob(page); // a job that goes on, so that the panel is asked for again
   await page.goto('/admin/jobs');
   const first = panel(page).locator('ol.feed > li.item').first();
-  await expect(first.locator('.item-head > .item-when time').first()).toBeVisible(); // the job's start, in the head
-  await expect(first.locator('li.step').first().locator('.item-when time')).toBeVisible(); // the step's end
+  await expect(first.locator('.item-head > .item-time time').first()).toBeVisible(); // the job's start, in the head
+  await expect(first.locator('li.step').first().locator('.item-time time')).toBeVisible(); // the step's end
   const detail = first.locator('li.step', { hasText: 'Upload' }).locator('details.step-detail');
   await expect(detail).not.toHaveAttribute('open', '');
   await expect(detail.locator('.step-detail-body')).toBeHidden();

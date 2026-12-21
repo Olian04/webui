@@ -239,10 +239,10 @@ var JobLog = webui.Page[webui.NoArgs]{
 		}},
 		Headline: JobTitle,
 		Badge:    JobStatus,
-		When:     JobStarted,
+		Time:     JobStarted,
 		Key:      func(j JobRun) string { return j.ID },
 		Steps: webui.Steps[JobRun, JobStep]{
-			Load: func(j JobRun) []JobStep { return j.Steps }, Headline: StepName, Badge: StepOutcome, When: StepEnded, Meta: []webui.Accessor[JobStep]{StepTook}, Detail: StepOutput,
+			Load: func(j JobRun) []JobStep { return j.Steps }, Headline: StepName, Badge: StepOutcome, Time: StepEnded, Meta: []webui.Accessor[JobStep]{StepTook}, Detail: StepOutput,
 		},
 		Actions: []webui.Control[JobRun]{jobDecision("Approve", webui.RolePrimary, true), jobDecision("Deny", webui.RoleDestructive, false)},
 	},

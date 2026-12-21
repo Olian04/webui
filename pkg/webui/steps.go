@@ -32,8 +32,8 @@ type Steps[M, E any] struct {
 	// Meta are the small facts under the step's headline, in order, separated by a dot; a step that has no value for one (an empty text) is shown without it.
 	Meta []Accessor[E]
 
-	// When is when the step happened, drawn at the right of its head, before the badge, as [Feed.When] is for an item: an accessor for a moment, or a [String]. A step with no value is drawn without.
-	When Accessor[E]
+	// Time is when the step happened, drawn at the right of its head, before the badge, as [Feed.Time] is for an item: an accessor for a moment, or a [String]. A step with no value is drawn without.
+	Time Accessor[E]
 
 	// Detail is what the step produced, such as its output: a [Code], a [Markdown] or a [String]. It is drawn under the step behind a disclosure that is closed, which is headed by the accessor's Label
 	// (such as "Output") and works without script; a step with no value for it has none. Script keeps one that a reader has opened open when the panel is replaced by a refresh.
@@ -59,8 +59,8 @@ func (s Steps[M, E]) validateSteps(v *viewValidator, at string) {
 		checkAccessor[E](v, s.Headline, at+".Headline", accessorSite{where: at + ".Headline", headline: true}, map[string]bool{})
 	}
 	validateAccessors(v, s.Meta, accessorSite{where: at + ".Meta"})
-	if s.When != nil {
-		checkAccessor[E](v, s.When, at+".When", accessorSite{where: at + ".When"}, map[string]bool{})
+	if s.Time != nil {
+		checkAccessor[E](v, s.Time, at+".Time", accessorSite{where: at + ".Time"}, map[string]bool{})
 	}
 	if s.Detail != nil {
 		checkAccessor[E](v, s.Detail, at+".Detail", accessorSite{where: at + ".Detail"}, map[string]bool{})
@@ -92,8 +92,8 @@ func (s Steps[M, E]) shown() []Accessor[E] {
 	if s.Badge != nil && s.Badge.badge().load {
 		out = append(out, s.Badge)
 	}
-	if s.When != nil {
-		out = append(out, s.When)
+	if s.Time != nil {
+		out = append(out, s.Time)
 	}
 	if s.Detail != nil {
 		out = append(out, s.Detail)
@@ -118,9 +118,9 @@ func (s Steps[M, E]) lowerSteps() *ir.Steps {
 		f := fieldOf[E](s.Badge, "sb")
 		out.Badge = &f
 	}
-	if s.When != nil {
-		f := fieldOf[E](s.When, "sw")
-		out.When = &f
+	if s.Time != nil {
+		f := fieldOf[E](s.Time, "sw")
+		out.Time = &f
 	}
 	if s.Detail != nil {
 		f := fieldOf[E](s.Detail, "sd")

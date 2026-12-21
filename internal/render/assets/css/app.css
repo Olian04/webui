@@ -859,7 +859,7 @@ button.item-button {
   color: var(--text-faint-color);
 }
 /* When it happened, at the right of the head before the status: quiet, and as wide as its text so that the title keeps the rest. */
-.item-when {
+.item-time {
   flex: none;
   color: var(--text-muted-color);
   font-size: 12px;

@@ -35,7 +35,7 @@ A page's View is a panel or a layout. There is no other kind, so a new kind of V
 | **file** | A file a visitor sent is a `FileHandle` (to a `File` and to a `FileUpload`); a file the app holds is a `FileInfo`. | `File`, `FileUpload`, `FileHandle`, `FileInfo`, `FileKind` | Upload |
 | **step** | What belongs to one item of a `Feed`, in order, drawn under it: a job's call, a deploy's stage. One level. | `Steps`, `StepsLike`, `ir.Steps` | Event (that is `observe`'s), child, group |
 | **step detail** | What a step produced, behind a disclosure that is closed under it. | `Steps.Detail`, `ir.Steps.Detail` | Output (that is its usual label), log |
-| **when** | When an item or a step of a `Feed` happened: a slot at the right of its head, before the badge. | `Feed.When`, `Steps.When`, `ir.Items.When` | Time (that is the accessor's type), date |
+| **time** (of an item) | When an item or a step of a `Feed` happened: a slot at the right of its head, before the badge. | `Feed.Time`, `Steps.Time`, `ir.Items.Time` | When (that is the conditional layout), date |
 | **subject** | What an action acts on: the row, the selected rows, the model, or the `FileHandle`. | `Action[S]`. A toolbar's action has none (`NoArgs`). |
 | **accessor** | The one description of a value: how it is read, shown, edited and checked. | A **column** where a `Table` shows it, a **field** or **input** where a `Form` does. |
 | **Loader**, **Loaded** | Where a table's rows come from; how a `Load` ended (`Ready`, `Failed`, `RefreshAfter`). | |

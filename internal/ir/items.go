@@ -49,8 +49,8 @@ type Items struct {
 	Image *Field
 	Badge *Field
 
-	// When is when the item happened, drawn at the right of its head, before the badge; nil for none. Only a sequence has one.
-	When *Field
+	// Time is when the item happened, drawn at the right of its head, before the badge; nil for none. Only a sequence has one.
+	Time *Field
 
 	// Sequence says the items are read in order, one after the other, as a feed is, and not browsed as a set of cards. Steps are what an item of a sequence holds, in order: nil for none.
 	Sequence bool
@@ -71,8 +71,8 @@ type Steps struct {
 	Badge    *Field
 	Meta     []Field
 
-	// When is when the step happened, drawn at the right of its head, before the badge; nil for none. Detail is what the step produced, drawn under it behind a disclosure that is closed; nil for none.
-	When   *Field
+	// Time is when the step happened, drawn at the right of its head, before the badge; nil for none. Detail is what the step produced, drawn under it behind a disclosure that is closed; nil for none.
+	Time   *Field
 	Detail *Field
 }
 

@@ -22,7 +22,7 @@ func TestTheJobLogIsAFeedOfJobsWithTheirStepsInTheOrderTheyWereStarted(t *testin
 	// A step's output is behind a disclosure, headed by its label, for the steps that printed something; and every job says when it began.
 	assert.Contains(t, body, "<summary>Output</summary>")
 	assert.Contains(t, body, "12 volumes, 41 GB")
-	assert.True(t, strings.Count(body, `class="item-when"`) >= 3)
+	assert.True(t, strings.Count(body, `class="item-time"`) >= 3)
 	assert.False(t, shown(p, "Firmware check")) // nothing has been run yet, and nothing is going on, so the panel is final
 	assert.False(t, strings.Contains(body, "data-refresh-after"))
 }
