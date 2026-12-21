@@ -95,16 +95,24 @@ templ FeedList(p FeedListProps) {
 }
 
 // StepProps is one step of an item of a feed: a headline, a badge beside it and small facts, as an item has, and nothing of its own to do.
+//
+// When is when the step happened, at the right of its head before the badge, nil for none. Detail is what it produced, behind a disclosure that is closed and headed DetailLabel, nil for none; DetailID names the
+// step among those of the panel, so that script can keep a disclosure that a reader opened open when the panel is replaced.
 type StepProps struct {
-	Headline templ.Component
-	Badge    templ.Component   // nil for none
-	Meta     []templ.Component // the small facts, in order, each drawn only when it is there
+	Headline    templ.Component
+	Badge       templ.Component   // nil for none
+	When        templ.Component   // nil for none
+	Meta        []templ.Component // the small facts, in order, each drawn only when it is there
+	Detail      templ.Component   // nil for none
+	DetailLabel string
+	DetailID    string
 }
 
-// FeedItemProps is one item of a feed: a headline and a badge, small facts, its steps in order, and buttons at the foot, nil for none.
+// FeedItemProps is one item of a feed: a headline, when it happened and a badge, small facts, its steps in order, and buttons at the foot, nil for none.
 type FeedItemProps struct {
 	Headline templ.Component
 	Badge    templ.Component
+	When     templ.Component // nil for none
 	Meta     []templ.Component
 	Steps    []StepProps
 	Actions  templ.Component
@@ -117,6 +125,11 @@ templ FeedItem(p FeedItemProps) {
 				<span class="item-title">
 					@p.Headline
 				</span>
+				if p.When != nil {
+					<span class="item-when">
+						@p.When
+					</span>
+				}
 				if p.Badge != nil {
 					@p.Badge
 				}
@@ -135,11 +148,24 @@ templ FeedItem(p FeedItemProps) {
 								<span class="item-title">
 									@st.Headline
 								</span>
+								if st.When != nil {
+									<span class="item-when">
+										@st.When
+									</span>
+								}
 								if st.Badge != nil {
 									@st.Badge
 								}
 							</div>
 							@itemMeta(st.Meta)
+							if st.Detail != nil {
+								<details class="step-detail" data-keep={ st.DetailID }>
+									<summary>{ st.DetailLabel }</summary>
+									<div class="step-detail-body">
+										@st.Detail
+									</div>
+								</details>
+							}
 						</div>
 					</li>
 				}

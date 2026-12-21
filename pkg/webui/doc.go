@@ -929,6 +929,11 @@
 // that read one step (a Headline, a Badge, Meta), so a step is shown as an item's headline and facts are, and a Feed with Steps is a list of lists. Calls that ran side by side are the
 // steps of an item that says so. A step is one level and has no steps or buttons of its own: what a visitor can do is done to the item.
 //
+// When says when an item happened, and a step's When when it did: an accessor for a moment (a [Time] whose Format can say "3 min ago", or an [OptionalTime]), drawn at the right of the head, before the
+// badge, as a <time> element that holds the moment. It is shown and not sorted or filtered: a Feed is in the order its Loader gives. A step's Detail is what it produced, such as its output (a [Code],
+// a [Markdown] or a [String]), drawn under the step behind a disclosure that is closed and headed by its label; it works without script, and script keeps one that a reader has opened open when
+// the panel is replaced by a refresh.
+//
 // Key is required, since a button names an item by identity and never by position.
 //
 // A Feed is as live as its Load says. A Load that returns [Loaded.RefreshAfter] has the panel asked for again after that time and replaced, which is "Following a job" below, with the same Pause

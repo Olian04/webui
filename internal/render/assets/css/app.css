@@ -858,6 +858,31 @@ button.item-button {
   content: '\21b3';
   color: var(--text-faint-color);
 }
+/* When it happened, at the right of the head before the status: quiet, and as wide as its text so that the title keeps the rest. */
+.item-when {
+  flex: none;
+  color: var(--text-muted-color);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* What a step produced is behind a disclosure that is closed: a line that says what is in it, and the output set back below it when it is opened. */
+.step-detail {
+  margin-top: 6px;
+}
+.step-detail > summary {
+  cursor: pointer;
+  color: var(--text-muted-color);
+  font-size: 12px;
+}
+/* The output sets itself back as a block when it is code, which has a frame of its own; a text has none and is as wide as its place. */
+.step-detail-body {
+  margin-top: 4px;
+  max-height: 16rem;
+  overflow: auto;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
 .item-feed .item-actions {
   justify-content: flex-end;
   margin-top: 0;

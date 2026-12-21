@@ -62,6 +62,10 @@ type Feed[M any] struct {
 	// Badge is a [Select] drawn beside the headline, which is the status of the item: Running, Done, Waiting for approval. Left empty, no item has one.
 	Badge SelectLike[M]
 
+	// When is when the item happened, drawn at the right of its head, before the badge: an accessor for a moment, such as a [Time] or an [OptionalTime], whose Format can say "3 min ago", or a
+	// [String]. An item that has no value for it is drawn without. It is shown and not sorted or filtered: a feed is in the order its Loader gives, and what is in Meta is the app's to query.
+	When Accessor[M]
+
 	// Steps are what belongs to each item, in order, drawn under it: see [Steps]. Left empty, no item has any.
 	Steps StepsLike[M]
 }
@@ -73,7 +77,7 @@ func (f Feed[M]) spec() itemsSpec[M] {
 	return itemsSpec[M]{
 		what: "Feed", title: f.Title, id: f.ID, desc: f.Description, head: f.HeadActions, loader: f.Loader,
 		headline: f.Headline, open: f.Open, actions: f.Actions, key: f.Key, meta: f.Meta, badge: f.Badge,
-		sequence: true, steps: f.Steps,
+		sequence: true, steps: f.Steps, when: f.When,
 	}
 }
 

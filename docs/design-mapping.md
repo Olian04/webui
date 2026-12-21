@@ -378,6 +378,8 @@ opens in a tab of its own, as any link to another site does), or an `Action` (th
 
 One panel. Header as above; the body is items of one model, one after the other in the order the Loader gives them, each a row: a headline (with `Open`, as for `Cards`), a badge beside it that is its status, a line of small facts, its `Steps` under it, and the buttons of `Actions` at its foot. A step is a headline, a badge and small facts, read from an `E` that the item's `Steps.Load` returns; it is a list under the item, set in from the edge with a rule, and has no steps or buttons of its own. `Key` is required. It is paged, sorted and filtered as `Cards` are (the pager of a table, the popover of `Cards`), with the Loader's rules, and a `CursorLoader` is the natural source of a log. The page scrolls to reach the end of it, and the panel is not a box that scrolls inside.
 
+`When` (on the item, and on `Steps`) is a moment drawn at the right of the head before the badge, a `<time>` element; a step's `Detail` is a `<details>` under it, closed, headed by the accessor's label, whose open state script keeps across a refresh (`data-keep`).
+
 It is live when its `Load` returns `Loaded.RefreshAfter`: the panel is asked for again and replaced, with the same Pause and Resume as any panel that is not final. When the end of the feed was in view before, it is in view after, so a log that grows at its tail is followed; a reader who had scrolled away is left where they are. No new transport: it is polling, and a visitor without script reloads.
 
 ### `Calendar` → a panel of a month

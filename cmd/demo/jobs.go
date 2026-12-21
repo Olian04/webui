@@ -17,11 +17,14 @@ import (
 // JobStep is one thing that a job did: what it was, how it came out, and how long it took ("" for one that is still going).
 type JobStep struct {
 	Name, Outcome, Took string
+	Output              string    // what it printed, "" for nothing
+	At                  time.Time // when it ended, the zero time for one that is still going
 }
 
 // JobRun is a job as the page shows it: what it is, where it is, and what it did.
 type JobRun struct {
 	ID, Title, Status string
+	Started           time.Time
 	Steps             []JobStep
 }
 
@@ -60,24 +63,46 @@ type jobBoard struct {
 var jobs = newJobBoard()
 
 func newJobBoard() *jobBoard {
+	t1, t2, t3 := time.Now().Add(-3*time.Hour).Truncate(time.Minute), time.Now().Add(-70*time.Minute).Truncate(time.Minute), time.Now().Add(-20*time.Minute).Truncate(time.Minute)
 	return &jobBoard{runs: []jobRecord{
-		{id: "job-1", title: "Nightly backup", status: jobDone, steps: []JobStep{{"Snapshot", "ok", "41s"}, {"Upload", "ok", "9s"}, {"Verify", "ok", "3s"}}},
-		{id: "job-2", title: "Three site checks at once", status: jobFailed, steps: []JobStep{{"Berlin", "ok", "2s"}, {"Oslo", "failed", "5s"}, {"Lyon", "ok", "3s"}}},
-		{id: "job-3", title: "Prune events older than 90 days", status: jobWaiting},
+		{id: "job-1", title: "Nightly backup", status: jobDone, started: t1, steps: []JobStep{
+			{"Snapshot", "ok", "41s", "12 volumes, 41 GB", t1.Add(41 * time.Second)},
+			{"Upload", "ok", "9s", uploadLog, t1.Add(50 * time.Second)},
+			{"Verify", "ok", "3s", "", t1.Add(53 * time.Second)}}},
+		{id: "job-2", title: "Three site checks at once", status: jobFailed, started: t2, steps: []JobStep{
+			{"Berlin", "ok", "2s", "", t2.Add(2 * time.Second)},
+			{"Oslo", "failed", "5s", "dial tcp 10.0.3.4:443: i/o timeout\nretried 3 times, giving up", t2.Add(5 * time.Second)},
+			{"Lyon", "ok", "3s", "", t2.Add(3 * time.Second)}}},
+		{id: "job-3", title: "Prune events older than 90 days", status: jobWaiting, started: t3},
 	}, n: 3}
 }
+
+// uploadLog is a longer output than fits in a few lines, which a step may well have.
+const uploadLog = `uploading 12 parts to the archive
+part 1/12 done
+part 2/12 done
+part 3/12 done
+part 4/12 done
+part 5/12 done
+part 6/12 done
+part 7/12 done
+part 8/12 done
+part 9/12 done
+part 10/12 done
+part 11/12 done
+part 12/12 done`
 
 // view is the job as the page shows it at time now.
 func (r jobRecord) view(now time.Time) JobRun {
 	if r.status != "" {
-		return JobRun{ID: r.id, Title: r.title, Status: r.status, Steps: r.steps}
+		return JobRun{ID: r.id, Title: r.title, Status: r.status, Started: r.started, Steps: r.steps}
 	}
 	elapsed, finished, failed := now.Sub(r.started), 0, false
 	steps := make([]JobStep, len(r.parts))
 	for i, p := range r.parts {
 		steps[i] = JobStep{Name: p.name, Outcome: jobRunning}
 		if elapsed >= p.took {
-			steps[i].Outcome, steps[i].Took = "ok", fmt.Sprintf("%ds", int(p.took.Seconds()))
+			steps[i].Outcome, steps[i].Took, steps[i].At = "ok", fmt.Sprintf("%ds", int(p.took.Seconds())), r.started.Add(p.took)
 			if p.fail {
 				steps[i].Outcome, failed = "failed", true
 			}
@@ -91,7 +116,7 @@ func (r jobRecord) view(now time.Time) JobRun {
 			status = jobFailed
 		}
 	}
-	return JobRun{ID: r.id, Title: r.title, Status: status, Steps: steps}
+	return JobRun{ID: r.id, Title: r.title, Status: status, Started: r.started, Steps: steps}
 }
 
 // Runs is every job, oldest first.
@@ -131,7 +156,7 @@ func (b *jobBoard) Decide(id string, approve bool) error {
 			return errors.New("it is not waiting for anyone")
 		}
 		if approve {
-			b.runs[i].status, b.runs[i].steps = jobDone, []JobStep{{"Delete events", "ok", "6s"}}
+			b.runs[i].status, b.runs[i].steps = jobDone, []JobStep{{"Delete events", "ok", "6s", "deleted 18204 events", time.Now()}}
 		} else {
 			b.runs[i].status = jobDenied
 		}
@@ -150,6 +175,10 @@ var (
 			{Value: jobDone, Label: "Done", Tone: webui.ToneOK}, {Value: jobFailed, Label: "Failed", Tone: webui.ToneCritical}, {Value: jobDenied, Label: "Denied"},
 		},
 	}
+	// Moments are shown as a time of day, in UTC, as the moment's own title says.
+	JobStarted  = webui.Time[JobRun]{Label: "Started", Load: func(j JobRun) time.Time { return j.Started }, Format: clock}
+	StepEnded   = webui.Time[JobStep]{Label: "Ended", Load: func(s JobStep) time.Time { return s.At }, Format: clock}
+	StepOutput  = webui.Code[JobStep]{Label: "Output", Load: func(s JobStep) string { return s.Output }}
 	StepName    = webui.String[JobStep]{Label: "Step", Load: func(s JobStep) string { return s.Name }}
 	StepTook    = webui.String[JobStep]{Label: "Took", Load: func(s JobStep) string { return s.Took }}
 	StepOutcome = webui.Select[JobStep, string]{
@@ -160,6 +189,8 @@ var (
 		},
 	}
 )
+
+func clock(t time.Time) string { return t.Format("15:04:05") }
 
 // jobDecision is the button that answers a job that is waiting: it is there for an editor, and only for a job that is waiting, which is a Guard that says no with a plain error, so that
 // the button is left out of every other job.
@@ -208,8 +239,11 @@ var JobLog = webui.Page[webui.NoArgs]{
 		}},
 		Headline: JobTitle,
 		Badge:    JobStatus,
+		When:     JobStarted,
 		Key:      func(j JobRun) string { return j.ID },
-		Steps:    webui.Steps[JobRun, JobStep]{Load: func(j JobRun) []JobStep { return j.Steps }, Headline: StepName, Badge: StepOutcome, Meta: []webui.Accessor[JobStep]{StepTook}},
-		Actions:  []webui.Control[JobRun]{jobDecision("Approve", webui.RolePrimary, true), jobDecision("Deny", webui.RoleDestructive, false)},
+		Steps: webui.Steps[JobRun, JobStep]{
+			Load: func(j JobRun) []JobStep { return j.Steps }, Headline: StepName, Badge: StepOutcome, When: StepEnded, Meta: []webui.Accessor[JobStep]{StepTook}, Detail: StepOutput,
+		},
+		Actions: []webui.Control[JobRun]{jobDecision("Approve", webui.RolePrimary, true), jobDecision("Deny", webui.RoleDestructive, false)},
 	},
 }

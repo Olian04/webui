@@ -82,3 +82,30 @@ test('a feed does not scroll a phone sideways', async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   expect(overflow).toBe(false);
 });
+
+test('an item and a step say when, and a step\'s output is behind a disclosure that stays open when the panel is replaced', async ({ page }) => {
+  await startJob(page); // a job that goes on, so that the panel is asked for again
+  await page.goto('/admin/jobs');
+  const first = panel(page).locator('ol.feed > li.item').first();
+  await expect(first.locator('.item-head > .item-when time').first()).toBeVisible(); // the job's start, in the head
+  await expect(first.locator('li.step').first().locator('.item-when time')).toBeVisible(); // the step's end
+  const detail = first.locator('li.step', { hasText: 'Upload' }).locator('details.step-detail');
+  await expect(detail).not.toHaveAttribute('open', '');
+  await expect(detail.locator('.step-detail-body')).toBeHidden();
+  await detail.locator('summary').click();
+  await expect(detail.locator('.step-detail-body')).toBeVisible();
+
+  // A reader who has opened it and moved on: the panel is replaced by a poll (the element we marked is gone), and it is open still.
+  await page.getByRole('heading', { name: 'Job log', level: 2 }).click(); // out of the disclosure, so that a poll is not held by it
+  await panel(page).evaluate((el) => { el.dataset.probe = '1'; });
+  await expect(panel(page)).not.toHaveAttribute('data-probe', '1', { timeout: 15000 });
+  await expect(panel(page).locator('li.step', { hasText: 'Upload' }).locator('details.step-detail')).toHaveAttribute('open', '');
+});
+
+test('a long output does not scroll a phone sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/admin/jobs');
+  await panel(page).locator('li.step', { hasText: 'Upload' }).locator('details.step-detail summary').click();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+  expect(overflow).toBe(false);
+});

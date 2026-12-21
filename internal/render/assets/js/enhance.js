@@ -362,7 +362,10 @@
       if (el.isConnected) {
         var follow = followsFeed(el);
         var onPause = onPauseButton(el);
+        var opened = $$('[data-keep][open]', el).map(function (d) { return d.getAttribute('data-keep'); });
         el.replaceWith(next);
+        // What a reader opened is open still: a disclosure is named by what it is about, and the replacement has it closed.
+        $$('[data-keep]', next).forEach(function (d) { if (opened.indexOf(d.getAttribute('data-keep')) >= 0) d.open = true; });
         if (follow) follow(next);
         if (onPause) { // the reader's place was the button, which is the panel's again: back to it, or to the panel when it is not final any more and has none
           var again = $('[data-refresh-pause]', next);
