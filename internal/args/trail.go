@@ -8,15 +8,15 @@ import (
 	"github.com/Olian04/webui/internal/ir"
 )
 
-// A feed is paged by a cursor, which says where the next page is and nothing of
+// A cursor source is paged by a cursor, which says where the next page is and nothing of
 // where this one is, or of the way back. The address carries both: "<id>.row" is the
 // number of the page's first row, and "<id>.back" the pages before it, so a table can
 // say which rows it shows and offer Previous with nothing kept on the server.
 
-// RowKey is the address parameter of the number of a feed page's first row.
+// RowKey is the address parameter of the number of a cursor source page's first row.
 func RowKey(id string) string { return ViewKey(id, "row") }
 
-// BackKey is the address parameter of the pages a feed has been through, one value
+// BackKey is the address parameter of the pages a cursor source has been through, one value
 // for each.
 func BackKey(id string) string { return ViewKey(id, "back") }
 

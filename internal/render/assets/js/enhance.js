@@ -314,6 +314,30 @@
     });
   }
 
+  // A feed that grows at its end is replaced whole by a poll, which must not take the reader's place: when the end of it is in view before, it is in view after, so a log is followed; a
+  // reader who has scrolled up is left where they are, which the replacement keeps, since it is the same height up to what was added. The page scrolls (the scroller is the main area), and
+  // nothing is animated, as a log that moves under a reader is better than one that glides.
+  function followsFeed(el) {
+    var list = $('[data-feed]', el);
+    var scroller = el.closest('main.scroll');
+    if (!list || !scroller) return null;
+    var at = scroller.getBoundingClientRect();
+    var end = list.getBoundingClientRect();
+    if (end.bottom > at.bottom + 24 || end.bottom < at.top) return null; // the end is not in view
+    return function (next) {
+      var now = $('[data-feed]', next);
+      if (!now) return;
+      var over = now.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom;
+      if (over > 0) scroller.scrollTop += over;
+    };
+  }
+
+  // Whether focus is on the panel's own Pause or Resume.
+  function onPauseButton(el) {
+    var a = document.activeElement;
+    return !!(a && a.matches && a.matches('[data-refresh-pause]') && el.contains(a));
+  }
+
   async function pollView(el, secs) {
     if (!el.isConnected) return; // replaced since: the one that replaced it has its own say
     if (el.hasAttribute('data-paused')) return; // the reader stopped it, and starts it again with the same button
@@ -326,7 +350,8 @@
       });
       return;
     }
-    if (el.contains(document.activeElement) || inflight.has(id)) {
+    // Focus on the button that pauses and resumes it does not hold the poll: it is the control of the poll, and a Resume that was held by its own focus would never start it.
+    if ((el.contains(document.activeElement) && !onPauseButton(el)) || inflight.has(id)) {
       setTimeout(function () { pollView(el, secs); }, secs * 1000);
       return;
     }
@@ -335,7 +360,15 @@
     try {
       var next = await fetchView(id, location.pathname + location.search, ctl.signal);
       if (el.isConnected) {
+        var follow = followsFeed(el);
+        var onPause = onPauseButton(el);
         el.replaceWith(next);
+        if (follow) follow(next);
+        if (onPause) { // the reader's place was the button, which is the panel's again: back to it, or to the panel when it is not final any more and has none
+          var again = $('[data-refresh-pause]', next);
+          if (again) again.focus({ preventScroll: true });
+          else refocus(next);
+        }
         // A poll that finds the same thing going on says nothing, which a reader would not want said every few seconds; the one that finds it done says so.
         if (!next.hasAttribute('data-refresh-after')) announce(describeView(next, 'is up to date'));
       }

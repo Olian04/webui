@@ -13,11 +13,11 @@ import (
 // items that are looked at as much as read, such as videos, products or people.
 //
 // It shows one page of what its Loader gives it, a page of its Loader's PageSize cards (25 when that is left zero), with the footer that a table has: where the reader is, and Previous and Next. A page is a link to the same page of
-// the app, so it works without script, which with script replaces the cards in place. Where the page is, is in the address as the panel's name and ".offset" (a Feed's, ".after"), as
+// the app, so it works without script, which with script replaces the cards in place. Where the page is, is in the address as the panel's name and ".offset" (a CursorLoader's, ".after"), as
 // a table keeps its page. Nothing is kept on the server. A headline and the picture lead to where the item is, with [Cards.Open], and a card has the buttons of [Cards.Actions].
 //
-// Its source is a [Loader], as a table's is: a [RowsLoader] suits items that are at hand, a [PagedLoader] pages by offset and says how many there are, and a [FeedLoader] pages by a
-// cursor, which has no total and a footer to match. Cards are sorted and filtered by what they show, as a table is by its columns, and by the same rules: a [RowsLoader] sorts and filters by the headline, every fact and the badge, a [PagedLoader] by the accessors it lists in SortBy and FilterBy, and a [FeedLoader] sorts the page in hand and filters nothing. They are one popover in the panel's head, "Sort and filter", with a number beside it when filters are on.
+// Its source is a [Loader], as a table's is: a [RowsLoader] suits items that are at hand, a [PagedLoader] pages by offset and says how many there are, and a [CursorLoader] pages by a
+// cursor, which has no total and a footer to match. Cards are sorted and filtered by what they show, as a table is by its columns, and by the same rules: a [RowsLoader] sorts and filters by the headline, every fact and the badge, a [PagedLoader] by the accessors it lists in SortBy and FilterBy, and a [CursorLoader] sorts the page in hand and filters nothing. They are one popover in the panel's head, "Sort and filter", with a number beside it when filters are on.
 type Cards[M any] struct {
 	// Title is the panel's heading, and, when it has no ID, names the panel's view state in the address: "latest" for Cards titled "Latest", and "cards" when it has none.
 	Title string
@@ -35,7 +35,7 @@ type Cards[M any] struct {
 	HeadActions []ToolbarItem
 
 	// Loader is where the items come from, in the order they are shown: a [RowsLoader] hands over every item and the library pages them, a [PagedLoader] is asked for the
-	// window of the page on screen (its Offset and a Limit of its PageSize, and the sort and the filters of the accessors it lists in SortBy and FilterBy) and says how many there are if it can, and a [FeedLoader] for the page that starts at
+	// window of the page on screen (its Offset and a Limit of its PageSize, and the sort and the filters of the accessors it lists in SortBy and FilterBy) and says how many there are if it can, and a [CursorLoader] for the page that starts at
 	// the cursor. The loader is called on every request that needs the panel's items, and the library keeps nothing between requests: if asking is costly, cache it in your app.
 	Loader Loader[M]
 
@@ -90,6 +90,10 @@ type itemsSpec[M any] struct {
 	meta     []Accessor[M]
 	image    Image[M]
 	badge    SelectLike[M]
+
+	// sequence is a feed, which is read in order, and steps are what an item of it holds: nil for none, and always nil for cards.
+	sequence bool
+	steps    StepsLike[M]
 }
 
 func (c Cards[M]) spec() itemsSpec[M] {
@@ -109,7 +113,7 @@ func (s itemsSpec[M]) validate(v *viewValidator) {
 	validateHeadActions(v, s.what, s.head)
 	v.claimViewID(s.what, s.id)
 	if s.loader == nil {
-		v.add(ErrMissing, "a "+s.what+" has no Loader", "Set Loader to a RowsLoader, which lists every item, a PagedLoader, or a FeedLoader: the first items are asked of it.")
+		v.add(ErrMissing, "a "+s.what+" has no Loader", "Set Loader to a RowsLoader, which lists every item, a PagedLoader, or a CursorLoader: the first items are asked of it.")
 	} else {
 		s.loader.validateLoader(v, s.what+".Loader")
 		if sortBy, filterBy, declared := s.loader.handles(); declared {
@@ -134,15 +138,12 @@ func (s itemsSpec[M]) validate(v *viewValidator) {
 			names[name] = a.label()
 		}
 	}
-	if s.badge != nil {
-		if shape := s.badge.badge(); shape.load {
-			checkAccessor[M](v, s.badge, s.what+".Badge", accessorSite{where: s.what + ".Badge"}, map[string]bool{})
-			if shape.store {
-				v.add(ErrConflict, s.what+".Badge has a Store", "An item only reads: remove Store.")
-			}
-		} else if shape.any {
-			v.add(ErrMissing, s.what+".Badge has no Load", "Set Load to func(M) []V, or remove the Badge: one with no Load has none.")
-		}
+	validateBadge[M](v, s.what+".Badge", s.badge)
+	if s.sequence && s.key == nil {
+		v.add(ErrMissing, "a "+s.what+" has no Key", "Set Key to return a stable identity for an item, such as its ID: a feed is a sequence of things that stay the same ones.")
+	}
+	if s.steps != nil {
+		s.steps.validateSteps(v, s.what+".Steps")
 	}
 	posts := validateRowActions(v, s.what, s.actions)
 	if s.open != nil {
@@ -165,6 +166,21 @@ func (s itemsSpec[M]) validate(v *viewValidator) {
 	}
 }
 
+// validateBadge checks a badge, an optional [Select] drawn beside a headline, at the place that at names. It only reads: an item has no Store.
+func validateBadge[M any](v *viewValidator, at string, badge SelectLike[M]) {
+	if badge == nil {
+		return
+	}
+	if shape := badge.badge(); shape.load {
+		checkAccessor[M](v, badge, at, accessorSite{where: at}, map[string]bool{})
+		if shape.store {
+			v.add(ErrConflict, at+" has a Store", "An item only reads: remove Store.")
+		}
+	} else if shape.any {
+		v.add(ErrMissing, at+" has no Load", "Set Load to func(M) []V, or remove the Badge: one with no Load has none.")
+	}
+}
+
 // queryable are the accessors that the panel shows and so can be sorted and filtered by: the headline, the facts and the badge, in the order they are drawn.
 func (s itemsSpec[M]) queryable() []Accessor[M] {
 	var out []Accessor[M]
@@ -183,7 +199,10 @@ func (s itemsSpec[M]) queryable() []Accessor[M] {
 }
 
 func (s itemsSpec[M]) lower(at ir.Pos) ir.Node {
-	n := &ir.Items{At: at, ID: s.id, Title: s.title, Description: s.desc}
+	n := &ir.Items{At: at, ID: s.id, Title: s.title, Description: s.desc, Sequence: s.sequence}
+	if s.steps != nil {
+		n.Steps = s.steps.lowerSteps()
+	}
 	// What the panel shows is what it is sorted and filtered by, as a table is by its columns, and by the same rules: a loader that does the work itself says which,
 	// and a loader that leaves it to the library gets every one.
 	fields := make([]ir.Field, 0, len(s.meta)+2)
@@ -207,7 +226,7 @@ func (s itemsSpec[M]) lower(at ir.Pos) ir.Node {
 	}
 	n.HeadActions = lowerHeadActions(at, s.head)
 	n.PageSize = loading.pageSize
-	n.Load, n.Feed = loading.load, loading.feed
+	n.Load, n.Cursor = loading.load, loading.cursor
 	if s.open != nil {
 		n.Click = s.open.lowerControl()
 	}
@@ -231,6 +250,9 @@ func (s itemsSpec[M]) lower(at ir.Pos) ir.Node {
 func itemsViewID(n *ir.Items) string {
 	if base := args.Slug(n.Title); base != "" {
 		return base
+	}
+	if n.Sequence {
+		return "feed"
 	}
 	return "cards"
 }

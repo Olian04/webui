@@ -17,7 +17,8 @@ func TestTheSetsSayTheirNames(t *testing.T) {
 
 	assert.Equal(t, LoadForm.String(), "form")
 	assert.Equal(t, LoadExport.String(), "export")
-	assert.Equal(t, len(loadKindNames), int(LoadExport)+1) // every constant has a name
+	assert.Equal(t, LoadFeed.String(), "feed")
+	assert.Equal(t, len(loadKindNames), int(LoadFeed)+1) // every constant has a name
 	assert.Equal(t, ActionSuccess.String(), "success")
 	assert.Equal(t, ActionDenied.String(), "denied")
 	assert.Equal(t, len(actionResultNames), int(ActionDenied)+1)

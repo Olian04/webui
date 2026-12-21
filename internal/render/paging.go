@@ -18,13 +18,13 @@ type pageView struct {
 	// Path and Query are the address the page is at, so that a link to another page is the same address with the page changed.
 	Path, Query map[string]string
 
-	// Feed says the source pages by a cursor, which has no offset and no total.
-	Feed bool
+	// Cursor says the source pages by a cursor, which has no offset and no total.
+	Cursor bool
 
 	// Size is how many rows a page holds, and Rows how many this one has.
 	Size, Rows int
 
-	// Total is how many rows there are in all, below zero when the source does not say. Q is the window that was loaded, and Next the cursor of the page after it, for a feed.
+	// Total is how many rows there are in all, below zero when the source does not say. Q is the window that was loaded, and Next the cursor of the page after it, for a cursor source.
 	Total int
 	Q     ir.Query
 	Next  string
@@ -69,9 +69,9 @@ func (r *Renderer) pagerLinks(p pageView) (prev, next string) {
 	return prev, next
 }
 
-// feedLinks are the addresses of a feed's first page, of the one before this, and of the one after. The cursor is a parameter of the address, with the number of the page's first row and the
+// cursorLinks are the addresses of a cursor source's first page, of the one before this, and of the one after. The cursor is a parameter of the address, with the number of the page's first row and the
 // pages before it, so the first page has none of them.
-func (r *Renderer) feedLinks(p pageView) (first, prev, next string) {
+func (r *Renderer) cursorLinks(p pageView) (first, prev, next string) {
 	id := p.ID
 	after, row, back := args.ViewKey(id, "after"), args.RowKey(id), args.BackKey(id)
 	// at is this view's address at a page, with the pages before it.
@@ -119,7 +119,7 @@ func (r *Renderer) pagerProps(p pageView) c.PagerProps {
 
 // cursorPagerProps is the footer of a view paged by a cursor: how many rows there are on the page and which, and the links to the first page and to those on either side.
 func (r *Renderer) cursorPagerProps(p pageView) c.CursorPagerProps {
-	first, prev, next := r.feedLinks(p)
+	first, prev, next := r.cursorLinks(p)
 	return c.CursorPagerProps{Label: p.Label, Rows: p.Rows, Start: p.Q.Start, FirstHref: first, PrevHref: prev, NextHref: next}
 }
 

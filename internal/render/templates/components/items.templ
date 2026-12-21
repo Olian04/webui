@@ -1,5 +1,7 @@
 package components
 
+import "strconv"
+
 // ItemListProps is a set of cards, in a grid that wraps.
 type ItemListProps struct{}
 
@@ -53,20 +55,7 @@ templ Item(p ItemProps) {
 					@p.Badge
 				}
 			</div>
-			if len(p.Meta) > 0 {
-				<div class="item-meta">
-					for i, m := range p.Meta {
-						<span class="item-fact">
-							if i > 0 {
-								<span class="item-sep" aria-hidden="true">·</span>
-							}
-							<span>
-								@m
-							</span>
-						</span>
-					}
-				</div>
-			}
+			@itemMeta(p.Meta)
 		</div>
 		if p.Actions != nil {
 			@p.Actions
@@ -76,4 +65,88 @@ templ Item(p ItemProps) {
 
 templ itemImage(src string) {
 	<img class="item-img" src={ src } alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"/>
+}
+
+// itemMeta is the small facts under a headline: those that are there, separated by a dot.
+templ itemMeta(meta []templ.Component) {
+	if len(meta) > 0 {
+		<div class="item-meta">
+			for i, m := range meta {
+				<span class="item-fact">
+					if i > 0 {
+						<span class="item-sep" aria-hidden="true">·</span>
+					}
+					<span>
+						@m
+					</span>
+				</span>
+			}
+		</div>
+	}
+}
+
+// FeedListProps is a feed: the items one after the other, in the order they were given. data-feed is what script looks for to keep the end of it in view when the panel is replaced.
+type FeedListProps struct{}
+
+templ FeedList(p FeedListProps) {
+	<ol class="feed" data-feed>
+		{ children... }
+	</ol>
+}
+
+// StepProps is one step of an item of a feed: a headline, a badge beside it and small facts, as an item has, and nothing of its own to do.
+type StepProps struct {
+	Headline templ.Component
+	Badge    templ.Component   // nil for none
+	Meta     []templ.Component // the small facts, in order, each drawn only when it is there
+}
+
+// FeedItemProps is one item of a feed: a headline and a badge, small facts, its steps in order, and buttons at the foot, nil for none.
+type FeedItemProps struct {
+	Headline templ.Component
+	Badge    templ.Component
+	Meta     []templ.Component
+	Steps    []StepProps
+	Actions  templ.Component
+}
+
+templ FeedItem(p FeedItemProps) {
+	<li class="item item-feed">
+		<div class="item-main">
+			<div class="item-head">
+				<span class="item-title">
+					@p.Headline
+				</span>
+				if p.Badge != nil {
+					@p.Badge
+				}
+			</div>
+			@itemMeta(p.Meta)
+		</div>
+		if len(p.Steps) > 0 {
+			<ol class="steps">
+				for i, st := range p.Steps {
+					<li class="step">
+						if len(p.Steps) > 1 {
+							<span class="step-n" aria-hidden="true">{ strconv.Itoa(i+1) }/{ strconv.Itoa(len(p.Steps)) }</span>
+						}
+						<div class="step-main">
+							<div class="item-head">
+								<span class="item-title">
+									@st.Headline
+								</span>
+								if st.Badge != nil {
+									@st.Badge
+								}
+							</div>
+							@itemMeta(st.Meta)
+						</div>
+					</li>
+				}
+			</ol>
+		}
+		if p.Actions != nil {
+			@p.Actions
+		}
+	</li>
 }

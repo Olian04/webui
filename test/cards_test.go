@@ -572,7 +572,7 @@ func TestCardsTakeAnyKindOfLoaderAndAskForTheirPage(t *testing.T) {
 	// A source that pages by a cursor: the first page, of that size, and then the page that the cursor names, with the footer of a table of a feed.
 	var after string
 	var limit int
-	feed := editorApp(webui.Cards[story]{Title: "Latest", Headline: pTitle, Loader: webui.FeedLoader[story]{PageSize: 2, Load: func(_ context.Context, a string, n int) ([]story, string, webui.Loaded) {
+	feed := editorApp(webui.Cards[story]{Title: "Latest", Headline: pTitle, Loader: webui.CursorLoader[story]{PageSize: 2, Load: func(_ context.Context, a string, n int) ([]story, string, webui.Loaded) {
 		after, limit = a, n
 		if a == "" {
 			return stories[:n], "next", webui.Ready()
@@ -625,7 +625,7 @@ func TestANegativePageSizeIsRefusedAtTheLoader(t *testing.T) {
 	t.Parallel()
 
 	rows := webui.RowsLoader[story]{PageSize: -1, Load: func(context.Context) ([]story, webui.Loaded) { return stories, webui.Ready() }}
-	feed := webui.FeedLoader[story]{PageSize: -1, Load: func(context.Context, string, int) ([]story, string, webui.Loaded) { return nil, "", webui.Ready() }}
+	feed := webui.CursorLoader[story]{PageSize: -1, Load: func(context.Context, string, int) ([]story, string, webui.Loaded) { return nil, "", webui.Ready() }}
 	for _, l := range []webui.Loader[story]{rows, feed} {
 		refuses(t, editorErrors(t, webui.Table[story]{Loader: l, Columns: []webui.Accessor[story]{pTitle}}), "Table.Loader.PageSize", "negative")
 		refuses(t, editorErrors(t, webui.Cards[story]{Loader: l, Headline: pTitle}), "Cards.Loader.PageSize", "negative")

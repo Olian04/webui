@@ -303,7 +303,7 @@ func (r *Renderer) tableFooter(v LoadedTable) templ.Component {
 	if v.Failed {
 		return nil
 	}
-	if v.Node.Feed {
+	if v.Node.Cursor {
 		p := r.cursorPagerProps(v.paged())
 		p.Sorted, p.Export, p.ExportNote = v.Q.Sort != "", r.exportLinks(v), exportNote(v)
 		return c.CursorPager(p)
@@ -1273,9 +1273,17 @@ templ (r *Renderer) itemsQuery(q *queryView) {
 
 // itemList is the items, one after the other.
 templ (r *Renderer) itemList(v LoadedItems) {
-	@c.ItemList(c.ItemListProps{}) {
-		for i, row := range v.Rows {
-			@c.Item(r.item(v, i, row))
+	if v.Node.Sequence {
+		@c.FeedList(c.FeedListProps{}) {
+			for i, row := range v.Rows {
+				@c.FeedItem(r.feedItem(v, i, row))
+			}
+		}
+	} else {
+		@c.ItemList(c.ItemListProps{}) {
+			for i, row := range v.Rows {
+				@c.Item(r.item(v, i, row))
+			}
 		}
 	}
 }
@@ -1285,7 +1293,7 @@ func (r *Renderer) itemsFoot(v LoadedItems) templ.Component {
 	if v.Failed {
 		return nil
 	}
-	if v.Node.Feed {
+	if v.Node.Cursor {
 		return c.CursorPager(r.cursorPagerProps(v.paged()))
 	}
 	return c.Pager(r.pagerProps(v.paged()))
@@ -1367,6 +1375,45 @@ func (r *Renderer) item(v LoadedItems, i int, row any) c.ItemProps {
 			continue
 		}
 		p.Meta = append(p.Meta, itemFact(f, row, "code-"+ViewID(v.Node.At)+"-i"+strconv.Itoa(i)+"f"+strconv.Itoa(k)))
+	}
+	return p
+}
+
+// stepHeadline is a step's headline, as its field shows it.
+templ stepHeadline(f ir.Field, row any) {
+	@value(f, f.Shown(ctx, row), row)
+}
+
+// feedItem is one item of a feed as the component takes it, with its steps. A fact with no value is left out, as it is for a card.
+func (r *Renderer) feedItem(v LoadedItems, i int, row any) c.FeedItemProps {
+	p := c.FeedItemProps{Headline: itemHeadline(v, i, row)}
+	if v.hasActions(i) {
+		p.Actions = r.itemActions(v, i, row)
+	}
+	if v.Node.Badge != nil {
+		p.Badge = itemBadge(*v.Node.Badge, row)
+	}
+	id := "code-" + ViewID(v.Node.At) + "-i" + strconv.Itoa(i)
+	for k, f := range v.Node.Meta {
+		if f.Get != nil && f.Get(row) == "" {
+			continue
+		}
+		p.Meta = append(p.Meta, itemFact(f, row, id+"f"+strconv.Itoa(k)))
+	}
+	if st := v.Node.Steps; st != nil && st.Get != nil {
+		for j, step := range st.Get(row) {
+			sp := c.StepProps{Headline: stepHeadline(st.Headline, step)}
+			if st.Badge != nil {
+				sp.Badge = itemBadge(*st.Badge, step)
+			}
+			for k, f := range st.Meta {
+				if f.Get != nil && f.Get(step) == "" {
+					continue
+				}
+				sp.Meta = append(sp.Meta, itemFact(f, step, id+"s"+strconv.Itoa(j)+"f"+strconv.Itoa(k)))
+			}
+			p.Steps = append(p.Steps, sp)
+		}
 	}
 	return p
 }

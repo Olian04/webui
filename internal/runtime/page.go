@@ -210,10 +210,10 @@ func argParser(page *ir.Page) args.ArgParser {
 	return parser
 }
 
-// pageKeys are the address parameters that a page of a view with a Loader is kept in, and which of them may repeat: its offset, or, for a feed, its cursor, the row it starts at and
+// pageKeys are the address parameters that a page of a view with a Loader is kept in, and which of them may repeat: its offset, or, for a cursor source, its cursor, the row it starts at and
 // the way back. A table and a list of cards keep their page in the same ones.
-func pageKeys(id string, feed bool) (keys, lists []string) {
-	if feed {
+func pageKeys(id string, cursor bool) (keys, lists []string) {
+	if cursor {
 		return []string{args.ViewKey(id, "after"), args.RowKey(id), args.BackKey(id)}, []string{args.BackKey(id)}
 	}
 	return []string{args.ViewKey(id, "offset")}, nil
@@ -228,12 +228,12 @@ func viewKeys(n ir.Node) (keys, lists []string) {
 		case *ir.Tabs:
 			keys = append(keys, args.ViewKey(node.ID, "tab"))
 		case *ir.Items:
-			k, l := queryKeys(node.ID, node.Feed, node.Queryable())
+			k, l := queryKeys(node.ID, node.Cursor, node.Queryable())
 			keys, lists = append(keys, k...), append(lists, l...)
 		case *ir.Calendar:
 			keys = append(keys, args.ViewKey(node.ID, "month"))
 		case *ir.Table:
-			k, l := queryKeys(node.ID, node.Feed, node.Columns)
+			k, l := queryKeys(node.ID, node.Cursor, node.Columns)
 			keys, lists = append(keys, k...), append(lists, l...)
 		}
 	})
@@ -242,12 +242,12 @@ func viewKeys(n ir.Node) (keys, lists []string) {
 
 // queryKeys are the address parameters that a table or a panel of cards named id keeps its state in, and which of them may repeat: where it is in its pages, and, for each of the
 // fields that it is sorted or filtered by, the sort and the filters.
-func queryKeys(id string, feed bool, fields []ir.Field) (keys, lists []string) {
-	keys, lists = pageKeys(id, feed)
+func queryKeys(id string, cursor bool, fields []ir.Field) (keys, lists []string) {
+	keys, lists = pageKeys(id, cursor)
 	if slices.ContainsFunc(fields, func(col ir.Field) bool { return col.Key != "" && !col.NoSort }) {
 		keys = append(keys, args.ViewKey(id, "sort"), args.ViewKey(id, "desc"))
 	}
-	if feed {
+	if cursor {
 		return keys, lists // one sequence: nothing to filter
 	}
 	for _, col := range fields {

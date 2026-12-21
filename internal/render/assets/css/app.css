@@ -757,6 +757,114 @@ button.item-button {
   border-top: 1px solid var(--border-color);
 }
 
+/* A feed is read in order, one item after the other, and the page scrolls to reach the end of it: it is not a box that scrolls inside the panel, since a reader who is following it is
+   at the foot of the page. An item is a framed block with a stripe at its left edge in the tone of its status, so that what waits for a person and what failed can be told from what is
+   done at a glance down the page; its head says what it is, its steps are rows under it, one to a line with their place in the run, and the buttons that act on it are in a band at its foot. */
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 12px;
+}
+.item-feed {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--border-color);
+  border-radius: var(--radius);
+  background: var(--surface-color);
+}
+.item-feed:has(> .item-main > .item-head .badge.tone-ok) {
+  border-left-color: var(--success-color);
+}
+.item-feed:has(> .item-main > .item-head .badge.tone-warn) {
+  border-left-color: var(--warning-color);
+}
+.item-feed:has(> .item-main > .item-head .badge.tone-bad) {
+  border-left-color: var(--danger-color);
+}
+.item-feed > .item-main {
+  flex: none;
+  padding: 10px 12px;
+}
+/* The status is at the right of the head, in the place the eye goes for it, and the title takes the rest. */
+.item-feed > .item-main > .item-head {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+.item-feed > .item-main > .item-head > .item-title {
+  flex: 1 1 auto;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.item-feed > .item-main > .item-head > .badges {
+  flex: none;
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border-color);
+}
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+.step:last-child {
+  border-bottom: 0;
+}
+/* Where a step is in the run: 2/3. A step that is alone has none. */
+.step-n {
+  flex: none;
+  margin-top: 1px;
+  padding: 0 6px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  color: var(--text-muted-color);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+.step-main {
+  min-width: 0;
+  flex: 1;
+}
+.step .item-head {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+.step .item-title {
+  flex: 1 1 auto;
+  font-size: 13px;
+  font-weight: 500;
+}
+/* What a step came to is set back from its headline on a shade of its own, behind an arrow, as a result under what asked for it. */
+.step .item-meta {
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  background: var(--hover-color);
+}
+.step .item-meta::before {
+  content: '\21b3';
+  color: var(--text-faint-color);
+}
+.item-feed .item-actions {
+  justify-content: flex-end;
+  margin-top: 0;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border-color);
+}
+
 /* the app's menu: the button in the top bar and the list of its own links behind it */
 .menu {
   position: relative;

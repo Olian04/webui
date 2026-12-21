@@ -18,7 +18,7 @@ type LoadedItems struct {
 	Path  map[string]string
 	Query map[string]string
 
-	// Rows are the items of the page, Q the window that was loaded, and Total how many there are in all (below zero when the source does not say). Next is, for a feed, the cursor
+	// Rows are the items of the page, Q the window that was loaded, and Total how many there are in all (below zero when the source does not say). Next is, for a cursor source, the cursor
 	// of the page after this one, "" for none.
 	Rows  []any
 	Q     ir.Query
@@ -51,7 +51,7 @@ func (v LoadedItems) queried() queried {
 
 // paged is the items as their pager sees them.
 func (v LoadedItems) paged() pageView {
-	return pageView{ID: v.Node.ID, Page: v.Page, Path: v.Path, Query: v.Query, Feed: v.Node.Feed, Size: v.Node.PageSize, Rows: len(v.Rows), Total: v.Total, Q: v.Q, Next: v.Next, Label: v.label()}
+	return pageView{ID: v.Node.ID, Page: v.Page, Path: v.Path, Query: v.Query, Cursor: v.Node.Cursor, Size: v.Node.PageSize, Rows: len(v.Rows), Total: v.Total, Q: v.Q, Next: v.Next, Label: v.label()}
 }
 
 // picture is the address an item's picture is drawn from, "" for none: the one the source gave, if the page may fetch it. A picture from anywhere else, or one that a
@@ -117,10 +117,13 @@ func (v LoadedItems) href(i int) string {
 	return ""
 }
 
-// label is what the list is called, for a reader who is told that a row of cards scrolls.
+// label is what the panel is called when it has no title, for the pager's words.
 func (v LoadedItems) label() string {
 	if v.Node.Title != "" {
 		return v.Node.Title
+	}
+	if v.Node.Sequence {
+		return "Feed"
 	}
 	return "Cards"
 }
@@ -175,7 +178,7 @@ func (r *Renderer) query(v LoadedItems) *queryView {
 			href, dir := r.sortLink(at, f.Key)
 			q.Sorts = append(q.Sorts, sortOption{Label: f.Label, Href: href, Dir: dir})
 		}
-		if f.NoFilter || v.Node.Feed { // a feed is one sequence, which there is nothing to filter
+		if f.NoFilter || v.Node.Cursor { // a cursor source is one sequence, which there is nothing to filter
 			continue
 		}
 		fv := r.filter(at, f)

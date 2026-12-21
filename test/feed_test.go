@@ -25,7 +25,7 @@ type asked struct {
 func feedApp(seen *[]asked, act *[]string) http.Handler {
 	tbl := webui.Table[Device]{
 		Title: "Objects",
-		Loader: webui.FeedLoader[Device]{PageSize: 4, Load: func(_ context.Context, after string, limit int) ([]Device, string, webui.Loaded) {
+		Loader: webui.CursorLoader[Device]{PageSize: 4, Load: func(_ context.Context, after string, limit int) ([]Device, string, webui.Loaded) {
 			*seen = append(*seen, asked{after, limit})
 			start, _ := strconv.Atoi(after)
 			var rows []Device
@@ -122,7 +122,7 @@ func TestAFeedForgetsTheOldestPagesWhenTheWayBackIsTooLongForTheAddress(t *testi
 	long := strings.Repeat("c", 1000)
 	tbl := webui.Table[Device]{
 		Title: "Objects",
-		Loader: webui.FeedLoader[Device]{PageSize: 1, Load: func(_ context.Context, after string, _ int) ([]Device, string, webui.Loaded) {
+		Loader: webui.CursorLoader[Device]{PageSize: 1, Load: func(_ context.Context, after string, _ int) ([]Device, string, webui.Loaded) {
 			n := 0
 			if after != "" {
 				n, _ = strconv.Atoi(after[:3])
@@ -211,7 +211,7 @@ func TestAFeedsCursorIsEscapedInTheAddressAndALongOneIsAFirstPage(t *testing.T) 
 	var got []string
 	tbl := webui.Table[Device]{
 		Title: "Objects",
-		Loader: webui.FeedLoader[Device]{Load: func(_ context.Context, after string, _ int) ([]Device, string, webui.Loaded) {
+		Loader: webui.CursorLoader[Device]{Load: func(_ context.Context, after string, _ int) ([]Device, string, webui.Loaded) {
 			got = append(got, after)
 			return []Device{{Id: "x"}}, "a b&c=d/é", webui.Ready()
 		}},
@@ -247,7 +247,7 @@ func TestAFailingFeedFailsThePanelAndTheCauseIsNotShown(t *testing.T) {
 	t.Parallel()
 
 	tbl := webui.Table[Device]{
-		Loader: webui.FeedLoader[Device]{Load: func(context.Context, string, int) ([]Device, string, webui.Loaded) {
+		Loader: webui.CursorLoader[Device]{Load: func(context.Context, string, int) ([]Device, string, webui.Loaded) {
 			return nil, "", webui.Failed(errors.New("bucket secret-name is gone"))
 		}},
 		Columns: []webui.Accessor[Device]{formID},
@@ -272,7 +272,7 @@ func TestATableTakesExactlyOneSource(t *testing.T) {
 	}
 	// A table has one source, and a Loader is the one place to say it: two cannot be written, and none, or a loader with nothing to load with, is said.
 	refuses(t, problems(webui.Table[Device]{}), "Table", "Loader")
-	refuses(t, problems(webui.Table[Device]{Loader: webui.FeedLoader[Device]{}}), "Table.Loader", "FeedLoader", "Load")
+	refuses(t, problems(webui.Table[Device]{Loader: webui.CursorLoader[Device]{}}), "Table.Loader", "CursorLoader", "Load")
 	refuses(t, problems(webui.Table[Device]{Loader: webui.PagedLoader[Device]{}}), "Table.Loader", "PagedLoader", "Load")
 	refuses(t, problems(webui.Table[Device]{Loader: webui.RowsLoader[Device]{}}), "Table.Loader", "RowsLoader", "Load")
 	_ = feed
@@ -286,7 +286,7 @@ func TestAFeedAddressStaysShortAfterManyPagesOfShortCursors(t *testing.T) {
 	// bounded by the address and not by the text alone.
 	tbl := webui.Table[Device]{
 		Title: "Objects",
-		Loader: webui.FeedLoader[Device]{PageSize: 1, Load: func(_ context.Context, after string, _ int) ([]Device, string, webui.Loaded) {
+		Loader: webui.CursorLoader[Device]{PageSize: 1, Load: func(_ context.Context, after string, _ int) ([]Device, string, webui.Loaded) {
 			n, _ := strconv.Atoi(after)
 			return []Device{{Id: "x"}}, strconv.Itoa(n + 1), webui.Ready() // there is always another
 		}},

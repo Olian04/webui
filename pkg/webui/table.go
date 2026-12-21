@@ -10,11 +10,11 @@ import (
 // Table is a panel that lists rows of a model M, one row to a line.
 //
 // Every column header sorts the table and has a filter beside it, as far as the Loader does it: a RowsLoader sorts and filters every column, a PagedLoader the columns it
-// lists (SortBy and FilterBy), and a FeedLoader sorts the page and filters nothing. A column that is left out has no link or no menu in its header, and an address that asks for
+// lists (SortBy and FilterBy), and a CursorLoader sorts the page and filters nothing. A column that is left out has no link or no menu in its header, and an address that asks for
 // one is ignored, so [PagedQuery] never carries it. A [Secret] is always left out. Where the rows
-// come from is Rows, Load or Feed, one of the three. Rows suits a set small enough to
-// list in full. Load and Feed suit a set too large for that, which the source pages:
-// Load when it pages by offset and can sort and filter on request, and Feed when it
+// come from is Rows, Load or Cursor, one of the three. Rows suits a set small enough to
+// list in full. Load and Cursor suit a set too large for that, which the source pages:
+// Load when it pages by offset and can sort and filter on request, and Cursor when it
 // pages by a cursor, which continues one sequence and so cannot be sorted or filtered
 // by the library.
 //
@@ -46,19 +46,19 @@ type Table[M any] struct {
 	HeadActions []ToolbarItem
 
 	// Loader is where the rows come from, and how much of the work the library does: a [RowsLoader] hands over every row and lets the library filter, sort and
-	// page them, a [PagedLoader] pages by offset and filters and sorts itself, and a [FeedLoader] pages by a cursor, which continues one sequence and so cannot be sorted or filtered
+	// page them, a [PagedLoader] pages by offset and filters and sorts itself, and a [CursorLoader] pages by a cursor, which continues one sequence and so cannot be sorted or filtered
 	// by the library. A table has one, and exactly one.
 	Loader Loader[M]
 
 	// Export puts two links in the table's footer, CSV and JSON, that download its rows.
-	// The file holds every row the table's sort and filters keep (a feed has no filters, and
-	// its sort is of a page, so a feed's file is in the source's own order), not only the page on
+	// The file holds every row the table's sort and filters keep (a cursor source has no filters, and
+	// its sort is of a page, so a cursor source's file is in the source's own order), not only the page on
 	// screen, and the columns it shows, with their Labels as the header: no row actions
 	// and no row links. A table does not export unless it says so, since it is a way to take
 	// all of the rows at once.
 	//
 	// Rows exports every row. A Load table is asked for them a batch at a time, from
-	// Offset 0, until it returns an empty window or the Total is reached, and a Feed is
+	// Offset 0, until it returns an empty window or the Total is reached, and a CursorLoader is
 	// followed from its first page to its last, so a source that pages must not repeat rows
 	// when it is asked for the next. An export is cut at 100,000 rows, and the footer of a table that may have more says so beside the export links
 	// (when its Total is more than that, or is not known). An export also stops when the source hands out the same batch again, as one
@@ -120,7 +120,7 @@ func (t Table[M]) validateView(v *viewValidator) {
 	validateHeadActions(v, "Table", t.HeadActions)
 	v.claimViewID("Table", t.ID)
 	if t.Loader == nil {
-		v.add(ErrMissing, "a Table has no Loader", "Set Loader to a RowsLoader, which lists every row and lets the library filter, sort and page; a PagedLoader, which does that itself; or a FeedLoader, for a source paged by a cursor.")
+		v.add(ErrMissing, "a Table has no Loader", "Set Loader to a RowsLoader, which lists every row and lets the library filter, sort and page; a PagedLoader, which does that itself; or a CursorLoader, for a source paged by a cursor.")
 	} else {
 		t.Loader.validateLoader(v, "Table.Loader")
 		if sortBy, filterBy, declared := t.Loader.handles(); declared {
@@ -270,7 +270,7 @@ func (t Table[M]) lowerView(at ir.Pos) ir.Node {
 		}
 	}
 	out := &ir.Table{
-		At: at, ID: t.ID, Title: t.Title, Description: t.Description, PageSize: loading.pageSize, Feed: loading.feed,
+		At: at, ID: t.ID, Title: t.Title, Description: t.Description, PageSize: loading.pageSize, Cursor: loading.cursor,
 		Export: t.Export, InMemory: loading.inMemory,
 		Columns: columns,
 		Load:    loading.load,

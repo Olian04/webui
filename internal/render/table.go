@@ -62,7 +62,7 @@ type LoadedTable struct {
 	// Hrefs is each row's destination, "" for a row that has none.
 	Hrefs []string
 
-	// Next is, for a feed, the cursor of the page after this one, "" for none.
+	// Next is, for a cursor source, the cursor of the page after this one, "" for none.
 	Next string
 
 	// Options is, for each open-set column by Key, the values its rows hold.
@@ -114,7 +114,7 @@ func (r *Renderer) columns(v LoadedTable) []columnView {
 		if f.Key != "" && !f.NoSort {
 			col.SortHref, col.SortDir = r.sortLink(v.queried(), f.Key)
 		}
-		if f.Key != "" && !f.NoFilter && !v.Node.Feed { // a feed is one sequence, which there is nothing to filter
+		if f.Key != "" && !f.NoFilter && !v.Node.Cursor { // a cursor source is one sequence, which there is nothing to filter
 			fv := r.filter(v.queried(), f)
 			col.Filter, col.FilterForm = r.filterMenu(v, fv), r.filterForm(fv)
 		}
@@ -126,7 +126,7 @@ func (r *Renderer) columns(v LoadedTable) []columnView {
 // sortLink is the address that sorts by key. Following it from an unsorted or
 // differently sorted column sorts ascending; from the ascending column,
 // descending (when the table has somewhere to record that). Either way the
-// table returns to its first page, except a feed, which stays where it is: it
+// table returns to its first page, except a cursor source, which stays where it is: it
 // orders the page on screen, and its cursor is the way back to it.
 func (r *Renderer) sortLink(v queried, key string) (string, c.SortDir) {
 	id := v.ID
@@ -138,7 +138,7 @@ func (r *Renderer) sortLink(v queried, key string) (string, c.SortDir) {
 		}
 	}
 
-	set, drop := map[string]string{args.ViewKey(id, "sort"): key}, []string{args.ViewKey(id, "offset")} // a feed has no offset
+	set, drop := map[string]string{args.ViewKey(id, "sort"): key}, []string{args.ViewKey(id, "offset")} // a cursor source has no offset
 	if current == c.SortAsc {
 		set[args.ViewKey(id, "desc")] = "true"
 	} else {
@@ -240,7 +240,7 @@ func (v LoadedTable) queried() queried {
 
 // paged is the table as its pager sees it.
 func (v LoadedTable) paged() pageView {
-	return pageView{ID: v.Node.ID, Page: v.Page, Path: v.Path, Query: v.Query, Feed: v.Node.Feed, Size: v.Node.PageSize, Rows: len(v.Rows), Total: v.Total, Q: v.Q, Next: v.Next, Label: v.label()}
+	return pageView{ID: v.Node.ID, Page: v.Page, Path: v.Path, Query: v.Query, Cursor: v.Node.Cursor, Size: v.Node.PageSize, Rows: len(v.Rows), Total: v.Total, Q: v.Q, Next: v.Next, Label: v.label()}
 }
 
 func (v LoadedTable) label() string {

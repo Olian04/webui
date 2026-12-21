@@ -236,7 +236,7 @@ func TestAFeedIsFollowedFromItsFirstPageToItsLast(t *testing.T) {
 	t.Parallel()
 
 	var cursors []string
-	h := stockApp(webui.Table[stock]{Loader: webui.FeedLoader[stock]{Load: func(_ context.Context, after string, _ int) ([]stock, string, webui.Loaded) {
+	h := stockApp(webui.Table[stock]{Loader: webui.CursorLoader[stock]{Load: func(_ context.Context, after string, _ int) ([]stock, string, webui.Loaded) {
 		cursors = append(cursors, after)
 		switch after {
 		case "":
@@ -251,7 +251,7 @@ func TestAFeedIsFollowedFromItsFirstPageToItsLast(t *testing.T) {
 	assert.Equal(t, len(got), 5)
 	assert.DeepEqual(t, cursors, []string{"", "c1", "c2"})
 
-	loop := stockApp(webui.Table[stock]{Loader: webui.FeedLoader[stock]{Load: func(context.Context, string, int) ([]stock, string, webui.Loaded) {
+	loop := stockApp(webui.Table[stock]{Loader: webui.CursorLoader[stock]{Load: func(context.Context, string, int) ([]stock, string, webui.Loaded) {
 		return []stock{{Name: "x"}}, "again", webui.Ready() // a cursor that comes back
 	}}})
 	assert.Equal(t, len(records(t, serve(loop, http.MethodGet, "/admin/s?items.export=csv").Body.String())), 3)
@@ -359,7 +359,7 @@ func hrefsOf(links []page.Link) []string {
 func TestAFeedsFooterHasTheLinksToo(t *testing.T) {
 	t.Parallel()
 
-	h := stockApp(webui.Table[stock]{Loader: webui.FeedLoader[stock]{Load: func(context.Context, string, int) ([]stock, string, webui.Loaded) {
+	h := stockApp(webui.Table[stock]{Loader: webui.CursorLoader[stock]{Load: func(context.Context, string, int) ([]stock, string, webui.Loaded) {
 		return []stock{{Name: "a"}}, "next", webui.Ready()
 	}}})
 	files := hrefsOf(pageOf(t, h, "/admin/s?items.after=next&items.row=2").Links())

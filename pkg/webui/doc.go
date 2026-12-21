@@ -149,7 +149,7 @@
 // # Layouts
 //
 // A page shows one [View], which is a panel or a layout. A panel loads its own data and refreshes on
-// its own: [Table], [Form], [Editor], [Diff], [Markdown], [Cards], [Calendar], a [Toolbar], which is a row of
+// its own: [Table], [Form], [Editor], [Diff], [Markdown], [Cards], [Feed], [Calendar], a [Toolbar], which is a row of
 // controls and the values of its forms and has no frame, and a [FileUpload], which is for sending one large file.
 // A layout arranges other Views, and nests: [Stack], [Split], [When] and [Tabs]:
 //
@@ -465,18 +465,18 @@
 //     itself. It is handed a [PagedQuery], with the window, and is asked about the columns it lists in SortBy and FilterBy by the accessors that declared them (q.SortedBy(LastSeen), LastSeen.Filter(q), whose range is [Bounds], either end of it optional), and returns a [PagedWindow]; the table offers a sort and a filter by those columns and no others. Use it when the source can do that work better than
 //     the library, or is too large to list in full, such as a database table or a
 //     remote API.
-//   - A [FeedLoader] is for a source that pages by a cursor, such as an object store's listing.
+//   - A [CursorLoader] is for a source that pages by a cursor, such as an object store's listing.
 //     The rows come in the order the source gives them. It is handed the cursor of
 //     the page asked for and returns the rows with the cursor of the next. A cursor
 //     continues one sequence, so the table has no filters, only First page, Previous
 //     and Next, and says which rows it shows. A column can be sorted, but only the page
 //     on screen, which the footer says; the next page is ordered within itself.
 //
-// [Cards] take a Loader too, and ask it for the first items only (a window of the first rows, one more than they show), so items that are at hand are a [RowsLoader].
+// [Cards] and a [Feed] take a Loader too, and ask it for the first items only (a window of the first rows, one more than they show), so items that are at hand are a [RowsLoader].
 //
 // Every column header is a sort link with a filter beside it: a text box, a minimum
 // and maximum for a number, or a choice among the values of a [Select], as far as its Loader sorts and filters: a [RowsLoader] does it for every column, a [PagedLoader] for the
-// columns it lists, and a [FeedLoader] sorts the page and filters nothing. A [Secret] is never sorted or filtered. A table keeps
+// columns it lists, and a [CursorLoader] sorts the page and filters nothing. A [Secret] is never sorted or filtered. A table keeps
 // its sort, filters and page in the address, named by its ID or else its title, so a copied address
 // reproduces the view. A table pages, 25 rows at a time unless it says otherwise. A
 // column is named by its ID or else its Label: an ID is what keeps a saved link where it
@@ -556,6 +556,7 @@
 // panel is not final and is to be asked for again. A page with script asks for the panel again after that time and replaces it, until an answer does
 // not say it; a page without script says how long to wait and the visitor reloads. The request that asks again is the same GET that loads the
 // panel, so nothing has to be safe to repeat.
+// A [Feed] that a job writes to is this: its Load returns RefreshAfter while the job goes on, and the end of the feed stays in view.
 //
 // # Controls that a visitor may not use
 //
@@ -906,7 +907,7 @@
 // [Cards] show items of a model, each a box: a picture over a headline, a line of small facts, and a badge beside the headline, in a grid that wraps. They are for items that are looked at as much as read, where a [Table] would be a column of cells.
 //
 // Their source is a [Loader], as a table's is. They show their Loader's PageSize items a page, 25 when that is left zero, with the footer of a table: where the reader is, and Previous and Next, real links to the same
-// page with the panel's name and ".offset" (a Feed's ".after") in the address, so it works without script and a copied link shows the same, and with script it replaces the cards in place. A headline is an accessor for text. Where it leads is Open, a [Control]: a [Link] to a page of the app (an item whose page refuses the visitor is text), an [Href], an
+// page with the panel's name and ".offset" (a CursorLoader's ".after") in the address, so it works without script and a copied link shows the same, and with script it replaces the cards in place. A headline is an accessor for text. Where it leads is Open, a [Control]: a [Link] to a page of the app (an item whose page refuses the visitor is text), an [Href], an
 // address that opens in a tab of its own, or an [Action], which is handed the item (found again by Key) and makes the headline a button; the picture leads there too, as a second way in that the keyboard and a screen reader do not stop at. Meta are the small facts, shown as they are in a cell and separated by a dot, and a fact with no value is left out. Badge is a [Select].
 //
 // Actions are the buttons at the foot of each card, as [Table] Actions are in a column of their own: an [Action] posts, with the item found again by Key, and a [Link] or an [Href] leads somewhere. They are the
@@ -917,6 +918,22 @@
 //
 // Image is an [Image] accessor, whose Load reads the URL of a picture: a path on this site, or an https address from one of the Image's TrustedOrigins, which are written as they are for [Markdown] and which the page's content security
 // policy then allows for this page and no other. A picture from anywhere else is not drawn. See [ExampleCards].
+//
+// # Feed
+//
+// A [Feed] is items that are read in order and acted on: the jobs of a system, the stages of a deploy, a queue of requests to approve. Where [Cards] are a set that is browsed by how it
+// looks, a Feed is a sequence, and it shows its Loader's items in the order the Loader gives them: the library does not say which end is the newest. It is the item model of Cards (a
+// headline, a badge beside it for the status, small facts, and the buttons of Actions, with the same Open, Key and Loader rules), drawn as rows, with no picture, and with Steps.
+//
+// Steps are what belongs to an item, in order, drawn under it: a job and the calls it made, a deploy and its stages. Steps[M, E] has a Load from an item to its steps and the accessors
+// that read one step (a Headline, a Badge, Meta), so a step is shown as an item's headline and facts are, and a Feed with Steps is a list of lists. Calls that ran side by side are the
+// steps of an item that says so. A step is one level and has no steps or buttons of its own: what a visitor can do is done to the item.
+//
+// Key is required, since a button names an item by identity and never by position.
+//
+// A Feed is as live as its Load says. A Load that returns [Loaded.RefreshAfter] has the panel asked for again after that time and replaced, which is "Following a job" below, with the same Pause
+// and Resume in its head. When the end of the feed was in view before the replacement it is in view after it, so a log that grows at its tail is followed, and a reader who has scrolled away is left where
+// they are. It is polling and replaces the page on screen, and not a stream; without script the panel says how long to wait and the visitor reloads.
 //
 // # Calendar
 //
