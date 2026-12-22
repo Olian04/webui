@@ -118,7 +118,7 @@ func fileTable(title string, folder func(context.Context) []string) webui.Table[
 // app, such as /files/logs, which are given the mount prefix.
 type FileNote struct{ Text string }
 
-var FileNoteText = webui.String[FileNote]{Label: "About this path", Load: func(n FileNote) string { return n.Text }}
+var FileNoteText = webui.Markdown[FileNote]{Label: "About this path", Load: func(n FileNote) string { return n.Text }}
 
 func fileNote(path []string) FileNote {
 	e, ok := lookup(path)

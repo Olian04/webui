@@ -139,7 +139,7 @@ The theme and the sidebar's width are read by a small script before the first pa
 Two things are yours, not webui's:
 
 - **Sign-in.** webui does not authenticate, so the session or token cookie of the login you mount it behind is your own to account for.
-- **Pictures from other origins.** A page that has a `Document` with `TrustedOrigins` lets the visitor's browser fetch pictures from them, which tells those hosts the visitor's address.
+- **Pictures from other origins.** A page that has a `Markdown` with `TrustedOrigins` lets the visitor's browser fetch pictures from them, which tells those hosts the visitor's address.
 
 Under the EU's ePrivacy rules (Article 5(3)), storing information on a visitor's device needs consent unless it is strictly necessary for a service the visitor asked for. Whether the three items above fall under that exemption is for you to decide as the operator, since you are the one who deploys the app; the table is there so that you can decide it, and name them in your privacy notice. This is not legal advice.
 

@@ -19,7 +19,7 @@ import (
 
 type handbook struct{ Text string }
 
-var handbookText = webui.String[handbook]{Label: "Handbook", Load: func(h handbook) string { return h.Text }}
+var handbookText = webui.Markdown[handbook]{Label: "Handbook", Load: func(h handbook) string { return h.Text }}
 
 func markdownApp(text string) http.Handler {
 	return editorApp(webui.Document[handbook]{
@@ -142,10 +142,8 @@ func TestAMarkdownIsOnlyEverRead(t *testing.T) {
 
 	assert.Equal(t, post(markdownApp("# x"), "/admin/e", formValues("f0", "x")).Code, http.StatusMethodNotAllowed)
 
-	store := webui.String[handbook]{Label: "Handbook", Load: func(h handbook) string { return h.Text }, Store: func(h *handbook, v string) { h.Text = v }}
 	load := func(context.Context) (handbook, webui.Loaded) { return handbook{}, webui.Ready() }
 	refuses(t, editorErrors(t, webui.Document[handbook]{Content: handbookText}), "Document", "Load")
-	refuses(t, editorErrors(t, webui.Document[handbook]{Load: load, Content: store}), "Document", "Store")
 	refuses(t, editorErrors(t, webui.Document[handbook]{Load: load}), "Document.Content")
 }
 
@@ -168,7 +166,7 @@ func TestAPathInAMarkdownLinkStaysInsideTheAppWhereverItIsMounted(t *testing.T) 
 
 func markdownWithOrigins(text string, origins ...string) webui.Document[handbook] {
 	return webui.Document[handbook]{
-		Title: "Handbook", Content: handbookText, TrustedOrigins: origins,
+		Title: "Handbook", Content: webui.Markdown[handbook]{Label: "Handbook", Load: handbookText.Load, TrustedOrigins: origins},
 		Load: func(context.Context) (handbook, webui.Loaded) { return handbook{Text: text}, webui.Ready() },
 	}
 }
@@ -277,7 +275,7 @@ func TestATrustedOriginMustBeAnOriginAndNothingThatCouldChangeThePolicy(t *testi
 	refuses(t, problems("http://cdn.example.com"), "https://")
 	refuses(t, problems("https://cdn.example.com/img"), "path")
 	refuses(t, problems("https://cdn.example.com"+";"), "origin")
-	refuses(t, problems("https://cdn.example.com/"), "Document.TrustedOrigins[0]", "\"https://cdn.example.com/\"")
+	refuses(t, problems("https://cdn.example.com/"), "Document.Content[0].TrustedOrigins[0]", "\"https://cdn.example.com/\"")
 	refuses(t, problems("nope"), "\"https://example.com\"")
 
 	for _, ok := range []string{"https://cdn.example.com", "https://cdn.example.com:8443", "https://CDN.example.com"} {

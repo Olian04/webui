@@ -726,19 +726,22 @@
 // tables, task lists, strikethrough and bare links. It is for text the application
 // has, such as a runbook or release notes, and it only reads.
 //
-//	webui.Document[Handbook]{Title: "Runbook", Load: loadHandbook, Content: HandbookText}
+//	webui.Document[Handbook]{
+//		Title: "Runbook", Load: loadHandbook,
+//		Content: webui.Markdown[Handbook]{Label: "Runbook", Load: func(h Handbook) string { return h.Text }},
+//	}
 //
 // The text is trusted no further than any other text of the model. Raw HTML in it is
 // never rendered, a link goes only to an http or https address (which opens in a tab of
 // its own), a mailto, or a path in the application, and an image is not drawn but is a
 // link to the picture, since the page would refuse a picture from elsewhere.
 //
-// An image is drawn when its origin is one the author trusts. TrustedOrigins lists them, each
+// An image is drawn when its origin is one the author trusts. The TrustedOrigins of the Content, a [Markdown], list them, each
 // as https://host or https://host:port, and a picture from one of them appears where it is
 // written, even inside a link. The page that has the Document, and no other, tells the
 // browser it may fetch pictures from them, in the img-src of its content security policy.
 //
-//	webui.Document[Notes]{..., TrustedOrigins: []string{"https://cdn.example.com"}}
+//	webui.Markdown[Notes]{Label: "Notes", Load: noteText, TrustedOrigins: []string{"https://cdn.example.com"}}
 //
 // A link that is a path, such as [Config](/config) or [a
 // device](/device/dev_1?minutes=15), is an address in the application whatever it is

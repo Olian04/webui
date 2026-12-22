@@ -9,17 +9,17 @@ import (
 )
 
 // Markdown projects a string field of M that is markdown, and shows it set as text: headings, emphasis, lists, links, quotes and code, and the tables, task lists, strikethrough and bare
-// links of GitHub's flavour, as a [Document] does for the text of a whole panel. It is a field's text where a field is read: in a [Form], as a block, so it needs no input and only reads.
+// links of GitHub's flavour, as a [Document] does for the text of a whole panel. It is a field's text where a field is read: in a [Form], as a block, so it needs no input and only reads; and it is the Content of a [Document], the panel that is only this text.
 // It is the accessor for a text that a person wrote with a little structure, such as a description, a note or a changelog, that a [String] would show as one run of characters.
 //
 // It has the rules of a [Document]'s text, since it is held to what any other text of the model is. Raw HTML is never rendered; a link goes only to an http or https address, a mailto, or
 // a path in the application, which is given the prefix of [App.Compile]; an image is not drawn but is a link to the picture, named by its alt text, unless its origin is one of
-// TrustedOrigins, which are written as they are for a [Document]. The content security policy of a page with a field that names origins has them in its img-src, and no other page does. A fenced code
+// TrustedOrigins, which are the only place the origins of a picture are named. The content security policy of a page with a field that names origins has them in its img-src, and no other page does. A fenced code
 // block that names a language is coloured by the server, with a button that copies it.
 //
 // It only reads: there is no Store, and a text that has to be edited is an [Editor]. It is text everywhere else: in a column of a [Table] it is the text as the author wrote it, cut to its
 // first lines as a [String] with Multiline is, and it sorts, filters, searches and is written to a file as that text, never as markup. It is a block, so it is refused where a line is
-// shown: a headline, the facts and badge of [Cards], a toolbar, and the text of an [Editor], a [Diff] or a [Document].
+// shown: a headline, the facts and badge of [Cards], a toolbar, and the text of an [Editor] or a [Diff].
 type Markdown[M any] struct {
 	// Label is the field's label, and the column header. In a table it also names the column in the address.
 	Label string
@@ -49,11 +49,11 @@ func (a Markdown[M]) meta() accessorMeta { return accessorMeta{Help: a.Help, ID:
 var _ Accessor[struct{}] = Markdown[struct{}]{}
 
 // markdownSites are the places that read a field as a block: a form, and a column of a table, which shows the text.
-var markdownSites = []string{"Form.Fields", "Table.Columns"}
+var markdownSites = []string{"Form.Fields", "Table.Columns", "Document.Content"}
 
 func (a Markdown[M]) validateAccessor(v *viewValidator, at string, site accessorSite, seen map[string]bool) {
 	if !slices.Contains(markdownSites, site.where) {
-		v.add(ErrMisplaced, at+" is a Markdown", "A Markdown is a block of text, for a field of a Form or a column of a Table. A headline, a fact or a badge is one line: use a String.")
+		v.add(ErrMisplaced, at+" is a Markdown", "A Markdown is a block of text, for a field of a Form, a column of a Table or the Content of a Document. A headline, a fact or a badge is one line: use a String.")
 		return
 	}
 	validateValue(v, at, site, seen, a.Label, a.Load == nil, "func(M) string, returning the markdown")

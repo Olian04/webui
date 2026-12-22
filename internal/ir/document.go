@@ -13,12 +13,8 @@ type Document struct {
 	// Load returns the model, as a Form's does.
 	Load func(ctx context.Context) (any, error)
 
-	// Content is the markdown, as a field.
+	// Content is the markdown, as a field: its Origins are those a picture in the text may be drawn from.
 	Content Field
-
-	// TrustedOrigins are the origins a picture in the text may be drawn from, each as
-	// markdown.Origin writes it: "https://host", with a port only when it is not the default.
-	TrustedOrigins []string
 }
 
 // Pos reports the node's position in the view tree.

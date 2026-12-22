@@ -36,7 +36,7 @@ func pictureOrigins(body ir.Node) []string {
 		}
 	}
 	for _, m := range ir.Documents(body) {
-		add(m.TrustedOrigins)
+		add(m.Content.Origins)
 	}
 	for _, i := range ir.Itemses(body) {
 		add(i.TrustedOrigins)

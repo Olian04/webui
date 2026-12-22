@@ -58,7 +58,7 @@ var ActivityEscalation = webui.When[Escalation]{
 		Load: func(context.Context) (Escalation, webui.Loaded) {
 			return Escalation{Critical: service.CriticalOpen()}, webui.Ready()
 		},
-		Content: webui.String[Escalation]{Label: "Escalation", Load: func(e Escalation) string {
+		Content: webui.Markdown[Escalation]{Label: "Escalation", Load: func(e Escalation) string {
 			return fmt.Sprintf("**%d critical alerts are open.** Page the primary on call, then acknowledge them on the Alerts page. This notice is a `When`: it is here only while there are any.", e.Critical)
 		}},
 	},

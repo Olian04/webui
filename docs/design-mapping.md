@@ -54,7 +54,7 @@ into existence, and nothing is configured twice.
 | `Trend` | A figure's shape and how much it moved, in a cell or a read-only field: a change with an arrow and its sign, in three digits, in green or red by whether the way it moved is the good one, and a small line chart of a list of numbers as an SVG with its values in words as its name; sorted and filtered by the change |
 | `Editor.Language`, `Diff.Language` | The highlighting of the text, and for an editor that can be edited the language service that may be loaded for it |
 | `Editor.Context` | What an editable editor's language service is given besides the text, as files the page names by address and the browser fetches |
-| `Document.TrustedOrigins` | The origins a picture in the text is drawn from, and the only ones the page's content security policy lets the browser fetch from; any other picture is a link |
+| `Markdown.TrustedOrigins` | The origins a picture in the text is drawn from, and the only ones the page's content security policy lets the browser fetch from; any other picture is a link |
 | `Table.Export` | *Export* with two small links, CSV and JSON, in the footer: every row the sort and the filters keep, not the page on screen |
 | `Form.Title` / `Table.Title`, `Description` | The panel header text, and an information icon whose popover shows the description on hover and on focus |
 | accessor (`String`, `Int`, `Float`) in a `Form` | A labelled input |

@@ -45,7 +45,7 @@ func TestAMarkdownWithACodeBlockIsColouredWhenTheProgramHasNoEditor(t *testing.T
 		Load: func(context.Context) (doc, Loaded) {
 			return doc{Text: "Run it:\n\n```go\nfmt.Println(1)\n```\n"}, Ready()
 		},
-		Content: String[doc]{Label: "Text", Load: func(d doc) string { return d.Text }},
+		Content: Markdown[doc]{Label: "Text", Load: func(d doc) string { return d.Text }},
 	}}}}.Compile("/admin")
 	assert.NoError(t, err)
 

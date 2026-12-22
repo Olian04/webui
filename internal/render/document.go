@@ -25,7 +25,7 @@ type LoadedDocument struct {
 // LoadedDocument renders the text of a document panel. A link in it to a path in the app is
 // given the prefix the app is mounted at.
 func (r *Renderer) LoadedDocument(n *ir.Document, source string) LoadedDocument {
-	return LoadedDocument{Node: n, Result: markdown.Render(source, r.markdownOptions(n.TrustedOrigins))}
+	return LoadedDocument{Node: n, Result: markdown.Render(source, r.markdownOptions(n.Content.Origins))}
 }
 
 // markdownHTML is the text of a DisplayMarkdown field set as markup, which markdown leaves nothing in that could run.

@@ -31,9 +31,17 @@ var handbookFiles embed.FS
 // its img-src. A picture from anywhere else, such as the tracking pixel in the glossary, is
 // only a link.
 var (
-	HandbookText = webui.String[Handbook]{
+	HandbookText = webui.Markdown[Handbook]{
 		Label: "Handbook",
 		Load:  func(h Handbook) string { return h.Text },
+	}
+
+	// A Markdown names the origins that may serve a picture in its text: the pages of the handbook have pictures from two, and the page that compares the devices, which shows
+	// the same text, has none and so lets the browser fetch from nowhere else.
+	handbookPictures = webui.Markdown[Handbook]{
+		Label:          "Handbook",
+		Load:           HandbookText.Load,
+		TrustedOrigins: []string{"https://raw.githubusercontent.com", "https://pkg.go.dev"},
 	}
 
 	HandbookRunbook = handbookPage("/handbook", "runbook.md",
@@ -66,8 +74,6 @@ func handbookPanel(title, file, desc string) webui.Document[Handbook] {
 			}
 			return Handbook{Text: string(text)}, webui.Ready()
 		},
-		Content: HandbookText,
-
-		TrustedOrigins: []string{"https://raw.githubusercontent.com", "https://pkg.go.dev"},
+		Content: handbookPictures,
 	}
 }
