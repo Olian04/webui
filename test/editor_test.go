@@ -38,14 +38,14 @@ func loadSnippet(context.Context) (snippet, webui.Loaded) {
 
 // editorApp has one page, with the panel as its body, and records what was saved.
 func editorApp(body webui.View) http.Handler {
-	return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/e", View: body}}}.MustCompile("/admin")
+	return webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/e", View: body}}}.MustCompile("/admin")
 }
 
 func editorErrors(t *testing.T, body webui.View) string {
 	t.Helper()
 
 	var all string
-	for _, e := range compileErrors(t, webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/e", View: body}}}) {
+	for _, e := range compileErrors(t, webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/e", View: body}}}) {
 		all += e.Error() + "\n"
 	}
 	return all

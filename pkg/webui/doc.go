@@ -17,7 +17,7 @@
 //		IP = webui.String[Device]{Label: "IP", Load: func(d Device) string { return d.IP }}
 //	)
 //
-//	var Devices = webui.Page[webui.NoArgs]{
+//	var Devices = webui.Page[webui.None]{
 //		Path: "/device",
 //		View: webui.Table[Device]{
 //			Title: "Devices",
@@ -390,8 +390,8 @@
 //	View: webui.Stack{
 //		webui.Toolbar{
 //			Left: []webui.ToolbarItem{
-//				webui.Link[webui.NoArgs, NewDeviceArgs]{Label: "Create device", Role: webui.RolePrimary, Page: NewDevice, Args: newDeviceArgs},
-//				webui.Action[webui.NoArgs]{Label: "Sync now", Guard: canEdit, Run: syncNow},
+//				webui.Link[webui.None, NewDeviceArgs]{Label: "Create device", Role: webui.RolePrimary, Page: NewDevice, Args: newDeviceArgs},
+//				webui.Action[webui.None]{Label: "Sync now", Guard: canEdit, Run: syncNow},
 //			},
 //			Right: []webui.ToolbarItem{
 //				webui.Form[Health]{Title: "Collector", Load: loadHealth, Fields: []webui.Accessor[Health]{Status, Queue}},
@@ -405,11 +405,11 @@
 // no longer room for them all in a row, they flow from the left in rows, as one group,
 // the Left ones first.
 //
-// An [Action] of [NoArgs] is a button that posts, and its Run says how it ended with an
+// An [Action] of [None] is a button that posts, and its Run says how it ended with an
 // [Outcome], as any action does. It has no subject: a toolbar has no model to give it, and an
 // Action or a [Link] of anything else does not compile. Its Guard decides whether the visitor
 // may, and the same check draws the button or leaves it out, and refuses the request (see
-// Controls that a visitor may not use). A [Link] of [NoArgs] is a button that goes to another
+// Controls that a visitor may not use). A [Link] of [None] is a button that goes to another
 // page, with a Label and a Role, built from the request; it is a real link, so it works in a
 // new tab and with a keyboard, and it is left out for a visitor whom the page it leads to
 // refuses. A toolbar whose controls are all left out is not drawn.
@@ -430,12 +430,12 @@
 // # Actions in a panel's head
 //
 // Every panel but a toolbar has a HeadActions field: the buttons and links for the panel as a whole, drawn small at the right of its title. They are a toolbar's items, an
-// [Action] or a [Link] of [NoArgs] (a [Form] is not one), with the same Guard, Confirm and Role, and have no subject: what they need of the page they read from the request, as a toolbar's do.
+// [Action] or a [Link] of [None] (a [Form] is not one), with the same Guard, Confirm and Role, and have no subject: what they need of the page they read from the request, as a toolbar's do.
 //
 //	webui.Table[Alert]{
 //		Title: "Alerts",
 //		HeadActions: []webui.ToolbarItem{
-//			webui.Action[webui.NoArgs]{Label: "Silence all", Confirm: "Silence every open alert?", Run: silenceAll},
+//			webui.Action[webui.None]{Label: "Silence all", Confirm: "Silence every open alert?", Run: silenceAll},
 //		},
 //		...
 //	}
@@ -797,7 +797,7 @@
 // the other's variable. Declare the path of the page that is linked back to as a
 // [PageID] constant, which is not a variable, and name that:
 //
-//	const DevicesPath webui.PageID[webui.NoArgs] = "/device"
+//	const DevicesPath webui.PageID[webui.None] = "/device"
 //
 // # Search
 //
@@ -927,7 +927,7 @@
 //
 // Steps are what belongs to an item, in order, drawn under it: a job and the calls it made, a deploy and its stages. A Feed[M, S] has a Steps from an item to its steps, and the fields whose
 // names begin with Step are the accessors that read one step (StepHeadline, StepBadge, StepMeta), so a step is shown as an item's headline and facts are, and a Feed with Steps is a list of
-// lists. A Feed that has no steps names NoSteps as its S. Calls that ran side by side are the steps of an item that says so. A step is one level and has no steps or buttons of its own: what a
+// lists. A Feed that has no steps names None as its S. Calls that ran side by side are the steps of an item that says so. A step is one level and has no steps or buttons of its own: what a
 // visitor can do is done to the item.
 //
 // Time says when an item happened, and StepTime when a step did: an accessor for a moment (a [Time] whose Format can say "3 min ago", or an [OptionalTime]), drawn at the right of the head, before the

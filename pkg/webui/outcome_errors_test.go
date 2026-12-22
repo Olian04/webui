@@ -25,7 +25,7 @@ func TestAnOutcomeThatIsWrongIsNamed(t *testing.T) {
 	assert.True(t, errors.Is(err, ErrRejectModel))
 
 	// A redirect whose Open failed: what failed is in the chain.
-	_, err = lowerOutcome[outcomeModel](Success("x").Then(Open(context.Background(), PageID[NoArgs]("/p"), NoArgs{})))
+	_, err = lowerOutcome[outcomeModel](Success("x").Then(Open(context.Background(), PageID[None]("/p"), None{})))
 	assert.True(t, errors.Is(err, ErrNoApp))
 }
 

@@ -35,7 +35,7 @@ var (
 
 // A Form whose Submit has no Run is read-only: no submit button, and every field
 // shown as a value. Here that is a status page, with a badge and a bar.
-var System = webui.Page[webui.NoArgs]{
+var System = webui.Page[webui.None]{
 	Path: "/system",
 	View: SystemStatus,
 }
@@ -57,9 +57,9 @@ var (
 
 // The audit log is for editors. The page Guard runs before anything is loaded: as
 // a viewer the page is the "Not permitted" state, and the log was never read.
-var Audit = webui.Page[webui.NoArgs]{
+var Audit = webui.Page[webui.None]{
 	Path:  "/audit",
-	Guard: canEdit[webui.NoArgs],
+	Guard: canEdit[webui.None],
 	View: webui.Table[AuditEntry]{
 		Title:       "Audit log",
 		Description: "A CursorLoader: a source that pages by a cursor and hands out its rows newest first, in its own order. A cursor continues one sequence, so there are no filters, and a column sorts only the page on screen: the next page continues the sequence and is ordered within itself.",

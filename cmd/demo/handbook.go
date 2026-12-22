@@ -47,8 +47,8 @@ var (
 )
 
 // handbookPage is a page of the handbook: the text of a file, in a Markdown.
-func handbookPage(path webui.PageID[webui.NoArgs], file, desc string) webui.Page[webui.NoArgs] {
-	return webui.Page[webui.NoArgs]{
+func handbookPage(path webui.PageID[webui.None], file, desc string) webui.Page[webui.None] {
+	return webui.Page[webui.None]{
 		Path: path,
 		View: handbookPanel("Handbook", file, desc),
 	}

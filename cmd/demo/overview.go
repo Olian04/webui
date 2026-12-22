@@ -12,7 +12,7 @@ import (
 // collector's status in a toolbar, and below it four panels in two Splits, two to a row (two tables that page, sort and filter, a table of another model,
 // and a form), each declared as it would be on a page of its own. It has no Nav of its own: the brand in the sidebar and the first breadcrumb both lead here.
 // Without such a page the root goes to the first page it can find that needs no arguments, with no message.
-var Overview = webui.Page[webui.NoArgs]{
+var Overview = webui.Page[webui.None]{
 	Path: "/",
 	View: webui.Stack{
 		OverviewToolbar,
@@ -98,11 +98,11 @@ var OverviewToolbar = webui.Toolbar{
 	},
 	Right: []webui.ToolbarItem{
 		webui.Form[SyncJob]{Title: "Sync", Load: loadSync, Fields: []webui.Accessor[SyncJob]{overviewSyncState}},
-		webui.Action[webui.NoArgs]{
+		webui.Action[webui.None]{
 			Label: "Sync now", Role: webui.RolePrimary,
 			Confirm: "Sync every device now? It reads each one and may take a while.",
-			Guard:   canEdit[webui.NoArgs],
-			Run: func(context.Context, webui.NoArgs) (webui.Outcome, error) {
+			Guard:   canEdit[webui.None],
+			Run: func(context.Context, webui.None) (webui.Outcome, error) {
 				service.StartSync() // it goes on in the background, and the toolbar follows it
 				return webui.Success("Sync started"), nil
 			},

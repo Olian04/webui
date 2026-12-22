@@ -37,7 +37,7 @@ into existence, and nothing is configured twice.
 | `Columns` / `Column.Weight` | One row of columns of unequal width, each as wide as its weight says; never narrower than 280px, so the last columns of a row that cannot hold them wrap to a row below |
 | `When` | One child, drawn only while a condition on a model that its `Load` reads holds (a `Bool` accessor says so), and nothing when it does not. What it hides is out of reach of a refresh, a post and an export |
 | `Tabs` / `Tab.Label` | The tab strip; the selection is view state in the address (`tabs.tab`) |
-| `HeadActions` | On every panel but a `Toolbar`: the buttons and links, an `Action` or a `Link` of `NoArgs` as a toolbar has them, at the right of the panel's title, small, in order, before the refresh note. A button posts to the panel as `head:<position>`; a `Guard` hides or disables it, and a `Link` to a page the visitor may not open is left out. A `Form` is not allowed. As any action, it ends in a redirect to the page |
+| `HeadActions` | On every panel but a `Toolbar`: the buttons and links, an `Action` or a `Link` of `None` as a toolbar has them, at the right of the panel's title, small, in order, before the refresh note. A button posts to the panel as `head:<position>`; a `Guard` hides or disables it, and a `Link` to a page the visitor may not open is left out. A `Form` is not allowed. As any action, it ends in a redirect to the page |
 | `Toolbar` | A row of controls with no frame: buttons, links and the values of its forms' models, read-only, wrapping, with the buttons and the values' bottoms aligned. No inputs and no form of its own beyond the buttons'. The toolbar is a panel (`data-view`), so it refreshes as a panel does, with `data-refresh-after` and says nothing in the row |
 | `Form` | One panel containing a form and a footer with its submit |
 | `Table` | One panel containing a table and a pagination footer |
@@ -475,7 +475,7 @@ critical role.
 ### `Toolbar` → controls for the page
 
 A button is the same button as a form's, in the same three roles, small, left out or disabled with its reason as its `Guard`
-says; it is an `Action[NoArgs]`, with no subject. A `Link[NoArgs, B]` in a toolbar is the same button as an anchor, left out when the page it
+says; it is an `Action[None]`, with no subject. A `Link[None, B]` in a toolbar is the same button as an anchor, left out when the page it
 leads to refuses the visitor. A toolbar with nothing left to draw is not drawn. A `Form` in a toolbar is a group (`role="group"`, named by its
 `Title`) of the values of the model it loads: each accessor's label (dim, with a colon) and the value as a read-only form field shows it (badges, a
 number with its `Format`, a link, a dash for nothing), with its `Help` in the popover beside the label. A `Store` on it does nothing, and there is

@@ -47,7 +47,7 @@ type Link[M, A any] struct {
 	// Page is the destination: a [Page] with arguments A, or its [PageID].
 	Page PageRef[A]
 
-	// Args builds the destination's arguments from a row, or, in a [Toolbar], from the request, where the page's are [ArgsOf]: a toolbar's link has no subject, and is a Link of [NoArgs].
+	// Args builds the destination's arguments from a row, or, in a [Toolbar], from the request, where the page's are [ArgsOf]: a toolbar's link has no subject, and is a Link of [None].
 	Args func(ctx context.Context, m M) A
 
 	// Label and Role are the button's text and style, in a [Toolbar], where a link is a button. A table's
@@ -139,7 +139,7 @@ func (l Link[M, A]) validateToolbarItem(v *viewValidator, at string, _ map[strin
 	l.validateLink(v)
 }
 
-// lowerToolbarItem is a toolbar's link: its Args are built with no subject, so what the runtime hands over is ignored, and the zero M, which is NoArgs,
+// lowerToolbarItem is a toolbar's link: its Args are built with no subject, so what the runtime hands over is ignored, and the zero M, which is None,
 // is what they are given.
 func (l Link[M, A]) lowerToolbarItem(ir.Pos, string) ir.ToolbarItem {
 	link := l.lowerLink()

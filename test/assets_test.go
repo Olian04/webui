@@ -180,7 +180,7 @@ func TestAnErrorPageIsCompressedAndARedirectIsNot(t *testing.T) {
 	assert.Equal(t, missing.Code, http.StatusNotFound)
 	assert.Contains(t, unzip(t, missing.Body.Bytes()), "Page not found")
 
-	root := gzipped(t, webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/a", View: webui.Stack{}}}, Navigation: []webui.NavItem{webui.NavPage{Page: webui.PageID[webui.NoArgs]("/a"), Label: "A"}}}.MustCompile("/admin"), "/admin/")
+	root := gzipped(t, webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/a", View: webui.Stack{}}}, Navigation: []webui.NavItem{webui.NavPage{Page: webui.PageID[webui.None]("/a"), Label: "A"}}}.MustCompile("/admin"), "/admin/")
 	assert.Equal(t, root.Code, http.StatusFound)
 	assert.Equal(t, root.Header().Get("Content-Encoding"), "")
 }

@@ -17,7 +17,7 @@ func ExamplePageID() {
 	type item struct{ ID, Name string }
 	type itemArgs struct{ ID string }
 
-	const listPath webui.PageID[webui.NoArgs] = "/item"
+	const listPath webui.PageID[webui.None] = "/item"
 
 	id := webui.String[item]{Label: "ID", Load: func(i item) string { return i.ID }}
 
@@ -31,14 +31,14 @@ func ExamplePageID() {
 			Fields: []webui.Accessor[item]{id},
 			Submit: webui.Action[item]{
 				Run: func(ctx context.Context, _ item) (webui.Outcome, error) {
-					return webui.Success("Saved").Then(webui.Open(ctx, listPath, webui.NoArgs{})), nil
+					return webui.Success("Saved").Then(webui.Open(ctx, listPath, webui.None{})), nil
 				},
 			},
 		},
 	}
 
 	// The list links forward to the detail page by its variable.
-	list := webui.Page[webui.NoArgs]{
+	list := webui.Page[webui.None]{
 		Path: listPath,
 		View: webui.Table[item]{
 			Loader: webui.RowsLoader[item]{Load: func(context.Context) ([]item, webui.Loaded) { return []item{{ID: "a", Name: "Alpha"}}, webui.Ready() }},

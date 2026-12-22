@@ -59,7 +59,7 @@ var ConfigDiff = webui.Diff[Config]{
 	Language:    lang.JSON,
 }
 
-var Configuration = webui.Page[webui.NoArgs]{
+var Configuration = webui.Page[webui.None]{
 	Path: "/config",
 	View: webui.Stack{ConfigEditor, ConfigDiff},
 }

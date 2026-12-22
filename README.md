@@ -57,7 +57,7 @@ var (
  IP = webui.String[Device]{Label: "IP", Load: func(d Device) string { return d.IP }}
 )
 
-var Devices = webui.Page[webui.NoArgs]{
+var Devices = webui.Page[webui.None]{
  Path: "/device",
  View: webui.Table[Device]{
   Title: "Devices",

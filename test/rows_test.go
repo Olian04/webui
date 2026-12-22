@@ -26,7 +26,7 @@ func rowsApp(load func(context.Context) ([]Device, webui.Loaded)) http.Handler {
 			return all, webui.Ready()
 		}
 	}
-	page := webui.Page[webui.NoArgs]{
+	page := webui.Page[webui.None]{
 		Path: "/device",
 		View: webui.Table[Device]{
 			Title:  "Devices",
@@ -140,7 +140,7 @@ func TestATableNeedsALoaderAndEachKindOfItNeedsItsLoad(t *testing.T) {
 	t.Parallel()
 
 	page := func(table webui.Table[Device]) webui.App {
-		return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/a", View: table}}}
+		return webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/a", View: table}}}
 	}
 	rows := func(context.Context) ([]Device, webui.Loaded) { return nil, webui.Ready() }
 	load := func(context.Context, webui.PagedQuery) (webui.PagedWindow[Device], webui.Loaded) {
@@ -166,7 +166,7 @@ func TestRowActionsWorkOverRows(t *testing.T) {
 	t.Parallel()
 
 	var acted []string
-	page := webui.Page[webui.NoArgs]{
+	page := webui.Page[webui.None]{
 		Path: "/device",
 		View: webui.Table[Device]{
 			Loader: webui.RowsLoader[Device]{Load: func(context.Context) ([]Device, webui.Loaded) {
@@ -205,7 +205,7 @@ func storageTable(rows bool) http.Handler {
 			return webui.PagedWindow[Device]{Items: items, Total: len(items)}, webui.Ready()
 		}, FilterBy: tbl.Columns}
 	}
-	return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/o", View: tbl}}}.MustCompile("")
+	return webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/o", View: tbl}}}.MustCompile("")
 }
 
 // classBoxes is the checkbox of each choice in the Class filter.

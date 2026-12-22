@@ -27,7 +27,7 @@ func ExampleFeed() {
 		{ID: "d1", Title: "Deploy the api", State: "done", Stages: []Stage{{"Build", "41s"}, {"Push", "9s"}}},
 		{ID: "d2", Title: "Migrate the schema", State: "waiting"},
 	}
-	page := webui.Page[webui.NoArgs]{
+	page := webui.Page[webui.None]{
 		Path: "/deploys",
 		View: webui.Feed[Deploy, Stage]{
 			Title: "Deploys",

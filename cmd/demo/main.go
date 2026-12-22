@@ -135,7 +135,7 @@ var Broken = webui.Page[brokenArgs]{Path: "/event/{when}", View: webui.Stack{}}
 
 // A Table is given one source of its rows, a Loader, and a Table that is given two cannot be written. This one is given a loader that has nothing to load with: Compile says so, with what to
 // set.
-var BrokenTable = webui.Page[webui.NoArgs]{
+var BrokenTable = webui.Page[webui.None]{
 	Path: "/broken/source",
 	View: webui.Table[Device]{
 		Title:   "Events",
@@ -148,7 +148,7 @@ var BrokenTable = webui.Page[webui.NoArgs]{
 type Note struct{ Text string }
 
 // A pattern is RE2, which has no lookahead, and this one has: Compile says so, and what to write instead.
-var BrokenPattern = webui.Page[webui.NoArgs]{
+var BrokenPattern = webui.Page[webui.None]{
 	Path: "/broken/pattern",
 	View: webui.Form[Note]{
 		Title: "A code",

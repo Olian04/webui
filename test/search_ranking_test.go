@@ -21,7 +21,7 @@ func titles(r searchResponse) []string {
 // resultsPages are a list page that is named label, and the page for one of its things, whose Search finds the given titles, each leading to
 // the page with its own argument, which is what makes them different results. They are listed under the list's name.
 func resultsPages(path, label string, titles ...string) (webui.Pages, []webui.NavItem) {
-	list := webui.Page[webui.NoArgs]{Path: webui.PageID[webui.NoArgs](path), View: webui.Stack{}}
+	list := webui.Page[webui.None]{Path: webui.PageID[webui.None](path), View: webui.Stack{}}
 	one := webui.Page[detailsArgs]{
 		Path: webui.PageID[detailsArgs](path + "/{id}"), View: webui.Stack{},
 		Search: func(context.Context, string, int) ([]webui.Hit[detailsArgs], error) {
@@ -84,7 +84,7 @@ func TestSearchRowsKeepsTheBestMatchesAndNotTheFirstOnes(t *testing.T) {
 	rows := []Device{{Id: "a-gate-b"}, {Id: "my gate"}, {Id: "gate"}, {Id: "gateway"}, {Id: "agate"}}
 	search := webui.SearchRows(
 		func(context.Context) ([]Device, webui.Loaded) { return rows, webui.Ready() },
-		func(d Device) webui.Hit[webui.NoArgs] { return webui.Hit[webui.NoArgs]{Title: d.Id} },
+		func(d Device) webui.Hit[webui.None] { return webui.Hit[webui.None]{Title: d.Id} },
 		searchID,
 	)
 	got, err := search(context.Background(), "gate", 3)
@@ -102,7 +102,7 @@ func TestSearchRowsKeepsTheBestMatchesAndNotTheFirstOnes(t *testing.T) {
 func TestThereIsNoSearchBoxWhenNoPageHasASearch(t *testing.T) {
 	t.Parallel()
 
-	without := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/a", View: webui.Stack{}}}}.MustCompile("/admin")
+	without := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/a", View: webui.Stack{}}}}.MustCompile("/admin")
 	none := pageOf(t, without, "/admin/a")
 	assert.Equal(t, len(none.ByRole("search", "")), 0)
 	for _, absent := range []string{"data-palette-input", "data-palette", "data-search-url"} {

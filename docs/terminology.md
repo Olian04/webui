@@ -33,10 +33,11 @@ A page's View is a panel or a layout. There is no other kind, so a new kind of V
 | **model** (`M`) | The value a panel's `Load` returns and its accessors read. | One per panel. A `When`'s `Load` reads one for its condition. |
 | **row**, **item**, **day** | A model as a `Table`, `Cards` or `Feed`, or a `Calendar` shows it. | Use the word of the panel; `model` where it is the same for all. |
 | **file** | A file a visitor sent is a `FileHandle` (to a `File` and to a `FileUpload`); a file the app holds is a `FileInfo`. | `File`, `FileUpload`, `FileHandle`, `FileInfo`, `FileKind` | Upload |
-| **step** | What belongs to one item of a `Feed`, in order, drawn under it: a job's call, a deploy's stage. One level. | `Feed.Steps`, `Feed.StepHeadline` and the other `Step…` fields, `NoSteps`, `ir.Steps` | Event (that is `observe`'s), child, group |
+| **step** | What belongs to one item of a `Feed`, in order, drawn under it: a job's call, a deploy's stage. One level. | `Feed.Steps`, `Feed.StepHeadline` and the other `Step…` fields, `None`, `ir.Steps` | Event (that is `observe`'s), child, group |
 | **step detail** | What a step produced, behind a disclosure that is closed under it. | `Feed.StepDetail`, `ir.Steps.Detail` | Output (that is its usual label), log |
 | **time** (of an item) | When an item or a step of a `Feed` happened: a slot at the right of its head, before the badge. | `Feed.Time`, `Feed.StepTime`, `ir.Items.Time` | When (that is the conditional layout), date |
-| **subject** | What an action acts on: the row, the selected rows, the model, or the `FileHandle`. | `Action[S]`. A toolbar's action has none (`NoArgs`). |
+| **none** | The type for a generic parameter that has nothing to be about: a page without arguments, a control without a model, a Feed without steps. An alias of `struct{}`. | `None` | NoArgs, NoSteps (they were one idea under two names), Empty, Nothing |
+| **subject** | What an action acts on: the row, the selected rows, the model, or the `FileHandle`. | `Action[S]`. A toolbar's action has none (`None`). |
 | **accessor** | The one description of a value: how it is read, shown, edited and checked. | A **column** where a `Table` shows it, a **field** or **input** where a `Form` does. |
 | **Loader**, **Loaded** | Where a table's rows come from; how a `Load` ended (`Ready`, `Failed`, `RefreshAfter`). | |
 | **control** | An `Action`, a `Link` or an `Href`: what a row, an item or a day does when it is used. | `Control` is the interface. |

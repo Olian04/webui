@@ -27,7 +27,7 @@ var (
 
 // A page is a path and a body; the app lists it in its sidebar. This one is a table whose rows
 // are a slice; the library sorts, filters and pages them.
-var Devices = webui.Page[webui.NoArgs]{
+var Devices = webui.Page[webui.None]{
 	Path: "/device",
 	View: webui.Table[Device]{
 		Title:   "Devices",

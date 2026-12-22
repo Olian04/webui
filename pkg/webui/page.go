@@ -11,14 +11,15 @@ import (
 	"github.com/Olian04/webui/internal/ir"
 )
 
-// NoArgs is the argument type of a page with no path or query parameters, as in
-// Page[NoArgs].
-type NoArgs struct{}
+// None is the type to give wherever a generic parameter has nothing to be about, and it is an empty struct: the argument type of a page with no path or query parameters, as in
+// Page[None]; the subject of a control that has no model, such as an [Action] or a [Link] of a [Toolbar] or a panel's head; and the type of step of a [Feed] that has none, as in
+// Feed[Job, None]. It is an alias, so a struct{} is a None.
+type None = struct{}
 
 // PageID is a page's path, tied to its argument type. Declare one as a constant
 // when two pages link to each other:
 //
-//	const DevicesPath webui.PageID[webui.NoArgs] = "/device"
+//	const DevicesPath webui.PageID[webui.None] = "/device"
 //
 // and use it as the page's Path and, from the other page, in Open or Link. A
 // constant is not a package-level variable, so naming it does not make the pages

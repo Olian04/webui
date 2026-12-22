@@ -70,7 +70,7 @@ func metricsApp(reg prometheus.Registerer, loadErr, runErr error) http.Handler {
 				},
 			},
 		},
-		webui.Page[webui.NoArgs]{
+		webui.Page[webui.None]{
 			Path: "/things",
 			View: webui.Table[thing]{
 				Title: "Things",
@@ -82,7 +82,7 @@ func metricsApp(reg prometheus.Registerer, loadErr, runErr error) http.Handler {
 				Export:  true,
 			},
 		},
-	}, Navigation: []webui.NavItem{webui.NavPage{Page: webui.PageID[webui.NoArgs]("/things"), Label: "Things"}}}.MustCompile("/admin")
+	}, Navigation: []webui.NavItem{webui.NavPage{Page: webui.PageID[webui.None]("/things"), Label: "Things"}}}.MustCompile("/admin")
 }
 
 // gathered is every sample of a metric, as its labels and value: a histogram's is its count.
@@ -222,7 +222,7 @@ func TestAnAppCompiledAgainOrAnotherGivenTheSameRegistryCountsIntoTheSameMetrics
 	second := metricsApp(reg, nil, nil) // the same app again
 	serve(second, http.MethodGet, "/admin/thing/a")
 	serve(first, http.MethodGet, "/admin/thing/a") // and the first goes on counting too
-	other, err := webui.App{Observers: []observe.Observer{countInto(reg)}, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/", View: webui.Stack{}}}}.Compile("/admin")
+	other, err := webui.App{Observers: []observe.Observer{countInto(reg)}, Pages: webui.Pages{webui.Page[webui.None]{Path: "/", View: webui.Stack{}}}}.Compile("/admin")
 	assert.NoError(t, err)
 	serve(other, http.MethodGet, "/admin/")
 
@@ -239,7 +239,7 @@ func TestWrappingTheRegistryForEachAppKeepsTheirCountsApart(t *testing.T) {
 	one := prometheus.NewRegistry()
 	for _, name := range []string{"a", "b"} {
 		wrapped := prometheus.WrapRegistererWith(prometheus.Labels{"app": name}, one)
-		h, err := webui.App{Observers: []observe.Observer{countInto(wrapped)}, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/", View: webui.Stack{}}}}.Compile("/" + name)
+		h, err := webui.App{Observers: []observe.Observer{countInto(wrapped)}, Pages: webui.Pages{webui.Page[webui.None]{Path: "/", View: webui.Stack{}}}}.Compile("/" + name)
 		assert.NoError(t, err)
 		serve(h, http.MethodGet, "/"+name+"/")
 	}

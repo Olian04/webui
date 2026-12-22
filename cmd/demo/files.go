@@ -147,9 +147,9 @@ func fileNotePanel(path func(context.Context) []string) webui.Markdown[FileNote]
 }
 
 // FilesPath is the root of the files, a constant for the reason that AlertsPath is.
-const FilesPath webui.PageID[webui.NoArgs] = "/files"
+const FilesPath webui.PageID[webui.None] = "/files"
 
-var FilesRoot = webui.Page[webui.NoArgs]{
+var FilesRoot = webui.Page[webui.None]{
 	Path: FilesPath,
 	View: webui.Stack{
 		fileTable("Files", func(context.Context) []string { return nil }),
@@ -166,7 +166,7 @@ var FilesAt = webui.Page[FileArgs]{
 	Guard: func(ctx context.Context, a FileArgs) error {
 		if _, ok := lookup(a.Path); !ok {
 			return webui.NotFound(fmt.Sprintf("There is nothing at /%s.", strings.Join(a.Path, "/"))).
-				WithLink("Back to the files", webui.Open(ctx, FilesPath, webui.NoArgs{}))
+				WithLink("Back to the files", webui.Open(ctx, FilesPath, webui.None{}))
 		}
 		return nil
 	},

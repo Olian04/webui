@@ -141,10 +141,10 @@ func TestASidebarLabelWiderThanTheSidebarIsWholeInItsTitle(t *testing.T) {
 	t.Parallel()
 
 	h := webui.App{Brand: webui.Brand{Name: "A name that is far too long for the sidebar to hold"}, Pages: webui.Pages{
-		webui.Page[webui.NoArgs]{Path: "/a", View: webui.Stack{}},
+		webui.Page[webui.None]{Path: "/a", View: webui.Stack{}},
 	}, Navigation: []webui.NavItem{
 		webui.NavGroup{Label: "A caption that is far too long for the sidebar to hold", Items: []webui.NavItem{
-			webui.NavPage{Page: webui.PageID[webui.NoArgs]("/a"), Label: "An entry that is far too long for the sidebar to hold"},
+			webui.NavPage{Page: webui.PageID[webui.None]("/a"), Label: "An entry that is far too long for the sidebar to hold"},
 		}},
 	}}.MustCompile("/admin")
 	body := serve(h, http.MethodGet, "/admin/a").Body.String()

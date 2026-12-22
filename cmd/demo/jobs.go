@@ -216,14 +216,14 @@ func jobDecision(label string, role webui.Role, approve bool) webui.Action[JobRu
 }
 
 // JobLog is the page of the job log. Its job is to run a check, which starts a job that goes on in the background and which the panel follows.
-var JobLog = webui.Page[webui.NoArgs]{
+var JobLog = webui.Page[webui.None]{
 	Path: "/jobs",
 	View: webui.Feed[JobRun, JobStep]{
 		Title:       "Job log",
 		Description: "A Feed: the jobs in the order they were started, each with its status, the steps it took, and the buttons that act on it. While a job goes on the panel asks for itself again, and Pause stops that.",
-		HeadActions: []webui.ToolbarItem{webui.Action[webui.NoArgs]{
-			Label: "Run a check", Role: webui.RolePrimary, Guard: canEdit[webui.NoArgs],
-			Run: func(context.Context, webui.NoArgs) (webui.Outcome, error) {
+		HeadActions: []webui.ToolbarItem{webui.Action[webui.None]{
+			Label: "Run a check", Role: webui.RolePrimary, Guard: canEdit[webui.None],
+			Run: func(context.Context, webui.None) (webui.Outcome, error) {
 				j := jobs.Start()
 				return webui.Success("Started " + j.Title), nil
 			},

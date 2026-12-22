@@ -46,7 +46,7 @@ func ExampleTable() {
 		},
 	}
 
-	list := webui.Page[webui.NoArgs]{
+	list := webui.Page[webui.None]{
 		Path: "/device",
 		View: webui.Table[device]{
 			Title:  "Devices",
@@ -90,7 +90,7 @@ func ExampleTable_id() {
 		Loader:  webui.RowsLoader[device]{Load: func(context.Context) ([]device, webui.Loaded) { return []device{{"dev_1", "today"}}, webui.Ready() }},
 		Columns: []webui.Accessor[device]{seen},
 	}
-	handler := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/device", View: table}}}.MustCompile("/admin")
+	handler := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/device", View: table}}}.MustCompile("/admin")
 
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/device", nil))

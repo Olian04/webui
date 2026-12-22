@@ -39,7 +39,7 @@ func loaderApp(source string) (http.Handler, *webui.PagedQuery) {
 			return webui.PagedWindow[Device]{Items: devices, Total: len(devices)}, webui.Ready()
 		}, SortBy: []webui.Accessor[Device]{loID, loOcc}, FilterBy: []webui.Accessor[Device]{loID, loIP}}
 	}
-	return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/d", View: table}}}.MustCompile("/admin"), &last
+	return webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/d", View: table}}}.MustCompile("/admin"), &last
 }
 
 // A PagedLoader's lists decide: a column it does not list has no sort link and no filter, and what the address asks of it never reaches the source.

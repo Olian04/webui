@@ -54,11 +54,11 @@ func blobs() []blob {
 }
 
 func blobApp() http.Handler {
-	return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{
+	return webui.App{Pages: webui.Pages{webui.Page[webui.None]{
 		Path: "/b",
 		Search: webui.SearchRows(
 			func(context.Context) ([]blob, webui.Loaded) { return blobs(), webui.Ready() },
-			func(b blob) webui.Hit[webui.NoArgs] { return webui.Hit[webui.NoArgs]{Title: b.Name} },
+			func(b blob) webui.Hit[webui.None] { return webui.Hit[webui.None]{Title: b.Name} },
 			blobName, blobSize, blobPct,
 		),
 		View: webui.Table[blob]{
@@ -181,7 +181,7 @@ func TestAFieldThatCanBeEditedHoldsTheValueAndOneThatCannotReadsAsItsFormat(t *t
 	var saved sized
 	editable := webui.Int[sized]{Label: "Size", Load: func(s sized) int { return s.Size }, Store: func(s *sized, v int) { s.Size = v }, Format: human}
 	readOnly := webui.Int[sized]{Label: "Was", Load: func(s sized) int { return s.Size }, Format: human}
-	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/s", View: webui.Form[sized]{
+	h := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/s", View: webui.Form[sized]{
 		Load:   func(context.Context) (sized, webui.Loaded) { return sized{Size: 1 << 20}, webui.Ready() },
 		Fields: []webui.Accessor[sized]{editable, readOnly},
 		Submit: webui.Action[sized]{Run: func(_ context.Context, s sized) (webui.Outcome, error) {
@@ -201,7 +201,7 @@ func TestALoadTableShowsTheFormatAndIsHandedTheValuesSort(t *testing.T) {
 	t.Parallel()
 
 	var asked webui.PagedQuery
-	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/l", View: webui.Table[blob]{
+	h := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/l", View: webui.Table[blob]{
 		Title: "Loaded",
 		Loader: webui.PagedLoader[blob]{Load: func(_ context.Context, q webui.PagedQuery) (webui.PagedWindow[blob], webui.Loaded) {
 			asked = q
@@ -222,7 +222,7 @@ func TestAFormatThatPanicsIsLoggedAndTheValueIsShownAsItIs(t *testing.T) {
 
 	var logged bytes.Buffer
 	broken := webui.Int[blob]{Label: "Size", Load: func(b blob) int { return b.Size }, Format: func(int) string { panic("boom") }}
-	h := webui.App{Logger: slog.New(slog.NewTextHandler(&logged, nil)), Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p", View: webui.Table[blob]{
+	h := webui.App{Logger: slog.New(slog.NewTextHandler(&logged, nil)), Pages: webui.Pages{webui.Page[webui.None]{Path: "/p", View: webui.Table[blob]{
 		Title:   "Broken",
 		Loader:  webui.RowsLoader[blob]{Load: func(context.Context) ([]blob, webui.Loaded) { return blobs(), webui.Ready() }},
 		Key:     func(b blob) string { return b.Name },

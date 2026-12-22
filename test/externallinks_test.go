@@ -17,7 +17,7 @@ func item(label, url string) webui.NavURL {
 }
 
 func linksApp(items ...webui.NavItem) http.Handler {
-	device := webui.Page[webui.NoArgs]{Path: "/device", View: webui.Stack{}}
+	device := webui.Page[webui.None]{Path: "/device", View: webui.Stack{}}
 	return webui.App{
 		Menu:       items,
 		Pages:      webui.Pages{device},

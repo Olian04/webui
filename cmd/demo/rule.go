@@ -43,7 +43,7 @@ var (
 	}
 )
 
-var PagingRule = webui.Page[webui.NoArgs]{
+var PagingRule = webui.Page[webui.None]{
 	Path: "/rule",
 	View: RuleEditor,
 }

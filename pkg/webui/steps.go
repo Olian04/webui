@@ -107,6 +107,3 @@ func (s stepsSpec[M, S]) lowerSteps() *ir.Steps {
 	}
 	return out
 }
-
-// NoSteps is the type of step of a [Feed] that has none: Feed[Job, NoSteps], as a page that takes no arguments is a Page[NoArgs].
-type NoSteps struct{}

@@ -142,9 +142,9 @@ var (
 // the list by DevicesPath; naming the variable Devices from the save action would
 // be an initialization cycle, because Devices already reaches that action through
 // Details. A constant is not a variable, so it is not.
-const DevicesPath webui.PageID[webui.NoArgs] = "/device"
+const DevicesPath webui.PageID[webui.None] = "/device"
 
-var Devices = webui.Page[webui.NoArgs]{
+var Devices = webui.Page[webui.None]{
 	Path: DevicesPath,
 	// A Toolbar is a row of controls for the page it is on, and not a panel: a Link to the page that makes a device and a button
 	// that does something.
@@ -156,17 +156,17 @@ var Devices = webui.Page[webui.NoArgs]{
 // it, and here it needs none. When the page is too narrow for both at the edges they flow together from the left.
 var DevicesToolbar = webui.Toolbar{
 	Left: []webui.ToolbarItem{
-		webui.Link[webui.NoArgs, webui.NoArgs]{
+		webui.Link[webui.None, webui.None]{
 			Label: "Create device", Role: webui.RolePrimary, Page: NewDevicePage,
-			Args: func(context.Context, webui.NoArgs) webui.NoArgs { return webui.NoArgs{} },
+			Args: func(context.Context, webui.None) webui.None { return webui.None{} },
 		},
 	},
 	Right: []webui.ToolbarItem{
-		webui.Action[webui.NoArgs]{
+		webui.Action[webui.None]{
 			Label:   "Sync now",
 			Confirm: "Sync every device now? It reads each one and may take a while.",
-			Guard:   canEdit[webui.NoArgs],
-			Run: func(context.Context, webui.NoArgs) (webui.Outcome, error) {
+			Guard:   canEdit[webui.None],
+			Run: func(context.Context, webui.None) (webui.Outcome, error) {
 				return webui.Success(fmt.Sprintf("Synced %d devices", service.Sync())), nil
 			},
 		},
@@ -208,9 +208,9 @@ var DevicesTable = webui.Table[Device]{
 // NewDevicePage is the form that makes a device: a Form of a model that is new, so what it loads is a zero Device. The
 // list's Link leads here, and a Cancel or a save returns to the list. The page is for editors: a viewer is refused it, and the
 // list does not offer them the Link.
-var NewDevicePage = webui.Page[webui.NoArgs]{
+var NewDevicePage = webui.Page[webui.None]{
 	Path:  "/device/new",
-	Guard: canEdit[webui.NoArgs],
+	Guard: canEdit[webui.None],
 	View: webui.Form[Device]{
 		Title:       "New device",
 		Description: "The same fields as a device's own form, over a device that does not exist yet.",
@@ -261,7 +261,7 @@ var Details = webui.Page[DeviceArgs]{
 	Guard: func(ctx context.Context, a DeviceArgs) error {
 		if _, ok := service.Device(a.ID); !ok {
 			return webui.NotFound(fmt.Sprintf("There is no device %q.", a.ID)).
-				WithLink("Back to the devices", webui.Open(ctx, DevicesPath, webui.NoArgs{}))
+				WithLink("Back to the devices", webui.Open(ctx, DevicesPath, webui.None{}))
 		}
 		return nil
 	},

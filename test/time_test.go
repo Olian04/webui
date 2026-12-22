@@ -52,9 +52,9 @@ func objectsApp(seen *webui.PagedQuery) http.Handler {
 		Fields: []webui.Accessor[object]{objModified, objCreated},
 	}
 	return webui.App{Pages: webui.Pages{
-		webui.Page[webui.NoArgs]{Path: "/rows", View: rows},
-		webui.Page[webui.NoArgs]{Path: "/load", View: load},
-		webui.Page[webui.NoArgs]{Path: "/one", View: detail},
+		webui.Page[webui.None]{Path: "/rows", View: rows},
+		webui.Page[webui.None]{Path: "/load", View: load},
+		webui.Page[webui.None]{Path: "/one", View: detail},
 	}}.MustCompile("")
 }
 
@@ -149,7 +149,7 @@ func editMoments(stored *object) http.Handler {
 			return webui.Success("Saved"), nil
 		}},
 	}
-	return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/edit", View: form}}}.MustCompile("")
+	return webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/edit", View: form}}}.MustCompile("")
 }
 
 func TestAMomentWithAStoreIsADateAndTimePickerInUTC(t *testing.T) {
@@ -236,7 +236,7 @@ func TestATimeThatIsRequiredRefusesAClearedPicker(t *testing.T) {
 			return webui.Success("Saved"), nil
 		}},
 	}
-	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/edit", View: form}}}.MustCompile("")
+	h := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/edit", View: form}}}.MustCompile("")
 
 	p := pageOf(t, h, "/edit")
 	f, _ := p.Field("f0")

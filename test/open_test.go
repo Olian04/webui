@@ -27,8 +27,8 @@ var openDetails = webui.Page[openArgs]{Path: "/device/{id}", View: webui.Stack{}
 // openApp is a page with one action, whose Run is what a test says, and a page for it to open. What it logs is in logs.
 func openApp(prefix string, run func(ctx context.Context) webui.Outcome) (h http.Handler, logs *bytes.Buffer) {
 	logs = &bytes.Buffer{}
-	start := webui.Page[webui.NoArgs]{Path: "/start", View: webui.Toolbar{Left: []webui.ToolbarItem{
-		webui.Action[webui.NoArgs]{Label: "Go", Run: func(ctx context.Context, _ webui.NoArgs) (webui.Outcome, error) { return run(ctx), nil }},
+	start := webui.Page[webui.None]{Path: "/start", View: webui.Toolbar{Left: []webui.ToolbarItem{
+		webui.Action[webui.None]{Label: "Go", Run: func(ctx context.Context, _ webui.None) (webui.Outcome, error) { return run(ctx), nil }},
 	}}}
 	return webui.App{Logger: slog.New(slog.NewTextHandler(logs, nil)), Pages: webui.Pages{start, openDetails}}.MustCompile(prefix), logs
 }

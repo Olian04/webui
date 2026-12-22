@@ -30,7 +30,7 @@ var cmds = []cmd{
 }
 
 func cmdsApp(cols ...webui.Accessor[cmd]) http.Handler {
-	return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/j", View: webui.Table[cmd]{
+	return webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/j", View: webui.Table[cmd]{
 		Title: "Jobs", Columns: cols, Export: true,
 		Loader: webui.RowsLoader[cmd]{Load: func(context.Context) ([]cmd, webui.Loaded) { return cmds, webui.Ready() }},
 	}}}}.MustCompile("/admin")
@@ -74,7 +74,7 @@ func TestACodeIsCheckedWhenTheAppCompiles(t *testing.T) {
 	table := func(c webui.Accessor[cmd]) string { return editorErrors(t, view(c)) }
 	accepted := func(c webui.Accessor[cmd]) {
 		t.Helper()
-		if _, err := (webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/e", View: view(c)}}}).Compile("/admin"); err != nil {
+		if _, err := (webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/e", View: view(c)}}}).Compile("/admin"); err != nil {
 			t.Errorf("Compile error = %v, want none", err)
 		}
 	}

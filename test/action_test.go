@@ -66,7 +66,7 @@ func newShop() *shop {
 		Rules: webui.NumberRules[int]{Max: new(100)},
 	}
 
-	var list webui.Page[webui.NoArgs]
+	var list webui.Page[webui.None]
 	details := webui.Page[detailsArgs]{
 		Path: "/device/{id}",
 		Guard: func(context.Context, detailsArgs) error {
@@ -100,7 +100,7 @@ func newShop() *shop {
 			},
 		},
 	}
-	list = webui.Page[webui.NoArgs]{
+	list = webui.Page[webui.None]{
 		Path: "/device",
 		View: webui.Table[Device]{
 			Title: "Devices",
@@ -292,15 +292,15 @@ func TestRedirectGoesWhereOpenSays(t *testing.T) {
 	t.Parallel()
 
 	s := newShop()
-	var list webui.Page[webui.NoArgs]
+	var list webui.Page[webui.None]
 	list.Path = "/device"
-	s.redirect = func(ctx context.Context) webui.Target { return webui.Open(ctx, list, webui.NoArgs{}) }
+	s.redirect = func(ctx context.Context) webui.Target { return webui.Open(ctx, list, webui.None{}) }
 	rec := post(s.h, "/admin/device/dev1", formValues("f1", "10.0.0.9", "f2", "5"))
 	assert.Equal(t, rec.Header().Get("Location"), "/admin/device")
 
 	// A page that is not mounted cannot be redirected to: that is a mistake in Run.
-	const gone webui.PageID[webui.NoArgs] = "/gone"
-	s.redirect = func(ctx context.Context) webui.Target { return webui.Open(ctx, gone, webui.NoArgs{}) }
+	const gone webui.PageID[webui.None] = "/gone"
+	s.redirect = func(ctx context.Context) webui.Target { return webui.Open(ctx, gone, webui.None{}) }
 	rec = post(s.h, "/admin/device/dev1", formValues("f1", "10.0.0.9", "f2", "5"))
 	assert.Equal(t, rec.Code, http.StatusSeeOther) // the cause is logged, and the page says something went wrong
 	assert.True(t, strings.Contains(page.Parse(t, follow(s.h, rec).Body.String()).Root().Text(), "Something went wrong"))

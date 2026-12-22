@@ -197,7 +197,7 @@ func Spec(t reflect.Type, template string) ([]ir.ArgSpec, []Problem) {
 	if t.Kind() != reflect.Struct {
 		return nil, []Problem{{
 			Detail: fmt.Sprintf("the argument type %s is not a struct", t),
-			Fix:    "Use a struct, or webui.NoArgs for a page without arguments.",
+			Fix:    "Use a struct, or webui.None for a page without arguments.",
 		}}
 	}
 

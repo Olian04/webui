@@ -20,7 +20,7 @@ type Rule struct {
 // A value that is code is a Code column: the server colours it as the page is built, so the colours are in the first paint and need no script and no editor. The
 // table sorts, filters and exports it by its text, never by the markup, and markup in the value is text.
 func ExampleCode() {
-	page := webui.Page[webui.NoArgs]{
+	page := webui.Page[webui.None]{
 		Path: "/rules",
 		View: webui.Table[Rule]{
 			Title: "Rules",

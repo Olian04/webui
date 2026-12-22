@@ -80,7 +80,7 @@ func TestSketchTypes(t *testing.T) {
 		},
 	}
 
-	var Devices = webui.Page[webui.NoArgs]{
+	var Devices = webui.Page[webui.None]{
 		Path: "/device",
 		View: webui.Table[Device]{
 			Loader: webui.PagedLoader[Device]{Load: func(_ context.Context, _ webui.PagedQuery) (webui.PagedWindow[Device], webui.Loaded) {

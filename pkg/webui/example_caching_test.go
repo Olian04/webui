@@ -83,7 +83,7 @@ func Example_caching() {
 		return rows, webui.Failed(err)
 	}
 
-	page := webui.Page[webui.NoArgs]{
+	page := webui.Page[webui.None]{
 		Path: "/devices",
 		View: webui.Stack{
 			// Rows is called on every page load, sort, filter and page change: all served from one listing.

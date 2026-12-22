@@ -18,15 +18,15 @@ import (
 
 type recordArgs struct{ ID string }
 
-const recordsPath webui.PageID[webui.NoArgs] = "/records"
+const recordsPath webui.PageID[webui.None] = "/records"
 
 // refusalApp is a list of records and a page for one of them, whose Guard refuses in the way that its id asks.
 func refusalApp(log *slog.Logger) http.Handler {
-	list := webui.Page[webui.NoArgs]{Path: recordsPath, View: webui.Stack{}}
+	list := webui.Page[webui.None]{Path: recordsPath, View: webui.Stack{}}
 	one := webui.Page[recordArgs]{
 		Path: "/records/{id}",
 		Guard: func(ctx context.Context, a recordArgs) error {
-			back := webui.Open(ctx, recordsPath, webui.NoArgs{})
+			back := webui.Open(ctx, recordsPath, webui.None{})
 			switch a.ID {
 			case "missing":
 				return webui.NotFound("There is no record missing.").WithLink("Back to the records", back)
@@ -44,7 +44,7 @@ func refusalApp(log *slog.Logger) http.Handler {
 		View: webui.Stack{
 			// Something that posts, so that the page has a POST to refuse.
 			webui.Toolbar{Left: []webui.ToolbarItem{
-				webui.Action[webui.NoArgs]{Label: "Close", Run: func(context.Context, webui.NoArgs) (webui.Outcome, error) { return webui.Outcome{}, nil }},
+				webui.Action[webui.None]{Label: "Close", Run: func(context.Context, webui.None) (webui.Outcome, error) { return webui.Outcome{}, nil }},
 			}},
 			webui.Table[Device]{
 				Title: "Events",
@@ -98,7 +98,7 @@ func TestAGuardThatReturnsAnyOtherErrorStillAnswers403(t *testing.T) {
 	assert.False(t, strings.Contains(refused.Root().AllText(), "ran before anything was loaded"))
 
 	// An error with no words of its own says that there is no access, and nothing else.
-	quiet := webui.Page[webui.NoArgs]{Path: "/quiet", View: webui.Stack{}, Guard: func(context.Context, webui.NoArgs) error { return errors.New("") }}
+	quiet := webui.Page[webui.None]{Path: "/quiet", View: webui.Stack{}, Guard: func(context.Context, webui.None) error { return errors.New("") }}
 	rec = serve(webui.App{Pages: webui.Pages{quiet}}.MustCompile("/admin"), http.MethodGet, "/admin/quiet")
 	assert.Equal(t, rec.Code, http.StatusForbidden)
 	assert.Equal(t, len(page.Parse(t, rec.Body.String()).ByText("You do not have access to this page.")), 1)
@@ -131,11 +131,11 @@ func TestAPanelWhoseLoadRefusesSaysSoAndThePageStays(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
-	stuff := webui.Page[webui.NoArgs]{Path: "/stuff", View: webui.Stack{
+	stuff := webui.Page[webui.None]{Path: "/stuff", View: webui.Stack{
 		webui.Table[Device]{
 			Title: "Gone",
 			Loader: webui.PagedLoader[Device]{Load: func(ctx context.Context, _ webui.PagedQuery) (webui.PagedWindow[Device], webui.Loaded) {
-				return webui.PagedWindow[Device]{}, webui.Failed(webui.NotFound("This device was deleted.").WithLink("See the others", webui.Open(ctx, recordsPath, webui.NoArgs{})))
+				return webui.PagedWindow[Device]{}, webui.Failed(webui.NotFound("This device was deleted.").WithLink("See the others", webui.Open(ctx, recordsPath, webui.None{})))
 			}},
 			Columns: []webui.Accessor[Device]{webui.String[Device]{Label: "ID", Load: func(d Device) string { return d.Id }}},
 		},
@@ -154,7 +154,7 @@ func TestAPanelWhoseLoadRefusesSaysSoAndThePageStays(t *testing.T) {
 			Columns: []webui.Accessor[Device]{webui.String[Device]{Label: "ID", Load: func(d Device) string { return d.Id }}},
 		},
 	}}
-	list := webui.Page[webui.NoArgs]{Path: recordsPath, View: webui.Stack{}}
+	list := webui.Page[webui.None]{Path: recordsPath, View: webui.Stack{}}
 	h := webui.App{Logger: slog.New(slog.NewTextHandler(&buf, nil)), Pages: webui.Pages{stuff, list}}.MustCompile("/admin")
 
 	rec := serve(h, http.MethodGet, "/admin/stuff")

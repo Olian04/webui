@@ -23,7 +23,7 @@ func refreshApp(say webui.Loaded) http.Handler {
 			}},
 		}
 	}
-	return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/s", View: webui.Stack{table("Job", say), table("Other", webui.Ready())}}}}.MustCompile("/admin")
+	return webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/s", View: webui.Stack{table("Job", say), table("Other", webui.Ready())}}}}.MustCompile("/admin")
 }
 
 // A panel whose Load says that it is not final says so, to the reader in its head and to script in an attribute, and only that panel does.
@@ -101,7 +101,7 @@ func TestEveryPanelWithALoadCanSayItIsNotFinal(t *testing.T) {
 
 	not := webui.Ready().RefreshAfter(4 * time.Second)
 	app := func(body webui.View) http.Handler {
-		return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/s", View: body}}}.MustCompile("/admin")
+		return webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/s", View: body}}}.MustCompile("/admin")
 	}
 	for name, h := range map[string]http.Handler{
 		"Rows": app(webui.Table[stock]{Title: "Items", Columns: stockCols, Loader: webui.RowsLoader[stock]{Load: func(context.Context) ([]stock, webui.Loaded) { return nil, not }}}),

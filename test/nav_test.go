@@ -16,8 +16,8 @@ import (
 )
 
 func navApp() http.Handler {
-	devices := webui.Page[webui.NoArgs]{Path: "/device", View: webui.Stack{}}
-	retention := webui.Page[webui.NoArgs]{Path: "/retention", View: webui.Stack{}}
+	devices := webui.Page[webui.None]{Path: "/device", View: webui.Stack{}}
+	retention := webui.Page[webui.None]{Path: "/retention", View: webui.Stack{}}
 	return webui.App{
 		Brand: webui.Brand{Name: "Acme"},
 		Navigation: []webui.NavItem{
@@ -52,9 +52,9 @@ func TestANavEntryWithoutAnIconHoldsTheEmptyPlaceOfOneAndSaysOnlyItsLabel(t *tes
 func TestTheBrandLinksToTheLandingPage(t *testing.T) {
 	t.Parallel()
 
-	devices := webui.Page[webui.NoArgs]{Path: "/device", View: webui.Stack{}}
+	devices := webui.Page[webui.None]{Path: "/device", View: webui.Stack{}}
 	h := webui.App{Brand: webui.Brand{Name: "Acme"}, Navigation: []webui.NavItem{webui.NavPage{Page: devices, Label: "Devices"}}, Pages: webui.Pages{
-		webui.Page[webui.NoArgs]{Path: "/", View: webui.Stack{}},
+		webui.Page[webui.None]{Path: "/", View: webui.Stack{}},
 		devices,
 	}}.MustCompile("/admin")
 	p := pageOf(t, h, "/admin/device")
@@ -77,8 +77,8 @@ func TestTheBrandLinksToTheFirstPageThatNeedsNoArgumentsWhenNothingIsInTheNaviga
 
 	type one struct{ ID string }
 	byID := webui.Page[one]{Path: "/device/{id}", View: webui.Stack{}}
-	locked := webui.Page[webui.NoArgs]{Path: "/locked", Guard: func(context.Context, webui.NoArgs) error { return errors.New("no") }, View: webui.Stack{}}
-	open := webui.Page[webui.NoArgs]{Path: "/overview", View: webui.Stack{}}
+	locked := webui.Page[webui.None]{Path: "/locked", Guard: func(context.Context, webui.None) error { return errors.New("no") }, View: webui.Stack{}}
+	open := webui.Page[webui.None]{Path: "/overview", View: webui.Stack{}}
 	h := webui.App{Pages: webui.Pages{byID, locked, open}}.MustCompile("/admin")
 
 	// No page declares an entry, so there is no sidebar: the brand is the first crumb, which leads where the sidebar's would.
@@ -107,12 +107,12 @@ func TestWithoutALandingPageTheRootGoesToTheFirstEntry(t *testing.T) {
 func TestAPageAtTheRootIsTheLandingPage(t *testing.T) {
 	t.Parallel()
 
-	devices := webui.Page[webui.NoArgs]{Path: "/device", View: webui.Stack{}}
+	devices := webui.Page[webui.None]{Path: "/device", View: webui.Stack{}}
 	h := webui.App{
 		Brand:      webui.Brand{Name: "Acme"},
 		Navigation: []webui.NavItem{webui.NavPage{Page: devices, Label: "Devices"}},
 		Pages: webui.Pages{
-			webui.Page[webui.NoArgs]{Path: "/", View: webui.Stack{}},
+			webui.Page[webui.None]{Path: "/", View: webui.Stack{}},
 			devices,
 		},
 	}.MustCompile("/admin")
@@ -147,8 +147,8 @@ func TestTheIconsAreInOneFileThatIsServedAndThereIsNoFont(t *testing.T) {
 // ancestryApp has pages at several depths, to see which entry a page lights.
 func ancestryApp() http.Handler {
 	var nav []webui.NavItem
-	page := func(path string, label string) webui.Page[webui.NoArgs] {
-		p := webui.Page[webui.NoArgs]{Path: webui.PageID[webui.NoArgs](path), View: webui.Stack{}}
+	page := func(path string, label string) webui.Page[webui.None] {
+		p := webui.Page[webui.None]{Path: webui.PageID[webui.None](path), View: webui.Stack{}}
 		if label != "" {
 			nav = append(nav, webui.NavPage{Page: p, Label: label})
 		}
@@ -189,11 +189,11 @@ func TestAPageWithItsOwnEntryLightsOnlyThat(t *testing.T) {
 
 // guardedNavApp has a guarded entry first in its section, and in the app.
 func guardedNavApp(allowed func(context.Context) error) http.Handler {
-	guarded := func(path webui.PageID[webui.NoArgs]) webui.Page[webui.NoArgs] {
-		return webui.Page[webui.NoArgs]{Path: path, Guard: func(ctx context.Context, _ webui.NoArgs) error { return allowed(ctx) }, View: webui.Stack{}}
+	guarded := func(path webui.PageID[webui.None]) webui.Page[webui.None] {
+		return webui.Page[webui.None]{Path: path, Guard: func(ctx context.Context, _ webui.None) error { return allowed(ctx) }, View: webui.Stack{}}
 	}
-	open := func(path webui.PageID[webui.NoArgs]) webui.Page[webui.NoArgs] {
-		return webui.Page[webui.NoArgs]{Path: path, View: webui.Stack{}}
+	open := func(path webui.PageID[webui.None]) webui.Page[webui.None] {
+		return webui.Page[webui.None]{Path: path, View: webui.Stack{}}
 	}
 	audit, system, device, secret := guarded("/audit"), open("/system"), open("/device"), guarded("/secret")
 	return webui.App{
@@ -241,8 +241,8 @@ func TestAHiddenEntryStillAnswers403ToItsAddressAndTheRootSkipsIt(t *testing.T) 
 func TestTheSidebarIsListedInTheOrderTheAppWritesItWithEntriesAndCategoriesAsTheyStand(t *testing.T) {
 	t.Parallel()
 
-	page := func(path webui.PageID[webui.NoArgs]) webui.Page[webui.NoArgs] {
-		return webui.Page[webui.NoArgs]{Path: path, View: webui.Stack{}}
+	page := func(path webui.PageID[webui.None]) webui.Page[webui.None] {
+		return webui.Page[webui.None]{Path: path, View: webui.Stack{}}
 	}
 	device, site, retention, ingest, home, about := page("/device"), page("/site"), page("/retention"), page("/ingest"), page("/home"), page("/about")
 	h := webui.App{
@@ -308,9 +308,9 @@ func TestWithNoEntryTheRootSendsYouToTheFirstPageThatNeedsNoArgumentsAndYouMayOp
 	t.Parallel()
 
 	type one struct{ ID string }
-	locked := webui.Page[webui.NoArgs]{Path: "/locked", Guard: func(context.Context, webui.NoArgs) error { return errors.New("no") }, View: webui.Stack{}}
+	locked := webui.Page[webui.None]{Path: "/locked", Guard: func(context.Context, webui.None) error { return errors.New("no") }, View: webui.Stack{}}
 	byID := webui.Page[one]{Path: "/device/{id}", View: webui.Stack{}} // needs an argument: not a start
-	open := webui.Page[webui.NoArgs]{Path: "/overview", View: webui.Stack{}}
+	open := webui.Page[webui.None]{Path: "/overview", View: webui.Stack{}}
 	h := webui.App{Pages: webui.Pages{byID, locked, open}}.MustCompile("/admin")
 
 	rec := serve(h, http.MethodGet, "/admin/")
@@ -322,7 +322,7 @@ func TestWithNoEntryTheRootSendsYouToTheFirstPageThatNeedsNoArgumentsAndYouMayOp
 func TestARootThatHasAPageIsServedWithNoRedirectAndNoWarning(t *testing.T) {
 	t.Parallel()
 
-	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/", View: webui.Stack{}}}}.MustCompile("/admin")
+	h := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/", View: webui.Stack{}}}}.MustCompile("/admin")
 	rec := serve(h, http.MethodGet, "/admin/")
 	assert.Equal(t, rec.Code, http.StatusOK)
 	assert.Equal(t, flashOfRoot(rec), "")

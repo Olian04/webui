@@ -8,7 +8,7 @@ import "github.com/Olian04/webui/internal/ir"
 // An item is a headline, a [Badge] beside it for its status, a line of small facts, the steps that belong to it, and the buttons of [Feed.Actions] at its foot. Its steps are the item's
 // own list, one level: a job is an item and its calls are its steps, and calls that ran side by side are the steps of an item that says so. An item and its steps are got from the
 // same model, so a Loader that returns the jobs is all the source there is. A step is an S and an item an M: [Feed.Steps] returns the steps of an item, and the accessors whose names begin
-// with Step read one step, so that a step is shown as an item's headline and facts are, with no markup to write. A Feed that has no steps names [NoSteps] as its S.
+// with Step read one step, so that a step is shown as an item's headline and facts are, with no markup to write. A Feed that has no steps names [None] as its S.
 //
 // It shows one page of what its Loader gives it, in the order the Loader gives it: the library does not decide which end of a sequence is the newest, so a source that wants the newest last
 // returns it last. A page is a [PageSize] of items (25 when that is left zero), with the footer of a table, a link to the same page of the app, so that it works without script; with script
@@ -34,7 +34,7 @@ type Feed[M, S any] struct {
 	// Description is a description, shown in a popover from an information icon beside the title.
 	Description string
 
-	// HeadActions are buttons and links in the panel's head, at the right of its title, for the panel as a whole: an [Action] or a [Link] of [NoArgs], as in a
+	// HeadActions are buttons and links in the panel's head, at the right of its title, for the panel as a whole: an [Action] or a [Link] of [None], as in a
 	// [Toolbar], and with the same Guard, Confirm and Role. They are not a menu: each is drawn, and an app that has more than a few has a Toolbar.
 	HeadActions []ToolbarItem
 
@@ -68,7 +68,7 @@ type Feed[M, S any] struct {
 	Time Accessor[M]
 
 	// Steps returns the steps of an item, all of them, in the order they are shown, drawn under it: the calls that a job made, the stages of a deploy, the checks of a run. A nil or empty
-	// slice is an item that has none, and a nil Steps is a Feed that has none, which names [NoSteps] as its S and sets no field that begins with Step. A step is one level: it has no steps of
+	// slice is an item that has none, and a nil Steps is a Feed that has none, which names [None] as its S and sets no field that begins with Step. A step is one level: it has no steps of
 	// its own, and no buttons; what a visitor can do is done to the item.
 	Steps func(M) []S
 

@@ -19,7 +19,7 @@ func timedPages(wait func(context.Context), names ...string) (webui.Pages, []web
 	var pages webui.Pages
 	var nav []webui.NavItem
 	for _, name := range names {
-		list := webui.Page[webui.NoArgs]{Path: webui.PageID[webui.NoArgs]("/" + name), View: webui.Stack{}}
+		list := webui.Page[webui.None]{Path: webui.PageID[webui.None]("/" + name), View: webui.Stack{}}
 		one := webui.Page[detailsArgs]{
 			Path: webui.PageID[detailsArgs]("/" + name + "/{id}"), View: webui.Stack{},
 			Search: func(ctx context.Context, _ string, _ int) ([]webui.Hit[detailsArgs], error) {

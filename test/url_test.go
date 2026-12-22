@@ -31,8 +31,8 @@ func linkApp(urls ...string) http.Handler {
 		Fields: []webui.Accessor[Device]{cols[2], cols[3]},
 	}
 	return webui.App{Pages: webui.Pages{
-		webui.Page[webui.NoArgs]{Path: "/list", View: table},
-		webui.Page[webui.NoArgs]{Path: "/one", View: detail},
+		webui.Page[webui.None]{Path: "/list", View: table},
+		webui.Page[webui.None]{Path: "/one", View: detail},
 	}}.MustCompile("")
 }
 
@@ -96,7 +96,7 @@ func TestARowClickCannotShareTheFirstColumnWithAURL(t *testing.T) {
 		RowClick: webui.Link[Device, detailsArgs]{Page: details, Args: func(_ context.Context, d Device) detailsArgs { return detailsArgs{Id: d.Id} }},
 		Columns:  []webui.Accessor[Device]{webui.URL[Device]{Label: "Site", Load: func(d Device) string { return d.Ip }}, formID},
 	}
-	errs := compileErrors(t, webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/a", View: table}, details}})
+	errs := compileErrors(t, webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/a", View: table}, details}})
 	refuses(t, errs[0].Error(), "URL", "column")
 }
 

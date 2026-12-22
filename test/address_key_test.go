@@ -26,7 +26,7 @@ func identifiedApp(label string) (http.Handler, *webui.PagedQuery) {
 			return webui.PagedWindow[queried]{Items: []queried{{Name: "x"}}, Total: 1}, webui.Ready()
 		}, SortBy: []webui.Accessor[queried]{qName, seen}, FilterBy: []webui.Accessor[queried]{seen}},
 	}
-	return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/t", View: table}}}.MustCompile("/admin"), &last
+	return webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/t", View: table}}}.MustCompile("/admin"), &last
 }
 
 func TestAColumnWithAnIDIsNamedByItWhateverItsLabelIs(t *testing.T) {
@@ -141,6 +141,6 @@ func TestWhatAnIDMustBeAndWhatItMustNotShare(t *testing.T) {
 }
 
 func compileOf(body webui.View) error {
-	_, err := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/e", View: body}}}.Compile("/admin")
+	_, err := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/e", View: body}}}.Compile("/admin")
 	return err
 }

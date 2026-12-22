@@ -152,7 +152,7 @@ type FirmwareChoice struct {
 // it arrives, and reads it from the Reader wherever it is to go, which for an app is an object store. Here it is hashed, as it is read, and only what it
 // was is kept: nothing of the file is held, in memory or on disk. The Guard is asked when the page is drawn, which is how a viewer sees a panel that is
 // disabled and says why, and again when the file arrives, which is what refuses a post that is made by hand.
-var FirmwarePage = webui.Page[webui.NoArgs]{
+var FirmwarePage = webui.Page[webui.None]{
 	Path: "/firmware",
 	View: webui.Stack{
 		webui.FileUpload[FirmwareChoice]{

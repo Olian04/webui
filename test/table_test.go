@@ -499,7 +499,7 @@ func TestATableWithNoPageSizePagesBy25(t *testing.T) {
 	t.Parallel()
 
 	var asked int
-	page := webui.Page[webui.NoArgs]{Path: "/device", View: webui.Table[Device]{
+	page := webui.Page[webui.None]{Path: "/device", View: webui.Table[Device]{
 		Loader: webui.PagedLoader[Device]{Load: func(_ context.Context, q webui.PagedQuery) (webui.PagedWindow[Device], webui.Loaded) {
 			asked = q.Limit
 			var all []Device
@@ -536,7 +536,7 @@ func TestATablesStateIsNamedByItsTitleAndAnUntitledOneIsTable(t *testing.T) {
 	t.Parallel()
 
 	var a, b webui.PagedQuery
-	page := webui.Page[webui.NoArgs]{Path: "/p", View: webui.Stack{viewTable("Open alerts", &a), viewTable("", &b)}}
+	page := webui.Page[webui.None]{Path: "/p", View: webui.Stack{viewTable("Open alerts", &a), viewTable("", &b)}}
 	h := webui.App{Pages: webui.Pages{page}}.MustCompile("")
 	serve(h, http.MethodGet, "/p?open-alerts.sort=id&table.sort=id&table.desc=true")
 
@@ -549,7 +549,7 @@ func TestTablesWithTheSameTitleOnScreenTogetherAreToldApartByANumber(t *testing.
 	t.Parallel()
 
 	var first, second webui.PagedQuery
-	page := webui.Page[webui.NoArgs]{Path: "/p", View: webui.Split{viewTable("Devices", &first), viewTable("Devices", &second)}}
+	page := webui.Page[webui.None]{Path: "/p", View: webui.Split{viewTable("Devices", &first), viewTable("Devices", &second)}}
 	h := webui.App{Pages: webui.Pages{page}}.MustCompile("")
 	serve(h, http.MethodGet, "/p?devices.sort=id&devices-2.offset=3")
 
@@ -565,7 +565,7 @@ func TestTheTablesOfOneTabsShareANameAndAnotherTabsIsNumbered(t *testing.T) {
 	// The same table in both panels of a Tabs keeps its state in both, since they are
 	// never shown together. A second Tabs is told apart by a number.
 	var outside, inA, inB, inOther webui.PagedQuery
-	page := webui.Page[webui.NoArgs]{Path: "/p", View: webui.Stack{
+	page := webui.Page[webui.None]{Path: "/p", View: webui.Stack{
 		viewTable("Events", &outside),
 		webui.Tabs{
 			{Label: "A", View: viewTable("Events", &inA)},

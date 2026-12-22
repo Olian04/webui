@@ -93,9 +93,9 @@ does, and they let you design before you look up names.
   look for a place in the library to put them, or to serve them from.
 - **A page of the program's own is a route, not a view.** The app is an `http.Handler`: a map or a scene is a route of the program beside it, which the program checks the visitor for, and a `NavURL` in the sidebar opens it. There is no panel that frames it.
 - **Page-level buttons, links and a few values are a `Toolbar`.** It is a row for the page, a panel with no frame and no type parameter: its buttons are
-  `Action[webui.NoArgs]` and `Link[webui.NoArgs, B]` (the page's arguments come from `webui.ArgsOf(ctx)`), and its values are a read-only `Form` of
+  `Action[webui.None]` and `Link[webui.None, B]` (the page's arguments come from `webui.ArgsOf(ctx)`), and its values are a read-only `Form` of
   a model that it loads, which may return `webui.Ready().RefreshAfter(d)` to have the toolbar asked for again. A toolbar takes no input: that is a `Form` panel.
-- **A button or link for one panel as a whole is its `HeadActions`.** Every panel but a toolbar has the field: the same `Action[webui.NoArgs]` and `Link[webui.NoArgs, B]` items as a toolbar (no `Form`), drawn at the right of its title. Its footer is the kind's own and is not added to.
+- **A button or link for one panel as a whole is its `HeadActions`.** Every panel but a toolbar has the field: the same `Action[webui.None]` and `Link[webui.None, B]` items as a toolbar (no `Form`), drawn at the right of its title. Its footer is the kind's own and is not added to.
 
 ## How to build an app
 
