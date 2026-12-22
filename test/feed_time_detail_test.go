@@ -33,11 +33,17 @@ var (
 	batchTitle = webui.String[batch]{Label: "Batch", Load: func(b batch) string { return b.Title }}
 )
 
-func batchFeed(rows []batch, steps webui.Steps[batch, leg], when webui.Accessor[batch]) webui.Feed[batch] {
-	return webui.Feed[batch]{
-		Title: "Batches", Headline: batchTitle, Key: func(b batch) string { return b.ID }, Time: when, Steps: steps,
+// batchFeed is a feed of batches with their legs, which set says more of.
+func batchFeed(rows []batch, set func(*webui.Feed[batch, leg])) webui.Feed[batch, leg] {
+	f := webui.Feed[batch, leg]{
+		Title: "Batches", Headline: batchTitle, Key: func(b batch) string { return b.ID },
+		Steps: func(b batch) []leg { return b.Phases }, StepHeadline: legName,
 		Loader: webui.RowsLoader[batch]{Load: func(context.Context) ([]batch, webui.Loaded) { return rows, webui.Ready() }},
 	}
+	if set != nil {
+		set(&f)
+	}
+	return f
 }
 
 func TestAFeedDrawsTheTimeOfAnItemAndAStepHappenedAtTheRightOfTheirHeadsAndAnOutputBehindADisclosure(t *testing.T) {
@@ -47,8 +53,7 @@ func TestAFeedDrawsTheTimeOfAnItemAndAStepHappenedAtTheRightOfTheirHeadsAndAnOut
 		{ID: "b1", Title: "Import", Started: at0, Phases: []leg{{"read", "42 rows", at0.Add(time.Minute)}, {"write", "", at0.Add(2 * time.Minute)}}},
 		{ID: "b2", Title: "Export"}, // no time and no steps
 	}
-	steps := webui.Steps[batch, leg]{Load: func(b batch) []leg { return b.Phases }, Headline: legName, Time: legTime, Detail: legLog}
-	rec := serve(editorApp(batchFeed(rows, steps, batchTime)), http.MethodGet, "/admin/e")
+	rec := serve(editorApp(batchFeed(rows, func(f *webui.Feed[batch, leg]) { f.Time, f.StepTime, f.StepDetail = batchTime, legTime, legLog })), http.MethodGet, "/admin/e")
 	assert.Equal(t, rec.Code, http.StatusOK)
 	body := rec.Body.String()
 	page.Parse(t, body)
@@ -71,8 +76,7 @@ func TestAFeedDrawsTheTimeOfAnItemAndAStepHappenedAtTheRightOfTheirHeadsAndAnOut
 func TestAFeedWithoutTimeOrDetailDrawsNeither(t *testing.T) {
 	t.Parallel()
 
-	steps := webui.Steps[batch, leg]{Load: func(b batch) []leg { return b.Phases }, Headline: legName}
-	rec := serve(editorApp(batchFeed([]batch{{ID: "b1", Title: "Import", Phases: []leg{{Name: "read"}}}}, steps, nil)), http.MethodGet, "/admin/e")
+	rec := serve(editorApp(batchFeed([]batch{{ID: "b1", Title: "Import", Phases: []leg{{Name: "read"}}}}, nil)), http.MethodGet, "/admin/e")
 	assert.Equal(t, rec.Code, http.StatusOK)
 	body := rec.Body.String()
 	assert.False(t, strings.Contains(body, `class="item-time"`))
@@ -83,21 +87,21 @@ func TestATimeOrADetailThatCannotBeDrawnIsACompileError(t *testing.T) {
 	t.Parallel()
 
 	rows := []batch{{ID: "b1", Title: "Import"}}
-	load := func(b batch) []leg { return b.Phases }
 	for name, tc := range map[string]struct {
-		body  webui.View
+		set   func(*webui.Feed[batch, leg])
 		names []string
 	}{
-		"a time with no load":   {batchFeed(rows, webui.Steps[batch, leg]{Load: load, Headline: legName}, webui.Time[batch]{Label: "Started"}), []string{"Feed.Time"}},
-		"a step time no load":   {batchFeed(rows, webui.Steps[batch, leg]{Load: load, Headline: legName, Time: webui.Time[leg]{Label: "Ended"}}, nil), []string{"Feed.Steps.Time"}},
-		"a detail with no load": {batchFeed(rows, webui.Steps[batch, leg]{Load: load, Headline: legName, Detail: webui.String[leg]{Label: "Output"}}, nil), []string{"Feed.Steps.Detail"}},
-		"a detail as a label of another": {batchFeed(rows, webui.Steps[batch, leg]{Load: load, Headline: legName,
-			Detail: webui.String[leg]{Label: "Phase", Load: legLog.Load}}, nil), []string{"Feed.Steps", "Phase"}},
+		"a time with no load":   {func(f *webui.Feed[batch, leg]) { f.Time = webui.Time[batch]{Label: "Started"} }, []string{"Feed.Time"}},
+		"a step time no load":   {func(f *webui.Feed[batch, leg]) { f.StepTime = webui.Time[leg]{Label: "Ended"} }, []string{"Feed.StepTime"}},
+		"a detail with no load": {func(f *webui.Feed[batch, leg]) { f.StepDetail = webui.String[leg]{Label: "Output"} }, []string{"Feed.StepDetail"}},
+		"a detail as a label of another": {func(f *webui.Feed[batch, leg]) {
+			f.StepDetail = webui.String[leg]{Label: "Phase", Load: legLog.Load}
+		}, []string{"Feed", "Phase"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			refuses(t, editorErrors(t, tc.body), tc.names...)
+			refuses(t, editorErrors(t, batchFeed(rows, tc.set)), tc.names...)
 		})
 	}
 }

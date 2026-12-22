@@ -20,7 +20,7 @@ type Deploy struct {
 // Stage is one thing that a deploy did.
 type Stage struct{ Name, Took string }
 
-// A Feed is items read in order and acted on. An item has a headline, a badge for its status, small facts, the Steps that belong to it, and Actions at its foot; the items are shown in
+// A Feed is items read in order and acted on. An item has a headline, a badge for its status, small facts, the steps that belong to it, and Actions at its foot; the items are shown in
 // the order the Loader gives them, and a Load that returns RefreshAfter has the panel asked for again, which is how a log is followed.
 func ExampleFeed() {
 	deploys := []Deploy{
@@ -29,7 +29,7 @@ func ExampleFeed() {
 	}
 	page := webui.Page[webui.NoArgs]{
 		Path: "/deploys",
-		View: webui.Feed[Deploy]{
+		View: webui.Feed[Deploy, Stage]{
 			Title: "Deploys",
 			Loader: webui.RowsLoader[Deploy]{Load: func(context.Context) ([]Deploy, webui.Loaded) {
 				return deploys, webui.Ready().RefreshAfter(2 * time.Second) // not final: asked for again
@@ -40,11 +40,9 @@ func ExampleFeed() {
 				{Value: "done", Label: "Done", Tone: webui.ToneOK}, {Value: "waiting", Label: "Waiting for approval", Tone: webui.ToneWarning},
 			}},
 			// What belongs to a deploy, in order, under it.
-			Steps: webui.Steps[Deploy, Stage]{
-				Load:     func(d Deploy) []Stage { return d.Stages },
-				Headline: webui.String[Stage]{Label: "Stage", Load: func(s Stage) string { return s.Name }},
-				Meta:     []webui.Accessor[Stage]{webui.String[Stage]{Label: "Took", Load: func(s Stage) string { return s.Took }}},
-			},
+			Steps:        func(d Deploy) []Stage { return d.Stages },
+			StepHeadline: webui.String[Stage]{Label: "Stage", Load: func(s Stage) string { return s.Name }},
+			StepMeta:     []webui.Accessor[Stage]{webui.String[Stage]{Label: "Took", Load: func(s Stage) string { return s.Took }}},
 			Actions: []webui.Control[Deploy]{webui.Action[Deploy]{
 				Label: "Approve",
 				Guard: func(_ context.Context, d Deploy) error {

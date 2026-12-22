@@ -37,7 +37,7 @@ var (
 	stageOutcome = webui.Select[stage, string]{Label: "Outcome", Load: func(c stage) []string { return []string{c.Outcome} }, Options: []webui.Option[string]{
 		{Value: "ok", Label: "OK"}, {Value: "failed", Label: "Failed", Tone: webui.ToneCritical},
 	}}
-	runSteps = webui.Steps[run, stage]{Load: func(j run) []stage { return j.Calls }, Headline: stageName, Badge: stageOutcome, Meta: []webui.Accessor[stage]{stageTook}}
+	runCalls = func(j run) []stage { return j.Calls }
 )
 
 var runs = []run{
@@ -50,10 +50,10 @@ func runRows(rows []run) webui.Loader[run] {
 	return webui.RowsLoader[run]{Load: func(context.Context) ([]run, webui.Loaded) { return rows, webui.Ready() }}
 }
 
-func runFeed(rows []run) webui.Feed[run] {
-	return webui.Feed[run]{
+func runFeed(rows []run) webui.Feed[run, stage] {
+	return webui.Feed[run, stage]{
 		Title: "Job log", Loader: runRows(rows), Headline: runTitle, Badge: runStatus, Key: func(j run) string { return j.ID },
-		Meta: nil, Steps: runSteps,
+		Steps: runCalls, StepHeadline: stageName, StepBadge: stageOutcome, StepMeta: []webui.Accessor[stage]{stageTook},
 	}
 }
 
@@ -165,24 +165,30 @@ func TestAFeedTakesAnyKindOfLoaderAndPagesItAsATableDoes(t *testing.T) {
 func TestAFeedThatCannotBeDrawnIsACompileError(t *testing.T) {
 	t.Parallel()
 
-	key := func(j run) string { return j.ID }
+	// A feed that is drawn, which each case spoils in one way.
+	with := func(spoil func(*webui.Feed[run, stage])) webui.View {
+		f := runFeed(runs)
+		spoil(&f)
+		return f
+	}
 	for name, tc := range map[string]struct {
 		body  webui.View
 		names []string
 	}{
-		"no loader":          {webui.Feed[run]{Headline: runTitle, Key: key}, []string{"Feed", "Loader"}},
-		"no headline":        {webui.Feed[run]{Loader: runRows(runs), Key: key}, []string{"Feed.Headline"}},
-		"no key":             {webui.Feed[run]{Loader: runRows(runs), Headline: runTitle}, []string{"Feed", "Key"}},
-		"steps with no load": {webui.Feed[run]{Loader: runRows(runs), Headline: runTitle, Key: key, Steps: webui.Steps[run, stage]{Headline: stageName}}, []string{"Feed.Steps", "Load"}},
-		"steps no headline":  {webui.Feed[run]{Loader: runRows(runs), Headline: runTitle, Key: key, Steps: webui.Steps[run, stage]{Load: runSteps.Load}}, []string{"Feed.Steps.Headline"}},
-		"a stage badge no load": {webui.Feed[run]{Loader: runRows(runs), Headline: runTitle, Key: key,
-			Steps: webui.Steps[run, stage]{Load: runSteps.Load, Headline: stageName, Badge: webui.Select[stage, string]{Label: "O"}}}, []string{"Feed.Steps.Badge", "Load"}},
-		"a stage badge with a store": {webui.Feed[run]{Loader: runRows(runs), Headline: runTitle, Key: key,
-			Steps: webui.Steps[run, stage]{Load: runSteps.Load, Headline: stageName, Badge: webui.Select[stage, string]{Label: "O", Load: stageOutcome.Load, Store: func(*stage, []string) {}, Options: stageOutcome.Options}}}, []string{"Feed.Steps.Badge", "Store"}},
-		"a stage shown twice": {webui.Feed[run]{Loader: runRows(runs), Headline: runTitle, Key: key,
-			Steps: webui.Steps[run, stage]{Load: runSteps.Load, Headline: stageName, Meta: []webui.Accessor[stage]{stageName}}}, []string{"Feed.Steps", "Call"}},
-		"an action with no key": {webui.Feed[run]{Loader: runRows(runs), Headline: runTitle,
-			Actions: []webui.Control[run]{webui.Action[run]{Label: "Go", Run: func(context.Context, run) (webui.Outcome, error) { return webui.Success("x"), nil }}}}, []string{"Feed"}},
+		"no loader":                 {with(func(f *webui.Feed[run, stage]) { f.Loader = nil }), []string{"Feed", "Loader"}},
+		"no headline":               {with(func(f *webui.Feed[run, stage]) { f.Headline = nil }), []string{"Feed.Headline"}},
+		"no key":                    {with(func(f *webui.Feed[run, stage]) { f.Key = nil }), []string{"Feed", "Key"}},
+		"step fields with no steps": {with(func(f *webui.Feed[run, stage]) { f.Steps = nil }), []string{"Feed.StepHeadline", "no Steps"}},
+		"steps no headline":         {with(func(f *webui.Feed[run, stage]) { f.StepHeadline = nil }), []string{"Feed.StepHeadline"}},
+		"a stage badge no load":     {with(func(f *webui.Feed[run, stage]) { f.StepBadge = webui.Select[stage, string]{Label: "O"} }), []string{"Feed.StepBadge", "Load"}},
+		"a stage badge with a store": {with(func(f *webui.Feed[run, stage]) {
+			f.StepBadge = webui.Select[stage, string]{Label: "O", Load: stageOutcome.Load, Store: func(*stage, []string) {}, Options: stageOutcome.Options}
+		}), []string{"Feed.StepBadge", "Store"}},
+		"a stage shown twice": {with(func(f *webui.Feed[run, stage]) { f.StepMeta = []webui.Accessor[stage]{stageName} }), []string{"Feed", "Call"}},
+		"an action with no key": {with(func(f *webui.Feed[run, stage]) {
+			f.Key = nil
+			f.Actions = []webui.Control[run]{webui.Action[run]{Label: "Go", Run: func(context.Context, run) (webui.Outcome, error) { return webui.Success("x"), nil }}}
+		}), []string{"Feed"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

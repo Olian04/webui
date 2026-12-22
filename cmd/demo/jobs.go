@@ -218,7 +218,7 @@ func jobDecision(label string, role webui.Role, approve bool) webui.Action[JobRu
 // JobLog is the page of the job log. Its job is to run a check, which starts a job that goes on in the background and which the panel follows.
 var JobLog = webui.Page[webui.NoArgs]{
 	Path: "/jobs",
-	View: webui.Feed[JobRun]{
+	View: webui.Feed[JobRun, JobStep]{
 		Title:       "Job log",
 		Description: "A Feed: the jobs in the order they were started, each with its status, the steps it took, and the buttons that act on it. While a job goes on the panel asks for itself again, and Pause stops that.",
 		HeadActions: []webui.ToolbarItem{webui.Action[webui.NoArgs]{
@@ -237,13 +237,16 @@ var JobLog = webui.Page[webui.NoArgs]{
 			}
 			return runs, webui.Ready()
 		}},
-		Headline: JobTitle,
-		Badge:    JobStatus,
-		Time:     JobStarted,
-		Key:      func(j JobRun) string { return j.ID },
-		Steps: webui.Steps[JobRun, JobStep]{
-			Load: func(j JobRun) []JobStep { return j.Steps }, Headline: StepName, Badge: StepOutcome, Time: StepEnded, Meta: []webui.Accessor[JobStep]{StepTook}, Detail: StepOutput,
-		},
-		Actions: []webui.Control[JobRun]{jobDecision("Approve", webui.RolePrimary, true), jobDecision("Deny", webui.RoleDestructive, false)},
+		Headline:     JobTitle,
+		Badge:        JobStatus,
+		Time:         JobStarted,
+		Key:          func(j JobRun) string { return j.ID },
+		Steps:        func(j JobRun) []JobStep { return j.Steps },
+		StepHeadline: StepName,
+		StepBadge:    StepOutcome,
+		StepTime:     StepEnded,
+		StepMeta:     []webui.Accessor[JobStep]{StepTook},
+		StepDetail:   StepOutput,
+		Actions:      []webui.Control[JobRun]{jobDecision("Approve", webui.RolePrimary, true), jobDecision("Deny", webui.RoleDestructive, false)},
 	},
 }

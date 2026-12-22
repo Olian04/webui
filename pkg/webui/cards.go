@@ -93,7 +93,7 @@ type itemsSpec[M any] struct {
 
 	// sequence is a feed, which is read in order, and steps are what an item of it holds: nil for none, and always nil for cards.
 	sequence bool
-	steps    StepsLike[M]
+	steps    stepsLike[M]
 	time     Accessor[M]
 }
 
@@ -147,7 +147,7 @@ func (s itemsSpec[M]) validate(v *viewValidator) {
 		checkAccessor[M](v, s.time, s.what+".Time", accessorSite{where: s.what + ".Time"}, map[string]bool{})
 	}
 	if s.steps != nil {
-		s.steps.validateSteps(v, s.what+".Steps")
+		s.steps.validateSteps(v, s.what)
 	}
 	posts := validateRowActions(v, s.what, s.actions)
 	if s.open != nil {

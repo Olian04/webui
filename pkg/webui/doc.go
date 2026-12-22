@@ -925,12 +925,13 @@
 // looks, a Feed is a sequence, and it shows its Loader's items in the order the Loader gives them: the library does not say which end is the newest. It is the item model of Cards (a
 // headline, a badge beside it for the status, small facts, and the buttons of Actions, with the same Open, Key and Loader rules), drawn as rows, with no picture, and with Steps.
 //
-// Steps are what belongs to an item, in order, drawn under it: a job and the calls it made, a deploy and its stages. Steps[M, E] has a Load from an item to its steps and the accessors
-// that read one step (a Headline, a Badge, Meta), so a step is shown as an item's headline and facts are, and a Feed with Steps is a list of lists. Calls that ran side by side are the
-// steps of an item that says so. A step is one level and has no steps or buttons of its own: what a visitor can do is done to the item.
+// Steps are what belongs to an item, in order, drawn under it: a job and the calls it made, a deploy and its stages. A Feed[M, S] has a Steps from an item to its steps, and the fields whose
+// names begin with Step are the accessors that read one step (StepHeadline, StepBadge, StepMeta), so a step is shown as an item's headline and facts are, and a Feed with Steps is a list of
+// lists. A Feed that has no steps names NoSteps as its S. Calls that ran side by side are the steps of an item that says so. A step is one level and has no steps or buttons of its own: what a
+// visitor can do is done to the item.
 //
-// Time says when an item happened, and a step's Time when it did: an accessor for a moment (a [Time] whose Format can say "3 min ago", or an [OptionalTime]), drawn at the right of the head, before the
-// badge, as a <time> element that holds the moment. It is shown and not sorted or filtered: a Feed is in the order its Loader gives. A step's Detail is what it produced, such as its output (a [Code],
+// Time says when an item happened, and StepTime when a step did: an accessor for a moment (a [Time] whose Format can say "3 min ago", or an [OptionalTime]), drawn at the right of the head, before the
+// badge, as a <time> element that holds the moment. It is shown and not sorted or filtered: a Feed is in the order its Loader gives. A step's StepDetail is what it produced, such as its output (a [Code],
 // a [Markdown] or a [String]), drawn under the step behind a disclosure that is closed and headed by its label; it works without script, and script keeps one that a reader has opened open when
 // the panel is replaced by a refresh.
 //
