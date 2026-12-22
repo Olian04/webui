@@ -210,7 +210,7 @@ design element.
   headline, the facts and the badge are, so it is an accessor (`Image[M]{Load}`): the same shape for every thing a card shows. It is the concrete type of `Cards.Image`, so a `String` there
   is a compile error, and an `Image` anywhere else a list of accessors is (a column, a form field, a `Group`) is refused, since a picture in a column is a question of sizing that is
   not asked yet (webui-y3t) and is additive. The trusted origins are the `Image`'s (`Image.TrustedOrigins`, and `Cards.TrustedOrigins` is gone): a picture's address is data, so which servers may serve it is a rule of the
-  picture, and one idea is one type. An earlier plan kept them on `Cards` as a policy of the panel (as `Markdown.TrustedOrigins` is, which stays: it is for the pictures inside a text); the owner
+  picture, and one idea is one type. An earlier plan kept them on `Cards` as a policy of the panel (as `Document.TrustedOrigins` is, which stays: it is for the pictures inside a text); the owner
   chose the picture. The page's content security policy is still the union of the origins of every picture on it. The audit of every exported func-typed field of `pkg/webui` kept the rest:
   `Calendar.Date` (positions an item on a day, which the calendar never shows), `Nav.Label` (the text of an entry for page arguments, not for a model, so a label, sort and filter do not
   apply), `Href.URL` (where a control leads, a destination: the `URL` accessor is for a link that is shown), `Key`, `Guard`, `Run`, `Args`, `Crumb`, `Search`, `Today`, every loader's `Load`,
@@ -641,7 +641,7 @@ design element.
   A `Load` now returns a `Loaded` beside the model, in place of the `error` it returned, as an action's `Run` returns an `Outcome`: `webui.Ready()`,
   `webui.Failed(err)` (a `Refusal` in it is still the visitor's to be told, and a failed load does not refresh), and `.RefreshAfter(d)`. The error was a
   native return value that could say only that it failed; a value of our own can say more as the library does, and `Loaded` is where the next thing a load can
-  say goes without another break. It is the return of a loader's `Load`, `Form.Load`, `Diff.Load`, `Markdown.Load`, `Editor.Load`
+  say goes without another break. It is the return of a loader's `Load`, `Form.Load`, `Diff.Load`, `Document.Load`, `Editor.Load`
   and `FileUpload.Load`, and of the rows that `SearchRows` takes, so that one function serves a table and its search. A source of options, an action's
   `Run` and an accessor's projection keep what they return. The panel (only its own, since panels are built at once and each has its own hint in the
   context) says so in its head and in `data-refresh-after`, the delay in whole seconds; with script `enhance.js` asks for that panel again after that time, with
@@ -1055,7 +1055,7 @@ design element.
   view tree does not have, and this is none of those: it is a declaration of the panel, drawn as written. Before it, a button for a panel as a whole had no place except a Toolbar beside it (a second, frameless panel), and the footers that some panels had (a table's pager, a form's Save)
   were the only controls a panel carried, each written by the kind. The items are those of a `Toolbar`, an `Action` or a `Link` of `NoArgs`, since a panel as a whole has no row to be the subject, so that one set of rules (Guard, Confirm, Role, what is posted and how the Guard decides what is drawn) holds for both and no
   third concept was added; a `Form` is not one (a panel's head has no room for values, and a form is a panel); an `Href` is not one either (a toolbar has none). The field is `HeadActions` and not `Actions` because a `Table` already has `Actions` for its rows. The buttons post in a form of their own at the head, as `head:<position>` with the panel's `_view`, before the dispatch on the panel's kind,
-  so that every kind has them (a `Markdown` and a `Diff` take no other post), and a page whose only buttons are in a head takes posts. As any action does, it ends in a redirect and the page is drawn again with its outcome. The head's form is never inside the body's, so a `Form` or a `FileUpload` posts its own and the head's separately. Only the head: the foot is each kind's (the pager, Save, Show more), so an app has one place to look and the kinds keep their conventions. Not done: actions in the foot, a menu or overflow, a `Form` or an `Href` in the head,
+  so that every kind has them (a `Document` and a `Diff` take no other post), and a page whose only buttons are in a head takes posts. As any action does, it ends in a redirect and the page is drawn again with its outcome. The head's form is never inside the body's, so a `Form` or a `FileUpload` posts its own and the head's separately. Only the head: the foot is each kind's (the pager, Save, Show more), so an app has one place to look and the kinds keep their conventions. Not done: actions in the foot, a menu or overflow, a `Form` or an `Href` in the head,
   moving the refresh note or the export links into the head, and a head that is the app's own markup. What it costs: a phone's head takes a second row when it has controls, and a panel that has many controls is a Toolbar's work.
 - **The navigation is one list on the app, and a page is a route.** `App.Navigation` is the sidebar and `App.Menu` the links behind the top bar's button, each a list of `NavItem`: a `NavPage` (a page whose path has no arguments, with a `Label` and an `Icon`), a `NavPages` (the entries of a page that has arguments, which was `Page.NavEntries`), a `NavURL` (an address, which was `ExternalLink`) and a `NavGroup` (a category, which was a `Section` string). The sidebar was the sum of the pages' `Nav` and of string matches on `Section`, with the icon and the order of a section in a third place (`App.Sections`) and the menu in a fourth (`ExternalLinks`, with its own `Section`); now it is read where it is written, in the order it is written, and a page says only what it is. `Link` and `Href` already name the row controls, and the entries are `Nav`-prefixed; `NavItem` is sealed like the other interfaces, and `NavPage.Page` is a `NavTarget` (a `Page` or a `PageID` of any argument type, refused when its path has arguments) because a page with query arguments only is still one address. A page in no entry lights its nearest ancestor's entry as before (now computed from the list), and a page's words in a breadcrumb, a search and a tab are those of its entry, the sidebar's first and then the menu's. A page is listed once in the sidebar (its highlight and its Guard are by path); it may be in the menu as well. A group holds entries and not groups (a compile error), and a `NavPages` is not allowed in the menu, which has no place for entries that are loaded. Not done: nesting, an ordering field on an entry (the list is the order), a `NavPage` of a page with path arguments, and the entries of a menu that are loaded. What it costs: a breaking change (`Page.Nav`, `Page.NavEntries`, `Nav`, `Nav.Section`, `App.Sections` and `App.ExternalLinks` are gone), and an entry is declared away from its page, so a page that is added needs its entry added to the list.
 - **A `NavPages` loads the arguments of its page, and a `Label` names each.** It was `Entries func(ctx) ([]NavEntry[A], error)`, where `NavEntry[A]{Args, Label}` was a record of its own beside the page: the page already says what an address is (`A`), so a list of free-form entries said the same thing twice and let the loader decide, per entry, what an entry is. Now the `NavPages` names a page and `Load` returns that page's addresses (`[]A`), so what it lists is addresses of that page by construction; the words are `Label func(A) string`, required, because the page's `Crumb` is one name for a page and cannot tell apart the entries a query-argument page lists ("All devices", "Stockholm", "Stockholm GPUs"), and an address that `Label` gives no words is left out as an entry without a label was. `Load` returns `Loaded` as every other `Load` does (a failure is `Failed(err)`, which was the error), and a `RefreshAfter` in it is ignored: a sidebar has nothing to ask again. `NavEntry[A]` is removed, not aliased.
@@ -1137,7 +1137,7 @@ design element.
   for the last panel. A reverse proxy that buffers a response only costs the gain (`X-Accel-Buffering: no` asks nginx not to).
   What the status is, is decided before the first byte, so a Guard that refuses is still a 403; after it a panel that panics or
   cannot be built is drawn as a panel that could not load, and logged, where it would have been a 500. A page whose head depends
-  on its panels (an editor, a diff or Markdown links its script and stylesheet) and a HEAD request are built whole. The
+  on its panels (an editor, a diff or a Document links its script and stylesheet) and a HEAD request are built whole. The
   `Server-Timing` header says how long the first of the page took; the status bar, drawn last, says how long
   all of it did.
 
@@ -1234,9 +1234,9 @@ design element.
   required message is made in the page, with the textarea hidden, as the required select's is, and the
   server asks as well.
 
-## Markdown
+## Document (the Markdown panel, renamed)
 
-- `Markdown` is a panel that reads one text of a model, with an accessor as `Diff` has
+- `Document` is a panel (it was `Markdown` until the name was given to the accessor that is read as markdown) that reads one text of a model, with an accessor as `Diff` has
   one, and has no Store: editing a text is an `Editor`'s job. It is rendered on the
   server, by goldmark (CommonMark and GitHub's extensions), so it needs no script and
   its markup is the same on every request.
@@ -1266,11 +1266,11 @@ design element.
   compared as a parsed origin, never as a string prefix: `cdn.example.com.evil.example`,
   `cdn.example.com@evil.example`, a backslash, a protocol-relative address and a
   subdomain are all other origins and stay links.
-- The policy is set per page, at compile time, from the origins of the Markdown panels and of the lists of items (`List`, `Cards`)
+- The policy is set per page, at compile time, from the origins of the Document panels and of the lists of items (`List`, `Cards`)
   the page declares, tabs that are not selected included. It is not computed while a
   request is served: the header is written before the body is built, and a panel
   refresh is a fetch inside a document that already has its policy. A page whose
-  Markdown names no origin has the library's policy byte for byte, and so has every
+  Document names no origin has the library's policy byte for byte, and so has every
   other page. Links get no such treatment: they were never behind a warning page, so
   a trusted origin changes nothing about them, and the library does not have an
   interstitial for untrusted links.
@@ -1299,7 +1299,7 @@ design element.
   - What it costs, for every app that links the library: about +4.0 MB of binary, about 5 ms and
     2.8 MB at start-up (the lexers are parsed at init), and the first render of a language
     compiles its lexer (11.5 ms for a document of seven blocks, then about 2 ms). There is no
-    cache of coloured text. **Revisit when** a Markdown is on a hot path and a profile shows chroma in it: then a bounded cache by language and text.
+    cache of coloured text. **Revisit when** a Document is on a hot path and a profile shows chroma in it: then a bounded cache by language and text.
   - The text that the copy button holds is the source as written, taken from the block with every tag removed.
   - No language service is ever offered, since the text cannot be edited.
 - goldmark is a runtime dependency of the library, beside templ and the Prometheus client. Writing a markdown
@@ -1402,7 +1402,7 @@ design element.
   for a post, an ignored parameter for an export), the condition is asked again for that request, and a failed `Load` counts as not holding. It is a gate that keeps what is drawn and what is allowed in step, as an action's `Guard` does for its button. It is not an authorization of the page, and an
   author who hides a Delete panel with a `When` must still give the action a `Guard`.
 - **Nothing is drawn when it does not hold:** no wrapper, so a `Stack` has no gap. A `Columns` cell is a wrapper of its own, so an empty one is hidden by `.col:empty`; a `Tabs` panel is a tab, so one with nothing in it is a blank tab, and the `When` belongs outside it.
-  A hidden editor, diff or Markdown still makes the page one that is built whole and not streamed, because that is decided from the declaration.
+  A hidden editor, diff or Document still makes the page one that is built whole and not streamed, because that is decided from the declaration.
 
 ## Columns
 

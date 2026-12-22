@@ -124,11 +124,11 @@ Inter, falling back to the system UI stack. One family; no display face.
 | Description             | 12.5 | 400                     | Text secondary |
 | Section (category)      | 13.5 | 400, 600 when open      | Text secondary, text when open |
 
-Addresses, payloads and code (the editor, a diff, a Markdown code block) use a monospace face at 12–12.5 in Text secondary. A table cell is not monospace, since no accessor can ask for it. Numeric columns
+Addresses, payloads and code (the editor, a diff, a Document's code block) use a monospace face at 12–12.5 in Text secondary. A table cell is not monospace, since no accessor can ask for it. Numeric columns
 use tabular figures and right alignment.
 
 Nothing is bold. 500 is the heaviest weight in the system; 600 appears only in full-page error headings and the status bar's two badges. The exception is the strong emphasis of a
-`Markdown` panel, which is 600: in running text 500 cannot be told from 400, and a
+`Document` panel, which is 600: in running text 500 cannot be told from 400, and a
 reader must be able to see what the author stressed.
 
 ---
@@ -357,9 +357,9 @@ its light or its dark theme.
 
 ### Text
 
-The rules for text (headings, paragraphs, lists, links, quotes, code) are one set, `prose.css`, which the build puts under `.md`: Markdown takes it, and tables are the grid's own.
+The rules for text (headings, paragraphs, lists, links, quotes, code) are one set, `prose.css`, which the build puts under `.md`: a Document takes it, and tables are the grid's own.
 
-A text set as Markdown is a panel with an article in it (`.md`): 14px on 1.6, in the panel's text colour, and
+A Document is a panel with an article in it (`.md`): 14px on 1.6, in the panel's text colour, and
 it works without script. It is markup from outside the design, so each element is given the look of its counterpart in the app,
 from the same tokens.
 
@@ -665,7 +665,7 @@ still waiting after it has stopped is the worse lie. Two consequences are part o
   the first of it did.
 
 With script off the page arrives the same way, since nothing here needs script.
-A page with an editor, a diff or Markdown is built whole, because its head depends on its panels, and so arrives as one
+A page with an editor, a diff or a Document is built whole, because its head depends on its panels, and so arrives as one
 piece.
 
 ---

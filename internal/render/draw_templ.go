@@ -5200,10 +5200,10 @@ func (r *Renderer) Diff(v LoadedDiff) templ.Component {
 	})
 }
 
-// Markdown renders a markdown panel as one panel: the text, set as markup. The text was
+// DocumentPanel renders a document panel as one panel: the text, set as markup. The text was
 // rendered by internal/markdown, which leaves nothing in it that could run, so it is
 // put in the page as it is.
-func (r *Renderer) Markdown(v LoadedMarkdown) templ.Component {
+func (r *Renderer) DocumentPanel(v LoadedDocument) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

@@ -114,7 +114,7 @@ func fileTable(title string, folder func(context.Context) []string) webui.Table[
 	}
 }
 
-// FileNote is the Markdown beside the table, about the path. Its links are paths in the
+// FileNote is the Document beside the table, about the path. Its links are paths in the
 // app, such as /files/logs, which are given the mount prefix.
 type FileNote struct{ Text string }
 
@@ -138,8 +138,8 @@ func fileNote(path []string) FileNote {
 	return FileNote{Text: text.String() + "\nBack to [all files](/files)."}
 }
 
-func fileNotePanel(path func(context.Context) []string) webui.Markdown[FileNote] {
-	return webui.Markdown[FileNote]{
+func fileNotePanel(path func(context.Context) []string) webui.Document[FileNote] {
+	return webui.Document[FileNote]{
 		Title:   "About this path",
 		Load:    func(ctx context.Context) (FileNote, webui.Loaded) { return fileNote(path(ctx)), webui.Ready() },
 		Content: FileNoteText,

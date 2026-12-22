@@ -166,7 +166,7 @@ func nodeTitle(n ir.Node) string {
 		return n.Title
 	case *ir.Diff:
 		return n.Title
-	case *ir.Markdown:
+	case *ir.Document:
 		return n.Title
 	case *ir.Items:
 		return n.Title

@@ -34,13 +34,13 @@ func TestAnEditorOrADiffWithoutTheCodeEditorIsACompileError(t *testing.T) {
 	}
 }
 
-// A Markdown whose code block names a language is coloured by the server, whether or not the program carries the editor: the page links no editor that is not there, and the
+// A Document whose code block names a language is coloured by the server, whether or not the program carries the editor: the page links no editor that is not there, and the
 // block has its colour in the markup, with its copy button. It is not refused, as an Editor is.
 func TestAMarkdownWithACodeBlockIsColouredWhenTheProgramHasNoEditor(t *testing.T) {
 	t.Parallel()
 
 	type doc struct{ Text string }
-	h, err := App{Pages: Pages{Page[NoArgs]{Path: "/m", View: Markdown[doc]{
+	h, err := App{Pages: Pages{Page[NoArgs]{Path: "/m", View: Document[doc]{
 		Title: "Notes",
 		Load: func(context.Context) (doc, Loaded) {
 			return doc{Text: "Run it:\n\n```go\nfmt.Println(1)\n```\n"}, Ready()

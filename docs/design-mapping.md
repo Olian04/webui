@@ -46,14 +46,14 @@ into existence, and nothing is configured twice.
 | `FileUpload` | One panel containing a file chooser and a button, in a native `multipart/form-data` form of its own with the `_view` field first: one file, of any size up to its `MaxSize` (which has no default), handed to `Receive` as it arrives, with nothing held. `FileHandle` also has the folder (`Path`), the name as sent (`RawName`) and the type the browser said (`DeclaredType`). A drop zone with script (the `File` script), a Disabled Guard draws the chooser and button disabled with the reason and any other error leaves the panel out |
 | `Editor` | One panel containing a code editor (Monaco), and, when its `Content` has a `Store`, a footer with *Save*; without script a textarea, or the text in a monospace block |
 | `Diff` | One panel containing two texts and what changed between them, side by side or stacked; without script a unified diff made by the server |
-| `Markdown` | One panel containing a text set as markdown, as an article in the app's own type and colours |
+| `Document` | One panel containing a text set as markdown, as an article in the app's own type and colours |
 | `Cards` | One panel containing items of one model, each a card: a picture, a headline, a badge and a line of small facts, in a grid that wraps, a page at a time, with the pager of a table (`<name>.offset`, or a cursor for a `FeedLoader`) |
 | `Calendar` | One panel containing a month as a grid of days, each marked when it has items and a link when there is a page that says what is on it, with links to the months either side |
 | `Code` | A value that is code, coloured by the server as its language says, on a backdrop, with its lines as written: code that is read (a table cell, a read-only field, an item, a card) is the code when it fits its place and otherwise a summary and a button that opens it in a dialog (it chooses by its width and its lines, with no script, and has no scrollbar; a cell's limit is 3 lines, elsewhere `Rows`, 8 if unset, a placeholder); with a `Store`, in a form, the code editor of an `Editor` inside the field at least `Rows` lines (with `Required`, `Rules`, `Context`), taller where a form that is stretched has height to give; the editor has a button that opens it in a large modal (one `<dialog>` drawn in place while closed); sorted, filtered and exported as its text |
 | `Trend` | A figure's shape and how much it moved, in a cell or a read-only field: a change with an arrow and its sign, in three digits, in green or red by whether the way it moved is the good one, and a small line chart of a list of numbers as an SVG with its values in words as its name; sorted and filtered by the change |
 | `Editor.Language`, `Diff.Language` | The highlighting of the text, and for an editor that can be edited the language service that may be loaded for it |
 | `Editor.Context` | What an editable editor's language service is given besides the text, as files the page names by address and the browser fetches |
-| `Markdown.TrustedOrigins` | The origins a picture in the text is drawn from, and the only ones the page's content security policy lets the browser fetch from; any other picture is a link |
+| `Document.TrustedOrigins` | The origins a picture in the text is drawn from, and the only ones the page's content security policy lets the browser fetch from; any other picture is a link |
 | `Table.Export` | *Export* with two small links, CSV and JSON, in the footer: every row the sort and the filters keep, not the page on screen |
 | `Form.Title` / `Table.Title`, `Description` | The panel header text, and an information icon whose popover shows the description on hover and on focus |
 | accessor (`String`, `Int`, `Float`) in a `Form` | A labelled input |
@@ -354,7 +354,7 @@ sides to name. A `Diff` only reads, so there is no footer and an accessor with a
 Without script the server makes a unified diff, bounded: two texts too large or too different to compare
 there say so, and two that are the same say *No differences*.
 
-### `Markdown` → a panel with an article
+### `Document` → a panel with an article
 
 One panel. Header as above; the body is one text of the model, set as CommonMark with GitHub's tables,
 task lists, strikethrough and bare links, in the app's own type and colours (see
@@ -371,7 +371,7 @@ then loads, and is plain text in a monospace block without script.
 One panel. Header as above; the body is items of one model, each a headline over a line of small facts, with a badge beside the headline and a picture when it has them, as boxes in a grid that wraps. (A `List`, which was a column of them, was removed: see `design-decisions.md`.) The source is a `Loader`, as a table's is, and the panel shows one page of it with the footer of a table: where the reader is, and *Previous* and *Next*, links to the same page with `<name>.offset` changed in the address (a `FeedLoader` has a cursor and the cursor footer; the name is the panel's title as the address spells any label, as a table's is), so it works without script and a copied link shows
 the same, and with script it replaces the cards in place. A headline is text, and where it leads is `Open`: a `Link` to a page of the app (left out for an item whose page refuses the visitor), an `Href` (an address, which
 opens in a tab of its own, as any link to another site does), or an `Action` (the headline is a button, with no button's own look, in a form that posts the item's `Key`). The facts are accessors, shown as they are in a cell, in order, with a dot between them. A picture is `Image`, an `Image[M]` accessor whose `Load` reads an address from this site or from a trusted origin
-(`TrustedOrigins`, as for `Markdown`), decoration, and an address from anywhere else is not drawn. It is sorted and filtered by what it shows (the headline, each fact and the badge) under the Loader's rules, as a table is by its columns: one popover in the head, "Sort and filter", with a link for each sort and an input for each filter, and the number of filters that are on beside its label; the state is in the address as a table's is (`<name>.sort`, `<name>.filter.<field>`, `<name>.min.<field>`). The picture leads where the headline does (a link around it, or the face of the headline's button), and not as a stop of its own. `Actions` are the buttons at the card's foot, the controls of `Table.Actions` with the same rules (`row:<n>:<key>` is what a button posts), and it refreshes as any panel does. It is not `Table.Feed`, which is a cursor source for a table.
+(`TrustedOrigins`, as for `Document`), decoration, and an address from anywhere else is not drawn. It is sorted and filtered by what it shows (the headline, each fact and the badge) under the Loader's rules, as a table is by its columns: one popover in the head, "Sort and filter", with a link for each sort and an input for each filter, and the number of filters that are on beside its label; the state is in the address as a table's is (`<name>.sort`, `<name>.filter.<field>`, `<name>.min.<field>`). The picture leads where the headline does (a link around it, or the face of the headline's button), and not as a stop of its own. `Actions` are the buttons at the card's foot, the controls of `Table.Actions` with the same rules (`row:<n>:<key>` is what a button posts), and it refreshes as any panel does. It is not `Table.Feed`, which is a cursor source for a table.
 
 ### `Calendar` → a panel of a month
 
@@ -562,7 +562,7 @@ Four things in the original design mock were not expressible. Three are now clos
 one is deferred on purpose.
 
 1. **Panel titles and descriptions — closed.** Every panel (`Form`, `Table`,
-   `Editor`, `Diff`, `Markdown`, `Cards`, `Calendar`, `FileUpload`) carries `Title`, `Description` and `HeadActions`. A panel's title is part of what the panel *is* — the name of the
+   `Editor`, `Diff`, `Document`, `Cards`, `Calendar`, `FileUpload`) carries `Title`, `Description` and `HeadActions`. A panel's title is part of what the panel *is* — the name of the
    thing being shown — and the alternative was that the runtime invents one.
 2. **Collapsible rows — deferred.** `Stack` is a slice type, so it cannot carry
    a `Label` without becoming a struct. A long page is scannable with `Tabs`

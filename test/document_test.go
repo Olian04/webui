@@ -22,7 +22,7 @@ type handbook struct{ Text string }
 var handbookText = webui.String[handbook]{Label: "Handbook", Load: func(h handbook) string { return h.Text }}
 
 func markdownApp(text string) http.Handler {
-	return editorApp(webui.Markdown[handbook]{
+	return editorApp(webui.Document[handbook]{
 		Title:   "Handbook",
 		Load:    func(context.Context) (handbook, webui.Loaded) { return handbook{Text: text}, webui.Ready() },
 		Content: handbookText,
@@ -110,8 +110,8 @@ func TestAMarkdownRefreshesAsAPanelOfItsOwn(t *testing.T) {
 	t.Parallel()
 
 	h := editorApp(webui.Stack{
-		webui.Markdown[handbook]{Title: "Handbook", Load: func(context.Context) (handbook, webui.Loaded) { return handbook{Text: "# Hello"}, webui.Ready() }, Content: handbookText},
-		webui.Markdown[handbook]{Title: "Other", Load: func(context.Context) (handbook, webui.Loaded) { return handbook{Text: "# Second"}, webui.Ready() }, Content: handbookText},
+		webui.Document[handbook]{Title: "Handbook", Load: func(context.Context) (handbook, webui.Loaded) { return handbook{Text: "# Hello"}, webui.Ready() }, Content: handbookText},
+		webui.Document[handbook]{Title: "Other", Load: func(context.Context) (handbook, webui.Loaded) { return handbook{Text: "# Second"}, webui.Ready() }, Content: handbookText},
 	})
 	req := httptest.NewRequest(http.MethodGet, "/admin/e", nil)
 	req.Header.Set("X-Webui-View", "p.1")
@@ -126,7 +126,7 @@ func TestAMarkdownRefreshesAsAPanelOfItsOwn(t *testing.T) {
 func TestAFailingMarkdownLoadFailsThePanelAndNotThePage(t *testing.T) {
 	t.Parallel()
 
-	h := editorApp(webui.Markdown[handbook]{
+	h := editorApp(webui.Document[handbook]{
 		Title: "Handbook", Content: handbookText,
 		Load: func(context.Context) (handbook, webui.Loaded) {
 			return handbook{}, webui.Failed(errors.New("store secret-bucket is gone"))
@@ -144,16 +144,16 @@ func TestAMarkdownIsOnlyEverRead(t *testing.T) {
 
 	store := webui.String[handbook]{Label: "Handbook", Load: func(h handbook) string { return h.Text }, Store: func(h *handbook, v string) { h.Text = v }}
 	load := func(context.Context) (handbook, webui.Loaded) { return handbook{}, webui.Ready() }
-	refuses(t, editorErrors(t, webui.Markdown[handbook]{Content: handbookText}), "Markdown", "Load")
-	refuses(t, editorErrors(t, webui.Markdown[handbook]{Load: load, Content: store}), "Markdown", "Store")
-	refuses(t, editorErrors(t, webui.Markdown[handbook]{Load: load}), "Markdown.Content")
+	refuses(t, editorErrors(t, webui.Document[handbook]{Content: handbookText}), "Document", "Load")
+	refuses(t, editorErrors(t, webui.Document[handbook]{Load: load, Content: store}), "Document", "Store")
+	refuses(t, editorErrors(t, webui.Document[handbook]{Load: load}), "Document.Content")
 }
 
 func TestAPathInAMarkdownLinkStaysInsideTheAppWhereverItIsMounted(t *testing.T) {
 	t.Parallel()
 
 	text := handbook{Text: "[here](/e) and [there](/device/d1?minutes=5) and [out](//evil.example/x) and [odd](/\\evil.example)"}
-	handbookPage := webui.Page[webui.NoArgs]{Path: "/e", View: webui.Markdown[handbook]{
+	handbookPage := webui.Page[webui.NoArgs]{Path: "/e", View: webui.Document[handbook]{
 		Title: "Handbook", Content: handbookText,
 		Load: func(context.Context) (handbook, webui.Loaded) { return text, webui.Ready() },
 	}}
@@ -166,8 +166,8 @@ func TestAPathInAMarkdownLinkStaysInsideTheAppWhereverItIsMounted(t *testing.T) 
 	}
 }
 
-func markdownWithOrigins(text string, origins ...string) webui.Markdown[handbook] {
-	return webui.Markdown[handbook]{
+func markdownWithOrigins(text string, origins ...string) webui.Document[handbook] {
+	return webui.Document[handbook]{
 		Title: "Handbook", Content: handbookText, TrustedOrigins: origins,
 		Load: func(context.Context) (handbook, webui.Loaded) { return handbook{Text: text}, webui.Ready() },
 	}
@@ -277,7 +277,7 @@ func TestATrustedOriginMustBeAnOriginAndNothingThatCouldChangeThePolicy(t *testi
 	refuses(t, problems("http://cdn.example.com"), "https://")
 	refuses(t, problems("https://cdn.example.com/img"), "path")
 	refuses(t, problems("https://cdn.example.com"+";"), "origin")
-	refuses(t, problems("https://cdn.example.com/"), "Markdown.TrustedOrigins[0]", "\"https://cdn.example.com/\"")
+	refuses(t, problems("https://cdn.example.com/"), "Document.TrustedOrigins[0]", "\"https://cdn.example.com/\"")
 	refuses(t, problems("nope"), "\"https://example.com\"")
 
 	for _, ok := range []string{"https://cdn.example.com", "https://cdn.example.com:8443", "https://CDN.example.com"} {

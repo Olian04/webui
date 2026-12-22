@@ -62,7 +62,7 @@ var CompareDevices = webui.Table[Device]{
 var Compare = webui.Page[CompareArgs]{
 	Path: "/compare",
 	View: webui.Stack{
-		webui.Markdown[Handbook]{
+		webui.Document[Handbook]{
 			Title:       "Compare devices",
 			Description: "Query parameters that repeat.",
 			Load:        func(context.Context) (Handbook, webui.Loaded) { return Handbook{Text: compareHelp}, webui.Ready() },

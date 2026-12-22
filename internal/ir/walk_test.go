@@ -10,7 +10,7 @@ import (
 // tree has every layout, so that Children and Walk are held to the order a page shows them: a Stack's and a Columns' children as they are,
 // a When's child, and a Tabs' bodies, selected or not.
 func tree() (root ir.Node, want []ir.Node) {
-	a, b, c, d, e := &ir.Markdown{}, &ir.Markdown{}, &ir.Markdown{}, &ir.Markdown{}, &ir.Markdown{}
+	a, b, c, d, e := &ir.Document{}, &ir.Document{}, &ir.Document{}, &ir.Document{}, &ir.Document{}
 	when := &ir.When{Child: c}
 	tabs := &ir.Tabs{Tabs: []ir.Tab{{Key: "x", Child: d}, {Key: "y", Child: e}}}
 	cols := &ir.Columns{Nodes: []ir.Node{when, tabs}}
@@ -21,8 +21,8 @@ func tree() (root ir.Node, want []ir.Node) {
 func TestChildren(t *testing.T) {
 	root, _ := tree()
 	assert.Equal(t, len(root.Children()), 3)
-	assert.Equal(t, len((&ir.Markdown{}).Children()), 0)
-	assert.Equal(t, len((&ir.When{Child: &ir.Markdown{}}).Children()), 1)
+	assert.Equal(t, len((&ir.Document{}).Children()), 0)
+	assert.Equal(t, len((&ir.When{Child: &ir.Document{}}).Children()), 1)
 	assert.Equal(t, len((&ir.Tabs{Tabs: []ir.Tab{{}, {}}}).Children()), 2)
 }
 

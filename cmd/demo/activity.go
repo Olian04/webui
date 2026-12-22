@@ -53,7 +53,7 @@ var ActivityEscalation = webui.When[Escalation]{
 		return Escalation{Critical: service.CriticalOpen()}, webui.Ready()
 	},
 	Show: CriticalOpen,
-	View: webui.Markdown[Escalation]{
+	View: webui.Document[Escalation]{
 		Title: "Escalation",
 		Load: func(context.Context) (Escalation, webui.Loaded) {
 			return Escalation{Critical: service.CriticalOpen()}, webui.Ready()

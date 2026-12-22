@@ -2,8 +2,8 @@ package ir
 
 import "context"
 
-// Markdown is a panel that shows one text of a model, set as markdown. It only reads.
-type Markdown struct {
+// Document is a panel that shows one text of a model, set as markdown. It only reads.
+type Document struct {
 	At Pos
 	Headed
 
@@ -22,6 +22,6 @@ type Markdown struct {
 }
 
 // Pos reports the node's position in the view tree.
-func (m *Markdown) Pos() Pos { return m.At }
+func (m *Document) Pos() Pos { return m.At }
 
-func (m *Markdown) Children() []Node { return nil }
+func (m *Document) Children() []Node { return nil }

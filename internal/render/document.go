@@ -6,9 +6,9 @@ import (
 	c "github.com/Olian04/webui/internal/render/templates/components"
 )
 
-// LoadedMarkdown is a markdown panel with its model loaded. The runtime fills it.
-type LoadedMarkdown struct {
-	Node *ir.Markdown
+// LoadedDocument is a document panel with its model loaded. The runtime fills it.
+type LoadedDocument struct {
+	Node *ir.Document
 
 	// Result is the rendered text.
 	Result markdown.Result
@@ -22,10 +22,10 @@ type LoadedMarkdown struct {
 	Refusal *ir.Refusal
 }
 
-// LoadedMarkdown renders the text of a markdown panel. A link in it to a path in the app is
+// LoadedDocument renders the text of a document panel. A link in it to a path in the app is
 // given the prefix the app is mounted at.
-func (r *Renderer) LoadedMarkdown(n *ir.Markdown, source string) LoadedMarkdown {
-	return LoadedMarkdown{Node: n, Result: markdown.Render(source, markdown.Options{
+func (r *Renderer) LoadedDocument(n *ir.Document, source string) LoadedDocument {
+	return LoadedDocument{Node: n, Result: markdown.Render(source, markdown.Options{
 		Prefix: r.prefix, TrustedOrigins: n.TrustedOrigins,
 		CopyIcon: r.icons.Markup(c.IconProps{Name: c.IconCopy}), CopiedIcon: r.icons.Markup(c.IconProps{Name: c.IconCopied}),
 	})}

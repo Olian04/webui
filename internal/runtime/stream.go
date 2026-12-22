@@ -16,7 +16,7 @@ import (
 const streamAfter = 50 * time.Millisecond
 
 // streamable is whether a page may be sent before its panels are built: nothing in the head of the page depends on
-// them. An editor, a diff and Markdown do (the head links their script and their stylesheet), so a page that has one
+// them. An editor, a diff and a Document do (the head links their script and their stylesheet), so a page that has one
 // is built whole. A layout that has one on a tab that is not selected is built whole too: the page is not asked.
 func streamable(body ir.Node) bool {
 	ok := true
@@ -24,7 +24,7 @@ func streamable(body ir.Node) bool {
 		switch n := n.(type) {
 		case *ir.Form:
 			ok = ok && n.Editor == nil && !hasCodeField(n)
-		case *ir.Diff, *ir.Markdown:
+		case *ir.Diff, *ir.Document:
 			ok = false
 		}
 	})

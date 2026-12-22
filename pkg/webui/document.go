@@ -9,7 +9,7 @@ import (
 	"github.com/Olian04/webui/internal/markdown"
 )
 
-// Markdown is a panel that shows one text of a model, set as markdown: headings,
+// Document is a panel that shows one text of a model, set as markdown: headings,
 // emphasis, lists, links, quotes and code, and the tables, task lists, strikethrough
 // and bare links of GitHub's flavour. It is for text the application has, such as a
 // runbook, release notes or a README, and it only reads: the accessor has no Store.
@@ -30,7 +30,7 @@ import (
 // and in a program that has not imported the code editor. A block that names no language, or one that
 // chroma has no lexer for, is plain text in a monospace block. Every block has its button that copies
 // it, which only script shows. The colours are the editor's own, in both themes.
-type Markdown[M any] struct {
+type Document[M any] struct {
 	// Title is the panel's heading.
 	Title string
 
@@ -52,7 +52,7 @@ type Markdown[M any] struct {
 	// each written as https://host or https://host:port, with nothing after it: no path, no
 	// user, no wildcard, and a host in ASCII. A picture in the text from one of them is drawn
 	// where it is written, and the page, and only this page, lets the browser fetch from
-	// them: the content security policy of a page with a Markdown that names origins has them
+	// them: the content security policy of a page with a Document that names origins has them
 	// in its img-src, and no other page does. A picture from any other origin is a link.
 	//
 	// Trusting an origin is a decision that its owner may see who reads the text, and may
@@ -60,19 +60,19 @@ type Markdown[M any] struct {
 	TrustedOrigins []string
 }
 
-// ASSERT: Markdown implements View
-var _ View = Markdown[struct{}]{}
+// ASSERT: Document implements View
+var _ View = Document[struct{}]{}
 
-func (m Markdown[M]) validateView(v *viewValidator) {
-	validateHeadActions(v, "Markdown", m.HeadActions)
-	needLoad(v, "a Markdown", m.Load != nil)
-	validateAccessors(v, []Accessor[M]{m.Content}, accessorSite{where: "Markdown.Content", uniqueLbl: true})
+func (m Document[M]) validateView(v *viewValidator) {
+	validateHeadActions(v, "Document", m.HeadActions)
+	needLoad(v, "a Document", m.Load != nil)
+	validateAccessors(v, []Accessor[M]{m.Content}, accessorSite{where: "Document.Content", uniqueLbl: true})
 	if m.Content.Store != nil {
-		v.add(ErrConflict, "a Markdown has a Store", "A Markdown only reads: remove Store, or use an Editor to change the text.")
+		v.add(ErrConflict, "a Document has a Store", "A Document only reads: remove Store, or use an Editor to change the text.")
 	}
 	for i, o := range m.TrustedOrigins {
 		if _, err := markdown.Origin(o); err != nil {
-			v.addCause(ErrInvalid, err, fmt.Sprintf("Markdown.TrustedOrigins[%d], %q, is not an origin: %v", i, o, err),
+			v.addCause(ErrInvalid, err, fmt.Sprintf("Document.TrustedOrigins[%d], %q, is not an origin: %v", i, o, err),
 				`Write it as "https://example.com", or "https://cdn.example.com:8443" for a port that is not 443.`)
 		}
 	}
@@ -80,7 +80,7 @@ func (m Markdown[M]) validateView(v *viewValidator) {
 
 // origins are the trusted origins as the renderer and the content security policy take
 // them: each in its one written form, once.
-func (m Markdown[M]) origins() []string {
+func (m Document[M]) origins() []string {
 	var out []string
 	for _, o := range m.TrustedOrigins {
 		if n, err := markdown.Origin(o); err == nil && !slices.Contains(out, n) {
@@ -90,10 +90,10 @@ func (m Markdown[M]) origins() []string {
 	return out
 }
 
-func (m Markdown[M]) slot() placed { return placed{view: m} }
+func (m Document[M]) slot() placed { return placed{view: m} }
 
-func (m Markdown[M]) lowerView(at ir.Pos) ir.Node {
-	n := &ir.Markdown{
+func (m Document[M]) lowerView(at ir.Pos) ir.Node {
+	n := &ir.Document{
 		At: at, Title: m.Title, Description: m.Description,
 		Load:    eraseLoad(m.Load),
 		Content: fieldOf[M](m.Content, "m"),

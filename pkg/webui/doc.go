@@ -149,7 +149,7 @@
 // # Layouts
 //
 // A page shows one [View], which is a panel or a layout. A panel loads its own data and refreshes on
-// its own: [Table], [Form], [Editor], [Diff], [Markdown], [Cards], [Calendar], a [Toolbar], which is a row of
+// its own: [Table], [Form], [Editor], [Diff], [Document], [Cards], [Calendar], a [Toolbar], which is a row of
 // controls and the values of its forms and has no frame, and a [FileUpload], which is for sending one large file.
 // A layout arranges other Views, and nests: [Stack], [Split], [When] and [Tabs]:
 //
@@ -234,7 +234,7 @@
 // stored, and a Secret has no Required, which an empty submission could not meet.
 // Removing a key is a choice of its own, which an app offers as an [Action]. A Secret
 // needs a Store, and is for a form only: not a table's column or a toolbar's value, and
-// an [Editor], a [Diff] and a [Markdown] take a [String], so not one.
+// an [Editor], a [Diff] and a [Document] take a [String], so not one.
 //
 // A [String] with Multiline set is a text area, for text of more than one line. Its
 // rules are MinLen and MaxLen, and it may be Required; a Pattern and the text rules are one line's
@@ -720,13 +720,13 @@
 // application that runs as several. The TypeScript service of a page is one program, so
 // the TypeScript editors of one page share their context.
 //
-// # Markdown
+// # Document
 //
-// A [Markdown] shows one text of a model set as markdown: CommonMark with GitHub's
+// A [Document] shows one text of a model set as markdown: CommonMark with GitHub's
 // tables, task lists, strikethrough and bare links. It is for text the application
 // has, such as a runbook or release notes, and it only reads.
 //
-//	webui.Markdown[Handbook]{Title: "Runbook", Load: loadHandbook, Content: HandbookText}
+//	webui.Document[Handbook]{Title: "Runbook", Load: loadHandbook, Content: HandbookText}
 //
 // The text is trusted no further than any other text of the model. Raw HTML in it is
 // never rendered, a link goes only to an http or https address (which opens in a tab of
@@ -735,10 +735,10 @@
 //
 // An image is drawn when its origin is one the author trusts. TrustedOrigins lists them, each
 // as https://host or https://host:port, and a picture from one of them appears where it is
-// written, even inside a link. The page that has the Markdown, and no other, tells the
+// written, even inside a link. The page that has the Document, and no other, tells the
 // browser it may fetch pictures from them, in the img-src of its content security policy.
 //
-//	webui.Markdown[Notes]{..., TrustedOrigins: []string{"https://cdn.example.com"}}
+//	webui.Document[Notes]{..., TrustedOrigins: []string{"https://cdn.example.com"}}
 //
 // A link that is a path, such as [Config](/config) or [a
 // device](/device/dev_1?minutes=15), is an address in the application whatever it is
@@ -915,7 +915,7 @@
 // Cards are sorted and filtered by what they show, as a table is by its columns, and by the same rules (see Loader): the headline, each fact and the badge. It is one popover in the panel's head, "Sort and
 // filter", with a link for each way to sort and an input for each filter, and a number beside the button when filters are on. The sort and the filters are in the address under the panel's name, as a table's are.
 //
-// Image is an [Image] accessor, whose Load reads the URL of a picture: a path on this site, or an https address from one of the Image's TrustedOrigins, which are written as they are for [Markdown] and which the page's content security
+// Image is an [Image] accessor, whose Load reads the URL of a picture: a path on this site, or an https address from one of the Image's TrustedOrigins, which are written as they are for [Document] and which the page's content security
 // policy then allows for this page and no other. A picture from anywhere else is not drawn. See [ExampleCards].
 //
 // # Calendar

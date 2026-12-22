@@ -11,8 +11,8 @@ import (
 )
 
 // columnPanel is a panel of one line, to put in a column.
-func columnPanel(title string) webui.Markdown[handbook] {
-	return webui.Markdown[handbook]{
+func columnPanel(title string) webui.Document[handbook] {
+	return webui.Document[handbook]{
 		Title:   title,
 		Load:    func(context.Context) (handbook, webui.Loaded) { return handbook{Text: title}, webui.Ready() },
 		Content: handbookText,
@@ -84,8 +84,8 @@ func TestASplitThatCannotBeDrawnIsACompileError(t *testing.T) {
 		"weight given nil":      {webui.Split{webui.WithWeight(2, nil)}, []string{"Split[0] holds a nil View"}},
 		"a weight of nothing":   {webui.Split{columnPanel("A"), webui.WithWeight(0, columnPanel("B"))}, []string{"Split[1] has a weight of 0"}},
 		"a weight set twice":    {webui.Split{webui.WithWeight(2, webui.WithWeight(3, columnPanel("A")))}, []string{"Split[0] has its weight set 2 times"}},
-		"a bad body inside":     {webui.Split{webui.WithWeight(2, webui.Markdown[handbook]{Title: "No load"})}, []string{"Markdown"}},
-		"a bad body, no weight": {webui.Split{webui.Markdown[handbook]{Title: "No load"}}, []string{"Markdown"}},
+		"a bad body inside":     {webui.Split{webui.WithWeight(2, webui.Document[handbook]{Title: "No load"})}, []string{"Document"}},
+		"a bad body, no weight": {webui.Split{webui.Document[handbook]{Title: "No load"}}, []string{"Document"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

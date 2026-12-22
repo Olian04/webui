@@ -10,7 +10,7 @@ import (
 
 // Code projects a string field of M that is code, and shows it coloured: a table column of commands, queries, expressions or request bodies; a line of such a thing in a list or in cards; a
 // read-only field of a form. The server colours it as the page is built, so the colours are in the first paint and need no script, and the same colours are a code block's in
-// [Markdown], in the light and in the dark scheme, and for a visitor who asks for more contrast. It only reads: there is no Store. A text that has to be edited is an [Editor].
+// [Document], in the light and in the dark scheme, and for a visitor who asks for more contrast. It only reads: there is no Store. A text that has to be edited is an [Editor].
 //
 // The colouring is the server's, so the [Language] of one that is only read must be one that package lang says the server colours (most are: see [lang.Language]); App.Compile refuses one
 // that only the code editor highlights, and a number that is no language. Left out, the text is shown in the code font and not coloured. What a language is coloured as when it has no lexer of its own, and a

@@ -14,7 +14,7 @@ import (
 // loadKinds is the kind that the runtime's name stands for.
 var loadKinds = map[string]observe.LoadKind{
 	ir.LoadForm: observe.LoadForm, ir.LoadEditor: observe.LoadEditor, ir.LoadTable: observe.LoadTable, ir.LoadCards: observe.LoadCards,
-	ir.LoadCalendar: observe.LoadCalendar, ir.LoadDiff: observe.LoadDiff, ir.LoadMarkdown: observe.LoadMarkdown, ir.LoadUpload: observe.LoadUpload,
+	ir.LoadCalendar: observe.LoadCalendar, ir.LoadDiff: observe.LoadDiff, ir.LoadDocument: observe.LoadDocument, ir.LoadUpload: observe.LoadUpload,
 	ir.LoadToolbar: observe.LoadToolbar, ir.LoadWhen: observe.LoadWhen, ir.LoadOptions: observe.LoadOptions, ir.LoadExport: observe.LoadExport,
 }
 
