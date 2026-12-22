@@ -38,6 +38,17 @@ var (
 		Language: lang.PromQL,
 		Load:     func(a Alert) string { return a.Condition },
 	}
+	// A Markdown is a text set as markup where it is read, in a field: the structure the author gave it (a list, emphasis, a link to a page of the app) is drawn, and raw HTML never is. In a
+	// table it would be its text, sorted, filtered and exported as written.
+	Response = webui.Markdown[Alert]{
+		Label: "Response",
+		Load: func(a Alert) string {
+			if a.Severity == SeverityCritical {
+				return "**Page the on-call engineer now.**\n\n1. Check the [device](/devices) the alert names.\n2. Acknowledge the alert here once someone is on it.\n3. Write down what you did in the [activity](/activity)."
+			}
+			return "Look at the [device](/devices) during working hours: *nothing is down*. Acknowledge the alert here when you have."
+		},
+	}
 	// A URL is a link, because the page says so: no other accessor makes a link of its
 	// value. It opens in a new tab, and only a path, http, https or mailto address is
 	// ever one.
@@ -129,6 +140,7 @@ var AlertForm = webui.Form[Alert]{
 		Message,
 		Condition,
 		Raised,
+		Response,
 		Runbook,
 	},
 	Submit: AcknowledgeAlert,

@@ -901,6 +901,15 @@
 //
 // See [ExampleCode].
 //
+// # Markdown
+//
+// A value that is markdown is a [Markdown]: an accessor that shows its text set as markup where a field is read, as a [Code] shows code coloured, and as a [Document] sets the text of a whole
+// panel. It is for a description, a note or a changelog that a [String] would show as one run of characters. It is a block, so it is for a read-only field of a [Form] and a column of a [Table],
+// where it is the text as written, cut to its first lines; it is refused where a line is shown (a headline, the facts of [Cards], a toolbar). What the model holds is text: a table sorts,
+// filters, searches and exports it by that text. It has the rules of a Document's text, and its own TrustedOrigins for the pictures in it, which the page's content security policy lists.
+//
+//	webui.Markdown[Release]{Label: "Notes", Load: func(r Release) string { return r.Notes }}
+//
 // # Items
 //
 // [Cards] show items of a model, each a box: a picture over a headline, a line of small facts, and a badge beside the headline, in a grid that wraps. They are for items that are looked at as much as read, where a [Table] would be a column of cells.

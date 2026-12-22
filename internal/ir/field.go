@@ -128,6 +128,9 @@ type Field struct {
 	// Language is the language of a DisplayCode field's text, which the server colours it as.
 	Language lang.Language
 
+	// Origins are the origins a picture in a DisplayMarkdown field's text may be fetched from besides this site, each as markdown.Origin writes it.
+	Origins []string
+
 	// Rows is the height of a DisplayCode field's code in lines where it is drawn in a form, a list or cards: at most this many, and it scrolls past them. 0 is the default.
 	Rows int
 
@@ -257,13 +260,14 @@ type Display uint8
 
 // The displays.
 const (
-	DisplayText   Display = iota
-	DisplaySelect         // badges when read, a choice from a list when writable
-	DisplaySlider         // a bar when read-only, a range input when writable
-	DisplayLink           // a link: Get is the text it shows, and Link its address
-	DisplayTime           // a moment: Get is "2006-01-02 15:04" in UTC, or a date alone, and Num is Unix seconds
-	DisplayTrend          // a small chart of a list of numbers and a change as a percent, drawn where they are read; Trend says. Num is the change, NaN for none
-	DisplayCode           // code: Get is the text, which is sorted, filtered and exported as it is, and is drawn coloured as Language says, where it is read
+	DisplayText     Display = iota
+	DisplaySelect           // badges when read, a choice from a list when writable
+	DisplaySlider           // a bar when read-only, a range input when writable
+	DisplayLink             // a link: Get is the text it shows, and Link its address
+	DisplayTime             // a moment: Get is "2006-01-02 15:04" in UTC, or a date alone, and Num is Unix seconds
+	DisplayTrend            // a small chart of a list of numbers and a change as a percent, drawn where they are read; Trend says. Num is the change, NaN for none
+	DisplayCode             // code: Get is the text, which is sorted, filtered and exported as it is, and is drawn coloured as Language says, where it is read
+	DisplayMarkdown         // markdown: Get is the text, which is sorted, filtered and exported as it is, and is drawn set as markup in a form, and as the text in a table cell
 )
 
 // Ranged is whether a table filters the column by a minimum and a maximum, as it

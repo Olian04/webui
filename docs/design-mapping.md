@@ -49,6 +49,7 @@ into existence, and nothing is configured twice.
 | `Document` | One panel containing a text set as markdown, as an article in the app's own type and colours |
 | `Cards` | One panel containing items of one model, each a card: a picture, a headline, a badge and a line of small facts, in a grid that wraps, a page at a time, with the pager of a table (`<name>.offset`, or a cursor for a `FeedLoader`) |
 | `Calendar` | One panel containing a month as a grid of days, each marked when it has items and a link when there is a page that says what is on it, with links to the months either side |
+| `Markdown` | A value that is markdown, set as markup in a read-only field of a form (the `.md` article of a `Document`, inside the field) and as its text, cut to its first lines, in a table cell. Refused where a line is shown. |
 | `Code` | A value that is code, coloured by the server as its language says, on a backdrop, with its lines as written: code that is read (a table cell, a read-only field, an item, a card) is the code when it fits its place and otherwise a summary and a button that opens it in a dialog (it chooses by its width and its lines, with no script, and has no scrollbar; a cell's limit is 3 lines, elsewhere `Rows`, 8 if unset, a placeholder); with a `Store`, in a form, the code editor of an `Editor` inside the field at least `Rows` lines (with `Required`, `Rules`, `Context`), taller where a form that is stretched has height to give; the editor has a button that opens it in a large modal (one `<dialog>` drawn in place while closed); sorted, filtered and exported as its text |
 | `Trend` | A figure's shape and how much it moved, in a cell or a read-only field: a change with an arrow and its sign, in three digits, in green or red by whether the way it moved is the good one, and a small line chart of a list of numbers as an SVG with its values in words as its name; sorted and filtered by the change |
 | `Editor.Language`, `Diff.Language` | The highlighting of the text, and for an editor that can be edited the language service that may be loaded for it |
@@ -405,7 +406,7 @@ as their own kinds. The links carry `download`, so the page's script leaves them
 
 ## Accessors — one type, two renderings
 
-An accessor (`String`, `Email`, `Phone`, `Website`, `ColorPicker`, `File`, `Int`, `Float`, `Trend`, `Code`, `Select`, `URL`, `Time`, `Slider`, `Bool`, `OptionalInt`, `OptionalFloat`, `OptionalSlider`, `OptionalTime`, `OptionalBool`) appears in a `Form` and in a `Table`
+An accessor (`String`, `Email`, `Phone`, `Website`, `ColorPicker`, `File`, `Int`, `Float`, `Trend`, `Code`, `Markdown`, `Select`, `URL`, `Time`, `Slider`, `Bool`, `OptionalInt`, `OptionalFloat`, `OptionalSlider`, `OptionalTime`, `OptionalBool`) appears in a `Form` and in a `Table`
 and renders differently in each, from the same declaration:
 
 | | In a `Form` | In a `Table` |
