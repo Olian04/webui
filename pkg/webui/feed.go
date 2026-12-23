@@ -85,7 +85,7 @@ type Feed[M, S any] struct {
 	// StepMeta are the small facts under the step's headline, in order, separated by a dot; a step that has no value for one (an empty text) is shown without it.
 	StepMeta []Accessor[S]
 
-	// StepDetail is what the step produced, such as its output: a [Code], a [Markdown] or a [String]. It is drawn under the step behind a disclosure that is closed, which is headed by the
+	// StepDetail is what the step produced, such as its output: a [Code] or a [String]. It is drawn under the step behind a disclosure that is closed, which is headed by the
 	// accessor's Label (such as "Output") and works without script; a step with no value for it has none. Script keeps one that a reader has opened open when the panel is replaced by a refresh.
 	StepDetail Accessor[S]
 }

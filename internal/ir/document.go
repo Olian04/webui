@@ -1,0 +1,23 @@
+package ir
+
+import "context"
+
+// Document is a panel that shows one text of a model, set as markdown. It only reads.
+type Document struct {
+	At Pos
+	Headed
+
+	Title       string
+	Description string
+
+	// Load returns the model, as a Form's does.
+	Load func(ctx context.Context) (any, error)
+
+	// Content is the markdown, as a field: its Origins are those a picture in the text may be drawn from.
+	Content Field
+}
+
+// Pos reports the node's position in the view tree.
+func (m *Document) Pos() Pos { return m.At }
+
+func (m *Document) Children() []Node { return nil }

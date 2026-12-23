@@ -13,11 +13,11 @@ func Walk(n Node, visit func(Node)) {
 	}
 }
 
-// Markdowns is every markdown panel under n, in the order the page shows them.
-func Markdowns(n Node) []*Markdown {
-	var out []*Markdown
+// Documents is every document panel under n, in the order the page shows them.
+func Documents(n Node) []*Document {
+	var out []*Document
 	Walk(n, func(n Node) {
-		if m, ok := n.(*Markdown); ok {
+		if m, ok := n.(*Document); ok {
 			out = append(out, m)
 		}
 	})

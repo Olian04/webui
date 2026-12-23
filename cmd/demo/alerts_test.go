@@ -88,3 +88,10 @@ func TestAnAlertsConditionIsColouredAsPromQLAndExportsAsTheText(t *testing.T) {
 	assert.Contains(t, exported, `max by (device) (ingest_lag_seconds{device=""dev_27c38b""}) > 5`) // the text (CSV doubles the quotes), never markup
 	assert.False(t, strings.Contains(exported, "<span"))
 }
+
+func TestAnAlertsResponseIsMarkdownSetAsMarkupInItsField(t *testing.T) {
+	h := handler(t)
+	body := get(h, "/admin/alert/alt_000").Body.String()
+	assert.Contains(t, body, `<div class="md">`)
+	assert.Contains(t, body, `<a href="/admin/devices">device</a>`) // a link to a path of the app is given the mount prefix
+}

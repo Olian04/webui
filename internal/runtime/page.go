@@ -23,7 +23,7 @@ func (p *Program) pagePattern(template string) string {
 	return p.Prefix + template
 }
 
-// pictureOrigins are the origins the page's Markdown panels and lists of items trust to serve pictures, once
+// pictureOrigins are the origins the page's Document panels, markdown fields of forms and lists of items trust to serve pictures, once
 // each, in the order they are first named. They come from the declaration, so they are the
 // same for every request and every tab, selected or not.
 func pictureOrigins(body ir.Node) []string {
@@ -35,12 +35,19 @@ func pictureOrigins(body ir.Node) []string {
 			}
 		}
 	}
-	for _, m := range ir.Markdowns(body) {
-		add(m.TrustedOrigins)
+	for _, m := range ir.Documents(body) {
+		add(m.Content.Origins)
 	}
 	for _, i := range ir.Itemses(body) {
 		add(i.TrustedOrigins)
 	}
+	ir.Walk(body, func(n ir.Node) {
+		if f, ok := n.(*ir.Form); ok {
+			for fld := range ir.Flatten(f.Fields) {
+				add(fld.Origins)
+			}
+		}
+	})
 	return out
 }
 
@@ -293,8 +300,8 @@ func (p *Program) body(ctx context.Context, req *Request, page *ir.Page, n ir.No
 		return p.headed(ctx, req, page, n, refreshing(ctx, func(ctx context.Context) templ.Component { return p.table(ctx, req, page, n) })), nil
 	case *ir.Diff:
 		return p.headed(ctx, req, page, n, refreshing(ctx, func(ctx context.Context) templ.Component { return p.diff(ctx, req, page, n) })), nil
-	case *ir.Markdown:
-		return p.headed(ctx, req, page, n, refreshing(ctx, func(ctx context.Context) templ.Component { return p.markdown(ctx, req, page, n) })), nil
+	case *ir.Document:
+		return p.headed(ctx, req, page, n, refreshing(ctx, func(ctx context.Context) templ.Component { return p.document(ctx, req, page, n) })), nil
 	case *ir.Items:
 		return p.headed(ctx, req, page, n, refreshing(ctx, func(ctx context.Context) templ.Component { return p.items(ctx, req, page, n) })), nil
 	case *ir.Calendar:

@@ -143,7 +143,7 @@ func TestASecretIsNotSearchable(t *testing.T) {
 }
 
 // What a secret may not be is mostly not a thing the compiler is asked about: it has no Required, no Multiline and no Load that gives the value, and
-// an Editor, a Diff and a Markdown take a String, so a Secret is not one that they accept. What is left for Compile is a secret with no Store, and
+// an Editor, a Diff and a Document take a String, so a Secret is not one that they accept. What is left for Compile is a secret with no Store, and
 // one where there is nothing to hold an input.
 func TestASecretIsCheckedWhenTheAppCompiles(t *testing.T) {
 	t.Parallel()

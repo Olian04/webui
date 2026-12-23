@@ -435,7 +435,7 @@ const (
 	LoadCards
 	LoadCalendar
 	LoadDiff
-	LoadMarkdown
+	LoadDocument
 	LoadUpload
 	LoadToolbar
 
@@ -452,7 +452,7 @@ const (
 	LoadFeed
 )
 
-var loadKindNames = [...]string{"form", "editor", "table", "cards", "calendar", "diff", "markdown", "upload", "toolbar", "when", "options", "export", "feed"}
+var loadKindNames = [...]string{"form", "editor", "table", "cards", "calendar", "diff", "document", "upload", "toolbar", "when", "options", "export", "feed"}
 
 // String is the kind's name, as a metric labels it: "form", "table", "when".
 func (k LoadKind) String() string {

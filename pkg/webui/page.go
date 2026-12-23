@@ -110,7 +110,7 @@ type Page[A any] struct {
 	View View
 }
 
-// View is what a page shows, and what a layout holds: a panel, which loads its own data ([Table], [Form], [Editor], [Diff], [Markdown], [Cards], [Feed],
+// View is what a page shows, and what a layout holds: a panel, which loads its own data ([Table], [Form], [Editor], [Diff], [Document], [Cards], [Feed],
 // [Calendar], [Toolbar] or [FileUpload]), or a layout, which arranges other Views ([Stack], [Split], [When] or [Tabs]). Only this package implements it.
 type View interface {
 	Slot

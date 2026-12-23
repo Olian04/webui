@@ -19,7 +19,7 @@ func TestAPathThatTakesTheRestOfTheAddressIsAListOfSegmentsWithACrumbForEach(t *
 
 	// A row adds its name to the list, and the address is built from the elements.
 	assert.Equal(t, len(linksTo(p, "/admin/files/logs/2026/10/collector.log")), 1)
-	// The Markdown beside it links to paths in the app, which are given the mount prefix.
+	// The Document beside it links to paths in the app, which are given the mount prefix.
 	article := page.One(t, "the note", mainOf(t, p).ByRole("article", ""))
 	assert.True(t, hasLink(article, "2026", "/admin/files/logs/2026"))
 	assert.True(t, hasLink(article, "all files", "/admin/files"))

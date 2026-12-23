@@ -33,7 +33,7 @@ func headKinds(head []webui.ToolbarItem) map[string]webui.View {
 		"Form":     webui.Form[snippet]{Title: "Things", HeadActions: head, Load: loadSnippet, Fields: []webui.Accessor[snippet]{snippetView}},
 		"Editor":   webui.Editor[snippet]{Title: "Things", HeadActions: head, Load: loadSnippet, Content: snippetView, Language: lang.JSON},
 		"Diff":     webui.Diff[snippet]{Title: "Things", HeadActions: head, Load: loadSnippet, Original: snippetOld, Modified: snippetView},
-		"Markdown": webui.Markdown[handbook]{Title: "Things", HeadActions: head, Load: func(context.Context) (handbook, webui.Loaded) { return handbook{Text: "hi"}, webui.Ready() }, Content: handbookText},
+		"Document": webui.Document[handbook]{Title: "Things", HeadActions: head, Load: func(context.Context) (handbook, webui.Loaded) { return handbook{Text: "hi"}, webui.Ready() }, Content: handbookText},
 		"Calendar": webui.Calendar[release]{Title: "Things", HeadActions: head, Load: src.load, Date: releaseWhen, Today: midSeptember},
 		"FileUpload": webui.FileUpload[struct{}]{
 			Title: "Things", HeadActions: head, MaxSize: 1,
@@ -63,7 +63,7 @@ func newHeadShop(kind string, confirm string) *headShop {
 	return s
 }
 
-var headKindNames = []string{"Table", "Cards", "Form", "Editor", "Diff", "Markdown", "Calendar", "FileUpload"}
+var headKindNames = []string{"Table", "Cards", "Form", "Editor", "Diff", "Document", "Calendar", "FileUpload"}
 
 // Whatever it shows, a panel has the buttons and links that were declared for it in its head, beside its title.
 func TestAPanelOfAnyKindHasTheControlsThatWereDeclaredForItInItsHead(t *testing.T) {
@@ -119,7 +119,7 @@ func TestAButtonInAPanelsHeadIsDoneWhateverThePanelIs(t *testing.T) {
 func TestAPanelWithNoHeadControlsDoesNoHeadAction(t *testing.T) {
 	t.Parallel()
 
-	h := editorApp(webui.Markdown[handbook]{Title: "Things", Load: func(context.Context) (handbook, webui.Loaded) { return handbook{Text: "hi"}, webui.Ready() }, Content: handbookText})
+	h := editorApp(webui.Document[handbook]{Title: "Things", Load: func(context.Context) (handbook, webui.Loaded) { return handbook{Text: "hi"}, webui.Ready() }, Content: handbookText})
 	rec := post(h, "/admin/e", url.Values{"_view": {"p"}, "_act": {"head:0"}})
 	assert.Equal(t, rec.Code, http.StatusMethodNotAllowed) // a page that has nothing to post does not take a post
 	assert.Equal(t, len(pageOf(t, h, "/admin/e").ByAttr("name", "_act")), 0)
@@ -129,7 +129,7 @@ func TestAPanelWithNoHeadControlsDoesNoHeadAction(t *testing.T) {
 func TestAHeadButtonThatIsGuardedIsLeftOutOrDisabledAndRefused(t *testing.T) {
 	t.Parallel()
 
-	s := newHeadShop("Markdown", "")
+	s := newHeadShop("Document", "")
 	s.deny = errors.New("requires the editor role")
 	p := pageOf(t, s.h, "/admin/e")
 	assert.Equal(t, len(controls(p.Root())), 0)
@@ -158,9 +158,9 @@ func TestTheHeadOfAPanelTakesAnActionOrALinkAndNothingElse(t *testing.T) {
 	t.Parallel()
 
 	form := webui.Form[toolState]{Title: "State", Load: loadToolState, Fields: []webui.Accessor[toolState]{minutesInput}}
-	got := editorErrors(t, webui.Markdown[handbook]{Title: "x", HeadActions: []webui.ToolbarItem{form}, Load: func(context.Context) (handbook, webui.Loaded) { return handbook{}, webui.Ready() }, Content: handbookText})
-	assert.True(t, strings.Contains(got, "Markdown.HeadActions[0] is a Form"))
+	got := editorErrors(t, webui.Document[handbook]{Title: "x", HeadActions: []webui.ToolbarItem{form}, Load: func(context.Context) (handbook, webui.Loaded) { return handbook{}, webui.Ready() }, Content: handbookText})
+	assert.True(t, strings.Contains(got, "Document.HeadActions[0] is a Form"))
 
-	got = editorErrors(t, webui.Markdown[handbook]{Title: "x", HeadActions: []webui.ToolbarItem{webui.Action[webui.None]{Label: "Do"}}, Load: func(context.Context) (handbook, webui.Loaded) { return handbook{}, webui.Ready() }, Content: handbookText})
-	assert.True(t, strings.Contains(got, "Markdown.HeadActions[0]"))
+	got = editorErrors(t, webui.Document[handbook]{Title: "x", HeadActions: []webui.ToolbarItem{webui.Action[webui.None]{Label: "Do"}}, Load: func(context.Context) (handbook, webui.Loaded) { return handbook{}, webui.Ready() }, Content: handbookText})
+	assert.True(t, strings.Contains(got, "Document.HeadActions[0]"))
 }
