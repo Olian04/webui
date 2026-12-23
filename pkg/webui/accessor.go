@@ -403,7 +403,7 @@ type Image[M any] struct {
 	Load func(M) string
 
 	// TrustedOrigins are the origins that serve the pictures besides this site, each written as https://host or https://host:port, with nothing after it, as they are for a
-	// [Markdown]. The content security policy of a page with a panel that names origins has them in its img-src, and no other page does. An address from any other origin is not drawn.
+	// [Document]. The content security policy of a page with a panel that names origins has them in its img-src, and no other page does. An address from any other origin is not drawn.
 	TrustedOrigins []string
 }
 

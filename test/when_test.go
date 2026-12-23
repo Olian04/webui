@@ -201,7 +201,7 @@ func TestAFailingLoadSaysSoAndHidesTheBody(t *testing.T) {
 			return condition{}, webui.Failed(errors.New("store secret-bucket is gone"))
 		},
 		Show: conditionOpen,
-		View: webui.Markdown[handbook]{Title: "Inside", Load: func(context.Context) (handbook, webui.Loaded) {
+		View: webui.Document[handbook]{Title: "Inside", Load: func(context.Context) (handbook, webui.Loaded) {
 			shownLoads.Add(1)
 			return handbook{Text: "x"}, webui.Ready()
 		}, Content: handbookText},
@@ -378,7 +378,7 @@ func TestAWhenThatCannotBeDrawnIsACompileError(t *testing.T) {
 		"a Bool with no load":          {webui.When[condition]{Load: g.load, Show: webui.Bool[condition]{Label: "Open"}, View: columnPanel("A")}, []string{"When.Show", "Load"}},
 		"an OptionalBool with no load": {webui.When[condition]{Load: g.load, Show: webui.OptionalBool[condition]{Label: "Open"}, View: columnPanel("A")}, []string{"When.Show", "Load"}},
 		"no body":                      {webui.When[condition]{Load: g.load, Show: conditionOpen}, []string{"When.View"}},
-		"a bad body":                   {webui.When[condition]{Load: g.load, Show: conditionOpen, View: webui.Markdown[handbook]{Title: "No load"}}, []string{"Markdown"}},
+		"a bad body":                   {webui.When[condition]{Load: g.load, Show: conditionOpen, View: webui.Document[handbook]{Title: "No load"}}, []string{"Document"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

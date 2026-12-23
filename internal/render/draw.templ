@@ -61,7 +61,7 @@ templ (r *Renderer) head(needs CodeNeeds) {
 		<meta name="description" content={ r.app.Description }/>
 	}
 	@r.favicons()
-	// A program that did not import the editor has none to link, and a Markdown that asked to be coloured is plain.
+	// A program that did not import the editor has none to link, and a Document that asked to be coloured is plain.
 	if needs.Used && r.monaco.Entry != "" {
 		@r.codeHead(needs)
 	}
@@ -651,10 +651,15 @@ templ (r *Renderer) input(fv fieldView) {
 				// A value that cannot be changed, a badge and a bar among them: shown as
 				// output, and not as an input that is refused. An empty one says so with a dash.
 				<div class="static" role="group" aria-labelledby={ fv.ID + "-label" }>
-					if fv.Value == "" && (fv.Field.Display == ir.DisplayText || fv.Field.Display == ir.DisplayTime || fv.Field.Display == ir.DisplayLink || fv.Field.Display == ir.DisplaySelect) {
+					if fv.Value == "" && (fv.Field.Display == ir.DisplayText || fv.Field.Display == ir.DisplayTime || fv.Field.Display == ir.DisplayLink || fv.Field.Display == ir.DisplaySelect || fv.Field.Display == ir.DisplayMarkdown) {
 						@dash()
 					} else if fv.Field.Display == ir.DisplayCode && fv.Value != "" {
 						@codeView(fv.Field, fv.Value, blockCode(fv.Field, fv.ID+"-code"))
+					} else if fv.Field.Display == ir.DisplayMarkdown {
+						// A text set as markup, as a Document's is, in the field: the same article of prose, which the stylesheet sets in the page's own type.
+						<div class="md">
+							@templ.Raw(r.markdownHTML(fv.Field, fv.Value))
+						</div>
 					} else {
 						@value(fv.Field, fv.Value, fv.Model)
 					}
@@ -1155,10 +1160,10 @@ templ (r *Renderer) Diff(v LoadedDiff) {
 	}
 }
 
-// Markdown renders a markdown panel as one panel: the text, set as markup. The text was
+// DocumentPanel renders a document panel as one panel: the text, set as markup. The text was
 // rendered by internal/markdown, which leaves nothing in it that could run, so it is
 // put in the page as it is.
-templ (r *Renderer) Markdown(v LoadedMarkdown) {
+templ (r *Renderer) DocumentPanel(v LoadedDocument) {
 	@c.Panel(r.frame(v.Node.At, v.Node.Title, v.Node.Description, v.Failed, v.Refusal, v.Retry)) {
 		<div class="panel-body pad">
 			<article class="md" aria-label={ v.Node.Content.Label }>

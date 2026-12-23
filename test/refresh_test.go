@@ -107,7 +107,7 @@ func TestEveryPanelWithALoadCanSayItIsNotFinal(t *testing.T) {
 		"Rows": app(webui.Table[stock]{Title: "Items", Columns: stockCols, Loader: webui.RowsLoader[stock]{Load: func(context.Context) ([]stock, webui.Loaded) { return nil, not }}}),
 		"Feed": app(webui.Table[stock]{Title: "Items", Columns: stockCols, Loader: webui.FeedLoader[stock]{Load: func(context.Context, string, int) ([]stock, string, webui.Loaded) { return nil, "", not }}}),
 		"Form": app(webui.Form[stock]{Title: "Item", Fields: []webui.Accessor[stock]{stockCols[0]}, Load: func(context.Context) (stock, webui.Loaded) { return stock{}, not }}),
-		"Markdown": app(webui.Markdown[handbook]{
+		"Document": app(webui.Document[handbook]{
 			Title: "Handbook", Content: handbookText, Load: func(context.Context) (handbook, webui.Loaded) { return handbook{Text: "# Hi"}, not },
 		}),
 		"Diff": app(webui.Diff[snippet]{

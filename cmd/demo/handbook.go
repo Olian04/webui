@@ -14,7 +14,7 @@ type Handbook struct{ Text string }
 //go:embed handbook/*.md
 var handbookFiles embed.FS
 
-// A Markdown shows one text of a model, set as markdown, and only reads: its accessor has no
+// A Document shows one text of a model, set as markdown, and only reads: its accessor has no
 // Store. Raw HTML in it is never rendered, a link goes only to an http or https address, a
 // mailto, or a path in the application, and an image is a link to the picture, so a text from
 // outside is safe to show. A link such as [Config](/config) is an address in the application
@@ -31,13 +31,21 @@ var handbookFiles embed.FS
 // its img-src. A picture from anywhere else, such as the tracking pixel in the glossary, is
 // only a link.
 var (
-	HandbookText = webui.String[Handbook]{
+	HandbookText = webui.Markdown[Handbook]{
 		Label: "Handbook",
 		Load:  func(h Handbook) string { return h.Text },
 	}
 
+	// A Markdown names the origins that may serve a picture in its text: the pages of the handbook have pictures from two, and the page that compares the devices, which shows
+	// the same text, has none and so lets the browser fetch from nowhere else.
+	handbookPictures = webui.Markdown[Handbook]{
+		Label:          "Handbook",
+		Load:           HandbookText.Load,
+		TrustedOrigins: []string{"https://raw.githubusercontent.com", "https://pkg.go.dev"},
+	}
+
 	HandbookRunbook = handbookPage("/handbook", "runbook.md",
-		"A Markdown: text set as markdown, read only. Raw HTML is never rendered, and a link to a path in the application stays in it.")
+		"A Document: text set as markdown, read only. Raw HTML is never rendered, and a link to a path in the application stays in it.")
 	HandbookIncidents = handbookPage("/handbook/incidents", "incidents.md",
 		"Links to the alerts, the devices and the config, each at an address in the application.")
 	HandbookSinks = handbookPage("/handbook/sinks", "sinks.md",
@@ -46,7 +54,7 @@ var (
 		"A link outside the application opens in a tab of its own, and an unsafe one is not a link.")
 )
 
-// handbookPage is a page of the handbook: the text of a file, in a Markdown.
+// handbookPage is a page of the handbook: the text of a file, in a Document.
 func handbookPage(path webui.PageID[webui.NoArgs], file, desc string) webui.Page[webui.NoArgs] {
 	return webui.Page[webui.NoArgs]{
 		Path: path,
@@ -54,9 +62,9 @@ func handbookPage(path webui.PageID[webui.NoArgs], file, desc string) webui.Page
 	}
 }
 
-// handbookPanel is the text of a file of the handbook, in a Markdown that any page can hold.
-func handbookPanel(title, file, desc string) webui.Markdown[Handbook] {
-	return webui.Markdown[Handbook]{
+// handbookPanel is the text of a file of the handbook, in a Document that any page can hold.
+func handbookPanel(title, file, desc string) webui.Document[Handbook] {
+	return webui.Document[Handbook]{
 		Title:       title,
 		Description: desc,
 		Load: func(context.Context) (Handbook, webui.Loaded) {
@@ -66,8 +74,6 @@ func handbookPanel(title, file, desc string) webui.Markdown[Handbook] {
 			}
 			return Handbook{Text: string(text)}, webui.Ready()
 		},
-		Content: HandbookText,
-
-		TrustedOrigins: []string{"https://raw.githubusercontent.com", "https://pkg.go.dev"},
+		Content: handbookPictures,
 	}
 }

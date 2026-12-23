@@ -198,7 +198,7 @@ Things that were proposed and dropped. Do not start on them again without a reas
 
 **The need:** a page requested 100 times a minute loads its panels' backends 100 times, where once every few seconds would do.
 
-**What was designed and dropped:** a `Cache` field with a TTL on the five panel kinds (`Table`, `Form`, `Editor`, `Diff`, `Markdown`); a page default and an app default; app-level `CacheOptions` with invalidation after a POST by the model's type, for the whole app, or not at all; panels shared by every visitor, with a page that has a `Guard` refused a cache; one load shared by concurrent requests; a per-panel "4 s old" label at the top right in place of the status bar's staleness badge.
+**What was designed and dropped:** a `Cache` field with a TTL on the five panel kinds (`Table`, `Form`, `Editor`, `Diff`, `Document`); a page default and an app default; app-level `CacheOptions` with invalidation after a POST by the model's type, for the whole app, or not at all; panels shared by every visitor, with a page that has a `Guard` refused a cache; one load shared by concurrent requests; a per-panel "4 s old" label at the top right in place of the status bar's staleness badge.
 
 **Why not**
 

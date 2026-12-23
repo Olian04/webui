@@ -93,7 +93,7 @@ func TestATabsOfManyTabsReadsTheOneThatIsChosenWhereverItIs(t *testing.T) {
 	var tabs webui.Tabs
 	for i := range 16 {
 		label := "Tab " + strconv.Itoa(i+1)
-		tabs = append(tabs, webui.Tab{Label: label, View: webui.Markdown[handbook]{
+		tabs = append(tabs, webui.Tab{Label: label, View: webui.Document[handbook]{
 			Title: label + " panel", Load: func(context.Context) (handbook, webui.Loaded) { return handbook{Text: label}, webui.Ready() }, Content: handbookText,
 		}})
 	}

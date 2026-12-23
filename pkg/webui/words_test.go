@@ -21,7 +21,7 @@ import (
 // of the sidebar and the bars) and the words that the glossary retired from the library's own (leaf, the navbar, the chrome).
 var internalWords = regexp.MustCompile(
 	`\b(leaf|IR|lowers|lowering|lowered|nodes?|gates?|verdicts?|chrome|navbar|shell)\b` +
-		`|\b(the|its|own|all|these|those|other|two|three|sibling|Markdown) leaves\b`)
+		`|\b(the|its|own|all|these|those|other|two|three|sibling|Document) leaves\b`)
 
 func TestThePublicDocsSayNoInternalWord(t *testing.T) {
 	t.Parallel()
