@@ -40,6 +40,12 @@ func pictureOrigins(body ir.Node) []string {
 	}
 	for _, i := range ir.Itemses(body) {
 		add(i.TrustedOrigins)
+		if i.Body != nil {
+			add(i.Body.Origins)
+		}
+		if i.Steps != nil && i.Steps.Detail != nil {
+			add(i.Steps.Detail.Origins)
+		}
 	}
 	ir.Walk(body, func(n ir.Node) {
 		if f, ok := n.(*ir.Form); ok {
@@ -237,6 +243,9 @@ func viewKeys(n ir.Node) (keys, lists []string) {
 		case *ir.Items:
 			k, l := queryKeys(node.ID, node.Cursor, node.Queryable())
 			keys, lists = append(keys, k...), append(lists, l...)
+			if node.Sequence {
+				keys = append(keys, args.ViewKey(node.ID, "pages")) // how many pages of a feed are shown
+			}
 		case *ir.Calendar:
 			keys = append(keys, args.ViewKey(node.ID, "month"))
 		case *ir.Table:

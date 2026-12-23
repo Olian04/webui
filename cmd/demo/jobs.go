@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -11,7 +12,7 @@ import (
 )
 
 // The job log is what the collector has been told to do, in the order it was told: each job a line with its status, the steps it took, and, for a job that is waiting for a person,
-// the buttons that decide it. It is a Feed, since it is read in order and acted on. The newest job is last, which is the order the source gives, and a job that has not finished says so, so the
+// the buttons that decide it. It is a Feed, since it is read in order and acted on. The newest job is last, which is how the log is drawn (a Feed's Loader gives the latest first, so the Loader reverses what the board keeps), and a job that has not finished says so, so the
 // panel is asked for again until every job has.
 
 // JobStep is one thing that a job did: what it was, how it came out, and how long it took ("" for one that is still going).
@@ -230,6 +231,7 @@ var JobLog = webui.Page[webui.None]{
 		}},
 		Loader: webui.RowsLoader[JobRun]{Load: func(context.Context) ([]JobRun, webui.Loaded) {
 			runs := jobs.Runs()
+			slices.Reverse(runs) // a Feed's Loader gives the latest first, and the log, which grows at its foot, is drawn the other way round
 			for _, r := range runs {
 				if r.Status == jobRunning {
 					return runs, webui.Ready().RefreshAfter(2 * time.Second) // not final: asked for again until none is running

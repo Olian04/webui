@@ -2,23 +2,24 @@ package webui
 
 import "github.com/Olian04/webui/internal/ir"
 
-// Feed is a panel of items of a model that are read in order, one after the other, and acted on: a job's log, a deploy's stages, a queue of requests to approve, an audit trail. It is the
-// view for a sequence, where [Cards] is for a set that is browsed, and a [Table] for records that are compared by their columns.
+// Feed is a panel of items of a model that are read in order, newest first, and acted on: the alerts of a system, a job's log, a deploy's stages, a queue of requests to approve, an audit trail. It
+// is the view for a sequence, where [Cards] is for a set that is browsed, and a [Table] for records that are compared by their columns.
 //
-// An item is a headline, a [Badge] beside it for its status, a line of small facts, the steps that belong to it, and the buttons of [Feed.Actions] at its foot. Its steps are the item's
-// own list, one level: a job is an item and its calls are its steps, and calls that ran side by side are the steps of an item that says so. An item and its steps are got from the
-// same model, so a Loader that returns the jobs is all the source there is. A step is an S and an item an M: [Feed.Steps] returns the steps of an item, and the accessors whose names begin
-// with Step read one step, so that a step is shown as an item's headline and facts are, with no markup to write. A Feed that has no steps names [None] as its S.
+// An item is a head (the headline, a [Badge] beside it for its status, and its Time), a line of small facts, a Body, which is its text, the steps that belong to it, and the buttons of
+// [Feed.Actions] at its foot, with an [Image] as the avatar of it. It is drawn as an activity thread, a rail with a dot or a picture on it for each item, and not as a box. Its steps are the item's own list, one
+// level: a job is an item and its calls are its steps. An item and its steps are got from the same model, so a Loader that returns the jobs is all the source there is. A step is an S and an item an M:
+// [Feed.Steps] returns the steps of an item, and the accessors whose names begin with Step read one step, so that a step is shown as an item's headline and facts are, with no markup to write. A
+// Feed that has no steps names [None] as its S.
 //
-// It shows one page of what its Loader gives it, in the order the Loader gives it: the library does not decide which end of a sequence is the newest, so a source that wants the newest last
-// returns it last. A page is a [PageSize] of items (25 when that is left zero), with the footer of a table, a link to the same page of the app, so that it works without script; with script
-// it replaces the panel in place. A [CursorLoader] is the natural source of a log, and the footer reads First page, Previous and Next. The sort and the filters of [Cards] are the same: a
-// feed offers them by what it shows, under the same rules as its Loader says.
+// Its Loader gives the latest items first, and the page after it is older, whatever the order the feed is drawn in: [Feed.NewestAtTop] says which end it grows from. A feed shows the first page of its
+// Loader and, each time its "Load earlier" link is followed, one more: it is a link to the same panel with a page more in the address (the panel's ID and ".pages"), so it works without script, Back
+// leaves the feed as it was, and with script it replaces the panel in place and keeps the reader's place. A [CursorLoader] is asked for each page in turn from the first, so that a Load is made for every
+// page shown, at most 20, every time the panel is drawn: a poll as well. The sort and the filters of [Cards] are the same: a feed offers them by what it shows, under the same rules as its Loader says.
 //
 // A Feed is as live as its Load says. A Load that returns [Loaded.RefreshAfter] has the panel asked for again after that time, which with script replaces it in place and puts a Pause and
-// Resume in its head, as for any panel that is not final (see "Following a job"). When the end of the feed is in view before the panel is replaced, it is in view after it, so a log that grows
-// at its tail is followed; a reader who has scrolled away is left where they are. Without script the panel says how long to wait, and the visitor reloads. It replaces the page on screen: it
-// is polling, and not a stream.
+// Resume in its head, as for any panel that is not final (see "Following a job"). When the live end of the feed is in view before the panel is replaced, it is in view after it, so a log that grows
+// at its tail is followed; a reader who has scrolled away is left where they are. Without script the panel says how long to wait, and the visitor reloads. It replaces the page on screen: it is polling,
+// and not a stream.
 //
 // Key is required: an action, and a click on a headline, name an item by identity and never by position, and a feed is a sequence of things that stay the same ones. Every field has the
 // meaning it has in [Cards], and [Feed.Actions] are the controls of [Table.Actions], with the same rules.
@@ -38,8 +39,8 @@ type Feed[M, S any] struct {
 	// [Toolbar], and with the same Guard, Confirm and Role. They are not a menu: each is drawn, and an app that has more than a few has a Toolbar.
 	HeadActions []ToolbarItem
 
-	// Loader is where the items come from, in the order they are shown: a [RowsLoader] hands over every item and the library pages them, a [PagedLoader] is asked for the window of the
-	// page on screen, and a [CursorLoader] for the page that starts at the cursor. The loader is called on every request that needs the panel's items, and the library keeps nothing
+	// Loader is where the items come from, the latest first: a [RowsLoader] hands over every item and the library pages them, a [PagedLoader] is asked for one window of all the pages that are
+	// shown, and a [CursorLoader] for each page in turn, from the first, following its cursor. The loader is called on every request that needs the panel's items, and the library keeps nothing
 	// between requests: if asking is costly, cache it in your app.
 	Loader Loader[M]
 
@@ -67,6 +68,23 @@ type Feed[M, S any] struct {
 	// [String]. An item that has no value for it is drawn without. It is shown and not sorted or filtered: a feed is in the order its Loader gives, and what is in Meta is the app's to query.
 	Time Accessor[M]
 
+	// Body is the text of the item, a block under its head: a [Markdown], which is set as markup (a link, a list, some code), or a [String]. An item that has no value for it is drawn
+	// without. It is shown and not sorted or filtered, as the Time is.
+	Body Accessor[M]
+
+	// Image is the item's picture, drawn as an avatar or an icon at its left, as [Cards.Image] is for a card, and with the same rules: an address from this site or from one of its
+	// TrustedOrigins, and none for an empty string. It is decoration: the headline names the item.
+	Image Image[M]
+
+	// NewestAtTop is which end of the feed is the live one. The Loader's contract is the same for both: it gives the latest first, and the page after it is older, so that a feed that is
+	// followed has its newest items in the first page. With NewestAtTop the newest is drawn on top and "Load earlier" is at the bottom, as in a social feed or a list of alerts; without it,
+	// which is a log or a chat, the loaded items are drawn in reverse, the newest at the bottom, in view when the panel opens, and "Load earlier" is at the top.
+	NewestAtTop bool
+
+	// DaySeparators draws a faded rule with the date in its middle where the day changes between two items that are next to each other, as a chat does. A day is a day in UTC, as a [Time]
+	// is shown. It needs Time to be a [Time] or an [OptionalTime]; an item that has no time has no separator and does not end a run of a day.
+	DaySeparators bool
+
 	// Steps returns the steps of an item, all of them, in the order they are shown, drawn under it: the calls that a job made, the stages of a deploy, the checks of a run. A nil or empty
 	// slice is an item that has none, and a nil Steps is a Feed that has none, which names [None] as its S and sets no field that begins with Step. A step is one level: it has no steps of
 	// its own, and no buttons; what a visitor can do is done to the item.
@@ -85,7 +103,7 @@ type Feed[M, S any] struct {
 	// StepMeta are the small facts under the step's headline, in order, separated by a dot; a step that has no value for one (an empty text) is shown without it.
 	StepMeta []Accessor[S]
 
-	// StepDetail is what the step produced, such as its output: a [Code] or a [String]. It is drawn under the step behind a disclosure that is closed, which is headed by the
+	// StepDetail is what the step produced, such as its output: a [Code], a [Markdown] or a [String]. It is drawn under the step behind a disclosure that is closed, which is headed by the
 	// accessor's Label (such as "Output") and works without script; a step with no value for it has none. Script keeps one that a reader has opened open when the panel is replaced by a refresh.
 	StepDetail Accessor[S]
 }
@@ -97,7 +115,7 @@ func (f Feed[M, S]) spec() itemsSpec[M] {
 	spec := itemsSpec[M]{
 		what: "Feed", title: f.Title, id: f.ID, desc: f.Description, head: f.HeadActions, loader: f.Loader,
 		headline: f.Headline, open: f.Open, actions: f.Actions, key: f.Key, meta: f.Meta, badge: f.Badge,
-		sequence: true, time: f.Time,
+		sequence: true, time: f.Time, body: f.Body, image: f.Image, newestAtTop: f.NewestAtTop, daySeparators: f.DaySeparators,
 	}
 	if f.Steps != nil {
 		spec.steps = stepsSpec[M, S]{load: f.Steps, headline: f.StepHeadline, badge: f.StepBadge, time: f.StepTime, meta: f.StepMeta, detail: f.StepDetail}

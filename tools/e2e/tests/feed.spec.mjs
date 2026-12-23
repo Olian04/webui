@@ -48,31 +48,38 @@ test('a job that goes on is followed in place, and Pause and Resume stop and sta
   expect(await isKept(page)).toBe(true); // replaced in place: the page was never navigated
 });
 
-test('the end of the log stays in view when it was, and a reader who scrolled away is left alone', async ({ page }) => {
+test('the end of the log stays in view when it was, and a reader who scrolled away is left where they were', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 360 });
   await startJob(page); // a job that goes on, so that the panel is asked for again
   await page.goto('/admin/jobs');
-  const main = page.locator('main.scroll');
-  const lastBottom = () => page.evaluate(() => {
-    const items = document.querySelectorAll('ol.feed > li.item');
-    const at = document.querySelector('main.scroll').getBoundingClientRect();
-    return items[items.length - 1].getBoundingClientRect().bottom - at.bottom;
-  });
+  const box = page.locator('ol.feed');
   const count = () => page.locator('ol.feed > li.item').count();
+  const fromEnd = () => box.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight);
+  // The feed is a box that scrolls, and a log opens at its end, where the newest job is.
+  expect(await box.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  expect(await fromEnd()).toBeLessThanOrEqual(2);
 
   // At the end: the next job is added at the end, and the end is still in view after the panel is replaced.
-  await main.evaluate((el) => { el.scrollTop = el.scrollHeight; });
   const before = await count();
   await startJob(page);
   await expect.poll(count, { timeout: 15000 }).toBe(before + 1);
-  expect(await lastBottom()).toBeLessThanOrEqual(2);
+  expect(await fromEnd()).toBeLessThanOrEqual(2);
 
-  // Away from the end: it stays where it was, and does not jump to the new item.
-  await main.evaluate((el) => { el.scrollTop = 0; });
+  // Away from the end: what the reader was looking at stays where it was, and the box does not jump to the new item.
+  await box.evaluate((el) => { el.scrollTop = 0; });
+  const anchor = await page.evaluate(() => {
+    const first = document.querySelector('ol.feed > li.item');
+    return { key: first.getAttribute('data-key'), top: first.getBoundingClientRect().top - document.querySelector('ol.feed').getBoundingClientRect().top };
+  });
   const again = await count();
   await startJob(page);
   await expect.poll(count, { timeout: 15000 }).toBe(again + 1);
-  expect(await main.evaluate((el) => el.scrollTop)).toBeLessThan(20);
+  const now = await page.evaluate((key) => {
+    const item = [...document.querySelectorAll('ol.feed > li.item')].find((i) => i.getAttribute('data-key') === key);
+    return item.getBoundingClientRect().top - document.querySelector('ol.feed').getBoundingClientRect().top;
+  }, anchor.key);
+  expect(Math.abs(now - anchor.top)).toBeLessThanOrEqual(2);
+  expect(await fromEnd()).toBeGreaterThan(20);
 });
 
 test('a feed does not scroll a phone sideways', async ({ page }) => {

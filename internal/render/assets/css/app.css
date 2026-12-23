@@ -757,69 +757,174 @@ button.item-button {
   border-top: 1px solid var(--border-color);
 }
 
-/* A feed is read in order, one item after the other, and the page scrolls to reach the end of it: it is not a box that scrolls inside the panel, since a reader who is following it is
-   at the foot of the page. An item is a framed block with a stripe at its left edge in the tone of its status, so that what waits for a person and what failed can be told from what is
-   done at a glance down the page; its head says what it is, its steps are rows under it, one to a line with their place in the run, and the buttons that act on it are in a band at its foot. */
+/* A feed is an activity thread: a box that scrolls, with a rail down its left and a node on it for each item (the dot of its status, or its picture), and no frames. Which end is the live one
+   is set by the server (data-feed), and script keeps the reader's place when the panel is replaced. The item says what it is in its head, then its facts, its text, its steps as a thread of
+   their own, and the buttons that act on it. */
 .feed {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
   list-style: none;
   margin: 0;
-  padding: 12px;
+  padding: 6px 14px;
+  max-height: max(16rem, calc(100vh - var(--content-chrome)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.feed:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: -2px;
 }
 .item-feed {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0;
-  border: 1px solid var(--border-color);
-  border-left: 3px solid var(--border-color);
+  position: relative;
+  padding: 10px 8px 12px 0;
   border-radius: var(--radius);
+  --node: var(--text-faint-color);
+}
+.item-feed:hover {
+  background: var(--hover-color);
+}
+/* The rail runs through the item behind its node, from edge to edge, so that a run of items is one line. */
+.item-feed::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--border-color);
+}
+.item-feed:has(> .feed-main > .item-head .badge.tone-ok) {
+  --node: var(--success-color);
+}
+.item-feed:has(> .feed-main > .item-head .badge.tone-warn) {
+  --node: var(--warning-color);
+}
+.item-feed:has(> .feed-main > .item-head .badge.tone-bad) {
+  --node: var(--danger-color);
+}
+.feed-node {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-top: -2px;
+  border-radius: 50%;
   background: var(--surface-color);
 }
-.item-feed:has(> .item-main > .item-head .badge.tone-ok) {
-  border-left-color: var(--success-color);
+.feed-node::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--node);
+  box-shadow: 0 0 0 3px var(--surface-color);
 }
-.item-feed:has(> .item-main > .item-head .badge.tone-warn) {
-  border-left-color: var(--warning-color);
+.feed-node:has(> .feed-avatar)::before {
+  display: none;
 }
-.item-feed:has(> .item-main > .item-head .badge.tone-bad) {
-  border-left-color: var(--danger-color);
+.feed-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--hover-color);
+  box-shadow: 0 0 0 2px var(--node);
 }
-.item-feed > .item-main {
-  flex: none;
-  padding: 10px 12px;
+.feed-main {
+  min-width: 0;
+  flex: 1;
 }
-/* The status is at the right of the head, in the place the eye goes for it, and the title takes the rest. */
-.item-feed > .item-main > .item-head {
-  flex-wrap: nowrap;
-  justify-content: space-between;
-  gap: 12px;
-}
-.item-feed > .item-main > .item-head > .item-title {
-  flex: 1 1 auto;
+.feed-main > .item-head > .item-title {
   font-size: 14.5px;
   font-weight: 600;
 }
-.item-feed > .item-main > .item-head > .badges {
+/* When it happened is quiet and at the far end of the head, after the status. */
+.feed-main > .item-head > .item-time {
+  margin-left: auto;
+}
+.feed-main > .item-head > .badges {
   flex: none;
+}
+/* The text of an item reads as prose under its head; a string keeps its line breaks, and a markdown has its own. */
+.feed-text {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.feed-text:not(:has(.md)) {
+  white-space: pre-line;
+}
+.feed-text .md > :first-child {
+  margin-top: 0;
+}
+.feed-text .md > :last-child {
+  margin-bottom: 0;
+}
+.feed-main > .item-actions {
+  justify-content: flex-start;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+}
+/* The rule between two days: faded at its outer ends, with the day in its middle. */
+.feed-day {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0 6px;
+  color: var(--text-faint-color);
+  font-size: 12px;
+}
+.feed-day-rule {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--border-color));
+}
+.feed-day-rule:last-child {
+  background: linear-gradient(to left, transparent, var(--border-color));
+}
+.feed-day-label {
+  flex: none;
+}
+/* The link to older items is the foot of the feed, or its head, and only that. */
+.feed-more {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .feed-new {
+    animation: feed-in 0.5s ease-out;
+  }
+}
+@keyframes feed-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (max-width: 640px) {
+  .feed {
+    padding: 4px 8px;
+  }
+  .feed-main > .item-head > .item-time {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
 }
 .steps {
   list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--border-color);
+  margin: 10px 0 0;
+  padding: 0 0 0 12px;
+  border-left: 2px solid var(--border-color);
 }
 .step {
   display: flex;
   align-items: flex-start;
   gap: 10px;
   min-width: 0;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border-color);
-}
-.step:last-child {
-  border-bottom: 0;
+  padding: 5px 0;
 }
 /* Where a step is in the run: 2/3. A step that is alone has none. */
 .step-n {
@@ -878,16 +983,11 @@ button.item-button {
 /* The output sets itself back as a block when it is code, which has a frame of its own; a text has none and is as wide as its place. */
 .step-detail-body {
   margin-top: 4px;
+  padding: 1px; /* what the box scrolls is not cut at its edge: a code block's border is on it */
   max-height: 16rem;
   overflow: auto;
   font-size: 12.5px;
   overflow-wrap: anywhere;
-}
-.item-feed .item-actions {
-  justify-content: flex-end;
-  margin-top: 0;
-  padding: 8px 12px;
-  border-top: 1px solid var(--border-color);
 }
 
 /* the app's menu: the button in the top bar and the list of its own links behind it */

@@ -52,6 +52,15 @@ type Items struct {
 	// Time is when the item happened, drawn at the right of its head, before the badge; nil for none. Only a sequence has one.
 	Time *Field
 
+	// Body is the text under the item's head, a block: a field of the markdown display or a string; nil for none. Only a sequence has one.
+	Body *Field
+
+	// NewestAtTop says which end of the sequence is the live one. The Load gives the latest first and pages go back in time; with it set the latest is shown on top and the older items are
+	// reached below, and without it the loaded items are shown in reverse, the latest at the bottom, and the older ones are reached above. DaySeparators says that a rule with the day in it is
+	// drawn where the day changes between two neighbours that have a Time.
+	NewestAtTop   bool
+	DaySeparators bool
+
 	// Sequence says the items are read in order, one after the other, as a feed is, and not browsed as a set of cards. Steps are what an item of a sequence holds, in order: nil for none.
 	Sequence bool
 	Steps    *Steps

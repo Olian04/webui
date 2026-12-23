@@ -52,7 +52,7 @@ func runRows(rows []run) webui.Loader[run] {
 
 func runFeed(rows []run) webui.Feed[run, stage] {
 	return webui.Feed[run, stage]{
-		Title: "Job log", Loader: runRows(rows), Headline: runTitle, Badge: runStatus, Key: func(j run) string { return j.ID },
+		Title: "Job log", NewestAtTop: true, Loader: runRows(rows), Headline: runTitle, Badge: runStatus, Key: func(j run) string { return j.ID },
 		Steps: runCalls, StepHeadline: stageName, StepBadge: stageOutcome, StepMeta: []webui.Accessor[stage]{stageTook},
 	}
 }
@@ -132,7 +132,7 @@ func TestAFeedThatIsNotFinalIsAskedForAgain(t *testing.T) {
 	assert.Contains(t, rec.Body.String(), "data-refresh-pause") // with the button that pauses and resumes it
 }
 
-func TestAFeedTakesAnyKindOfLoaderAndPagesItAsATableDoes(t *testing.T) {
+func TestAFeedTakesAnyKindOfLoaderAndGrowsByAPageAtATime(t *testing.T) {
 	t.Parallel()
 
 	f := runFeed(runs)
@@ -155,11 +155,12 @@ func TestAFeedTakesAnyKindOfLoaderAndPagesItAsATableDoes(t *testing.T) {
 	assert.Contains(t, first, "Deploy the api")
 	assert.Contains(t, first, "Migrate the schema")
 	assert.False(t, strings.Contains(first, "Three checks"))
-	assert.Contains(t, first, "job-log.after=j2")
+	assert.Contains(t, first, "job-log.pages=2") // "Load earlier" asks for the panel again with one page more
 
-	second := serve(h, http.MethodGet, "/admin/e?job-log.after=j2&job-log.row=3").Body.String()
+	second := serve(h, http.MethodGet, "/admin/e?job-log.pages=2").Body.String()
 	assert.Contains(t, second, "Three checks in parallel")
-	assert.False(t, strings.Contains(second, "Deploy the api"))
+	assert.Contains(t, second, "Deploy the api")              // the pages so far, and one more
+	assert.False(t, strings.Contains(second, "Load earlier")) // and nothing is left to load
 }
 
 func TestAFeedThatCannotBeDrawnIsACompileError(t *testing.T) {

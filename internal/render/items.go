@@ -1,8 +1,12 @@
 package render
 
 import (
+	"math"
 	"slices"
 	"strconv"
+	"time"
+
+	"github.com/Olian04/webui/internal/args"
 
 	"github.com/Olian04/webui/internal/ir"
 	"github.com/Olian04/webui/internal/markdown"
@@ -24,6 +28,10 @@ type LoadedItems struct {
 	Q     ir.Query
 	Total int
 	Next  string
+
+	// Pages is how many pages of a feed are shown, and More whether there are older ones to load; both are for a feed alone.
+	Pages int
+	More  bool
 
 	// Options is, for each open-set field by Key, the values its items hold: what its filter offers.
 	Options map[string][]string
@@ -202,4 +210,48 @@ func (r *Renderer) query(v LoadedItems) *queryView {
 		q.Clear = r.PageHref(v.Page, v.Path, without(v.Query, gone...))
 	}
 	return q
+}
+
+// feedEntry is what a feed draws next: an item, by its place among the loaded rows, or the rule of a day, which has the day as it is read and as a machine reads it.
+type feedEntry struct {
+	Index int
+	Day   string
+	Date  string
+}
+
+// feedEntries is what a feed draws, in the order it draws it. A Load gives the latest first; a feed whose newest is on top shows them as they are, and any other shows them reversed, so
+// that the newest is last. A day's rule is drawn before the first item of the day in that order, so that it heads its day either way; an item with no time has none, and does not end a day.
+func (r *Renderer) feedEntries(v LoadedItems) []feedEntry {
+	n := len(v.Rows)
+	out := make([]feedEntry, 0, n)
+	last := ""
+	for k := 0; k < n; k++ {
+		i := k
+		if !v.Node.NewestAtTop {
+			i = n - 1 - k
+		}
+		if v.Node.DaySeparators && v.Node.Time != nil && v.Node.Time.Num != nil {
+			if sec := v.Node.Time.Num(v.Rows[i]); !math.IsInf(sec, 0) && !math.IsNaN(sec) {
+				day := time.Unix(int64(sec), 0).UTC()
+				if key := day.Format("2006-01-02"); key != last {
+					last = key
+					out = append(out, feedEntry{Day: key, Date: day.Format("Monday, 2 January 2006")})
+				}
+			}
+		}
+		out = append(out, feedEntry{Index: i})
+	}
+	return out
+}
+
+// feedList is the box of a feed: the end that is live, the name that a reader of it hears, and the link to older items when there are some.
+func (r *Renderer) feedList(v LoadedItems) c.FeedListProps {
+	p := c.FeedListProps{Label: v.label(), Live: "bottom", EarlierAtTop: !v.Node.NewestAtTop}
+	if v.Node.NewestAtTop {
+		p.Live = "top"
+	}
+	if v.More {
+		p.Earlier = r.feedEarlier(r.hrefAt(v.Page, v.Path, v.Query, map[string]string{args.ViewKey(v.Node.ID, "pages"): strconv.Itoa(v.Pages + 1)}))
+	}
+	return p
 }

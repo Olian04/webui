@@ -138,7 +138,7 @@ func (r *Renderer) sortLink(v queried, key string) (string, c.SortDir) {
 		}
 	}
 
-	set, drop := map[string]string{args.ViewKey(id, "sort"): key}, []string{args.ViewKey(id, "offset")} // a cursor source has no offset
+	set, drop := map[string]string{args.ViewKey(id, "sort"): key}, []string{args.ViewKey(id, "offset"), args.ViewKey(id, "pages")} // a cursor source has no offset, and a sorted feed starts from its first page
 	if current == c.SortAsc {
 		set[args.ViewKey(id, "desc")] = "true"
 	} else {
@@ -402,7 +402,7 @@ type carried struct{ Name, Value string }
 func without(query map[string]string, skip ...string) map[string]string {
 	out := make(map[string]string, len(query))
 	for k, v := range query {
-		if !slices.Contains(skip, k) && !strings.HasSuffix(k, args.ViewSep+"offset") {
+		if !slices.Contains(skip, k) && !strings.HasSuffix(k, args.ViewSep+"offset") && !strings.HasSuffix(k, args.ViewSep+"pages") {
 			out[k] = v
 		}
 	}

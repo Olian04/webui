@@ -95,6 +95,11 @@ type itemsSpec[M any] struct {
 	sequence bool
 	steps    stepsLike[M]
 	time     Accessor[M]
+
+	// body is the text under an item's head, and newestAtTop and daySeparators are how a feed is laid out; for a feed alone.
+	body          Accessor[M]
+	newestAtTop   bool
+	daySeparators bool
 }
 
 func (c Cards[M]) spec() itemsSpec[M] {
@@ -145,6 +150,17 @@ func (s itemsSpec[M]) validate(v *viewValidator) {
 	}
 	if s.time != nil {
 		checkAccessor[M](v, s.time, s.what+".Time", accessorSite{where: s.what + ".Time"}, map[string]bool{})
+	}
+	if s.body != nil {
+		switch s.body.(type) {
+		case Markdown[M], String[M]:
+			checkAccessor[M](v, s.body, s.what+".Body", accessorSite{where: s.what + ".Body"}, map[string]bool{})
+		default:
+			v.add(ErrInvalid, s.what+".Body is not a Markdown or a String", "A body is a block of text under the head: a Markdown, which is set as markup, or a String.")
+		}
+	}
+	if s.daySeparators && (s.time == nil || s.time.lowerAccessor("w").Display != ir.DisplayTime) {
+		v.add(ErrConflict, s.what+".DaySeparators needs a Time", "The day of an item is read from its Time: set Time to a Time or an OptionalTime, or remove DaySeparators.")
 	}
 	if s.steps != nil {
 		s.steps.validateSteps(v, s.what)
@@ -242,6 +258,11 @@ func (s itemsSpec[M]) lower(at ir.Pos) ir.Node {
 		f := fieldOf[M](s.time, "w")
 		n.Time = &f
 	}
+	if s.body != nil {
+		f := fieldOf[M](s.body, "bd")
+		n.Body = &f
+	}
+	n.NewestAtTop, n.DaySeparators = s.newestAtTop, s.daySeparators
 	if s.image.Load != nil {
 		f := s.image.lowerAccessor("i")
 		n.Image = &f

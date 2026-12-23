@@ -282,7 +282,9 @@
     try {
       var hadFocus = el.contains(document.activeElement);
       var next = await fetchView(id, href, ctl.signal);
+      var hold = feedHold(el, false);
       el.replaceWith(next);
+      if (hold) hold(next);
       if (hadFocus) refocus(next);
       announce(describeView(next, 'updated'));
       if (push) moveTo(href);
@@ -314,22 +316,52 @@
     });
   }
 
-  // A feed that grows at its end is replaced whole by a poll, which must not take the reader's place: when the end of it is in view before, it is in view after, so a log is followed; a
-  // reader who has scrolled up is left where they are, which the replacement keeps, since it is the same height up to what was added. The page scrolls (the scroller is the main area), and
-  // nothing is animated, as a log that moves under a reader is better than one that glides.
-  function followsFeed(el) {
+  // A feed is a box that scrolls (data-feed on it, which says which end is the live one: "top" when the newest is on top, "bottom" when it is last), and it is replaced whole, by a poll or by
+  // "Load earlier", which asks for the panel again at an address that shows more. The reader's place must survive that, and it is kept by what they were looking at and not by a number: at
+  // the live end, the replacement is at the live end, so a log is followed; anywhere else, the first item that is in view (data-key) is put back at the offset it was at, so what arrives
+  // above it, or below it, does not move it. With animate, an item that was not there before fades in, and nothing else moves.
+  function feedHold(el, animate) {
     var list = $('[data-feed]', el);
-    var scroller = el.closest('main.scroll');
-    if (!list || !scroller) return null;
-    var at = scroller.getBoundingClientRect();
-    var end = list.getBoundingClientRect();
-    if (end.bottom > at.bottom + 24 || end.bottom < at.top) return null; // the end is not in view
+    if (!list) return null;
+    var live = list.getAttribute('data-feed');
+    var edge = live === 'top' ? list.scrollTop : list.scrollHeight - list.scrollTop - list.clientHeight;
+    var atLive = edge <= 24;
+    var box = list.getBoundingClientRect();
+    var keys = $$('li[data-key]', list);
+    var known = keys.map(function (i) { return i.getAttribute('data-key'); });
+    var anchor = null, offset = 0;
+    if (!atLive) {
+      for (var i = 0; i < keys.length; i++) {
+        var at = keys[i].getBoundingClientRect();
+        if (at.bottom > box.top) { anchor = known[i]; offset = at.top - box.top; break; }
+      }
+    }
+    var was = list.scrollTop;
     return function (next) {
       var now = $('[data-feed]', next);
       if (!now) return;
-      var over = now.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom;
-      if (over > 0) scroller.scrollTop += over;
+      now.setAttribute('data-placed', '');
+      if (animate) {
+        $$('li[data-key]', now).forEach(function (i) {
+          if (known.indexOf(i.getAttribute('data-key')) < 0) i.classList.add('feed-new');
+        });
+      }
+      if (atLive) {
+        now.scrollTop = live === 'top' ? 0 : now.scrollHeight;
+        return;
+      }
+      var hit = anchor === null ? null : $$('li[data-key]', now).filter(function (i) { return i.getAttribute('data-key') === anchor; })[0];
+      if (hit) now.scrollTop += hit.getBoundingClientRect().top - now.getBoundingClientRect().top - offset;
+      else now.scrollTop = was;
     };
+  }
+
+  // A feed that has just come onto the page starts at its live end: the bottom, for one whose newest item is last. One that was put there by feedHold is already placed.
+  function placeFeeds(scope) {
+    $$('[data-feed="bottom"]:not([data-placed])', scope).concat(scope.matches && scope.matches('[data-feed="bottom"]:not([data-placed])') ? [scope] : []).forEach(function (list) {
+      list.setAttribute('data-placed', '');
+      list.scrollTop = list.scrollHeight;
+    });
   }
 
   // Whether focus is on the panel's own Pause or Resume.
@@ -360,7 +392,7 @@
     try {
       var next = await fetchView(id, location.pathname + location.search, ctl.signal);
       if (el.isConnected) {
-        var follow = followsFeed(el);
+        var follow = feedHold(el, true);
         var onPause = onPauseButton(el);
         var opened = $$('[data-keep][open]', el).map(function (d) { return d.getAttribute('data-keep'); });
         el.replaceWith(next);
@@ -408,10 +440,11 @@
   });
 
   armRefresh(document);
+  placeFeeds(document);
   new MutationObserver(function (changes) {
     changes.forEach(function (c) {
       c.addedNodes.forEach(function (n) {
-        if (n.nodeType === 1) armRefresh(n);
+        if (n.nodeType === 1) { armRefresh(n); placeFeeds(n); }
       });
     });
   }).observe(document.body, { childList: true, subtree: true });

@@ -36,7 +36,11 @@ A page's View is a panel or a layout. There is no other kind, so a new kind of V
 | **file** | A file a visitor sent is a `FileHandle` (to a `File` and to a `FileUpload`); a file the app holds is a `FileInfo`. | `File`, `FileUpload`, `FileHandle`, `FileInfo`, `FileKind` | Upload |
 | **step** | What belongs to one item of a `Feed`, in order, drawn under it: a job's call, a deploy's stage. One level. | `Feed.Steps`, `Feed.StepHeadline` and the other `Step…` fields, `None`, `ir.Steps` | Event (that is `observe`'s), child, group |
 | **step detail** | What a step produced, behind a disclosure that is closed under it. | `Feed.StepDetail`, `ir.Steps.Detail` | Output (that is its usual label), log |
-| **time** (of an item) | When an item or a step of a `Feed` happened: a slot at the right of its head, before the badge. | `Feed.Time`, `Feed.StepTime`, `ir.Items.Time` | When (that is the conditional layout), date |
+| **body** (of an item) | The text of an item of a `Feed`, a block under its head: a `Markdown` or a `String`. | `Feed.Body`, `ir.Items.Body` | Text, content, description, message |
+| **newest at top** | Which end a `Feed` grows from: set, the newest item is on top and older ones are loaded below; unset (a log, a chat), the newest is last. The Loader gives the latest first either way. | `Feed.NewestAtTop` | NewestFirst, Order, Reverse, Descending |
+| **day separator** | The faded rule with the day in it between two days of a `Feed`, in UTC. | `Feed.DaySeparators`, `li[role=separator]` | Divider, day header, date rule |
+| **load earlier** | The link at the old end of a `Feed` that shows one page more, in the address as `<id>.pages`. | `<id>.pages`, `feedEarlier` | Load more, Show more, Load later, infinite scroll |
+| **time** (of an item) | When an item or a step of a `Feed` happened: a slot at the far end of its head, after the badge. | `Feed.Time`, `Feed.StepTime`, `ir.Items.Time` | When (that is the conditional layout), date |
 | **none** | The type for a generic parameter that has nothing to be about: a page without arguments, a control without a model, a Feed without steps. An alias of `struct{}`. | `None` | None, NoSteps (they were one idea under two names), Empty, Nothing |
 | **subject** | What an action acts on: the row, the selected rows, the model, or the `FileHandle`. | `Action[S]`. A toolbar's action has none (`None`). |
 | **accessor** | The one description of a value: how it is read, shown, edited and checked. | A **column** where a `Table` shows it, a **field** or **input** where a `Form` does. |

@@ -49,11 +49,11 @@ func (a Markdown[M]) meta() accessorMeta { return accessorMeta{Help: a.Help, ID:
 var _ Accessor[struct{}] = Markdown[struct{}]{}
 
 // markdownSites are the places that read a field as a block: a form, and a column of a table, which shows the text.
-var markdownSites = []string{"Form.Fields", "Table.Columns", "Document.Content"}
+var markdownSites = []string{"Form.Fields", "Table.Columns", "Document.Content", "Feed.Body", "Feed.StepDetail"}
 
 func (a Markdown[M]) validateAccessor(v *viewValidator, at string, site accessorSite, seen map[string]bool) {
 	if !slices.Contains(markdownSites, site.where) {
-		v.add(ErrMisplaced, at+" is a Markdown", "A Markdown is a block of text, for a field of a Form, a column of a Table or the Content of a Document. A headline, a fact or a badge is one line: use a String.")
+		v.add(ErrMisplaced, at+" is a Markdown", "A Markdown is a block of text, for a field of a Form, a column of a Table, the Content of a Document, or the Body and StepDetail of a Feed. A headline, a fact or a badge is one line: use a String.")
 		return
 	}
 	validateValue(v, at, site, seen, a.Label, a.Load == nil, "func(M) string, returning the markdown")

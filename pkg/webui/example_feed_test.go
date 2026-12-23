@@ -60,7 +60,7 @@ func ExampleFeed() {
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/admin/deploys", nil))
 	body := rec.Body.String()
-	fmt.Println(strings.Count(body, `<li class="item item-feed">`), "items shown")
+	fmt.Println(strings.Count(body, `<li class="item item-feed" role="article"`), "items shown")
 	fmt.Println(strings.Count(body, `<li class="step">`), "steps, under the item they belong to")
 	fmt.Println(strings.Count(body, `value="row:0:d2"`), "button for the one that waits")
 	fmt.Println(strings.Contains(body, `data-refresh-after="2"`), "the panel is asked for again")

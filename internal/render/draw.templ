@@ -1279,9 +1279,13 @@ templ (r *Renderer) itemsQuery(q *queryView) {
 // itemList is the items, one after the other.
 templ (r *Renderer) itemList(v LoadedItems) {
 	if v.Node.Sequence {
-		@c.FeedList(c.FeedListProps{}) {
-			for i, row := range v.Rows {
-				@c.FeedItem(r.feedItem(v, i, row))
+		@c.FeedList(r.feedList(v)) {
+			for _, entry := range r.feedEntries(v) {
+				if entry.Day != "" {
+					@c.FeedDay(entry.Date, entry.Day)
+				} else {
+					@c.FeedItem(r.feedItem(v, entry.Index, v.Rows[entry.Index]))
+				}
 			}
 		}
 	} else {
@@ -1293,9 +1297,17 @@ templ (r *Renderer) itemList(v LoadedItems) {
 	}
 }
 
+// feedEarlier is the link that loads older items of a feed: the panel again, at an address that shows one page more, so that it is a link that works without script and, with it, replaces
+// the panel in place while the reader's place in the feed is kept.
+templ (r *Renderer) feedEarlier(href string) {
+	@c.Button(c.ButtonProps{Href: href, Variant: c.VariantGhost, Size: c.SizeSmall, Attrs: inPlace}) {
+		Load earlier
+	}
+}
+
 // itemsFoot is the pager of the items, the one a table has: a real link to the same page at another page, so that it works without script, which replaces the panel in place.
 func (r *Renderer) itemsFoot(v LoadedItems) templ.Component {
-	if v.Failed {
+	if v.Failed || v.Node.Sequence { // a feed has no pager: it grows by its own "Load earlier"
 		return nil
 	}
 	if v.Node.Cursor {
@@ -1323,9 +1335,13 @@ templ itemHeadline(v LoadedItems, i int, row any) {
 }
 
 // itemFact is one of an item's small facts as its field shows it.
-templ itemFact(f ir.Field, row any, id string) {
+templ (r *Renderer) itemFact(f ir.Field, row any, id string) {
 	if shown := f.Shown(ctx, row); f.Display == ir.DisplayCode && shown != "" {
 		@codeView(f, shown, blockCode(f, id))
+	} else if f.Display == ir.DisplayMarkdown && shown != "" {
+		<div class="md">
+			@templ.Raw(r.markdownHTML(f, shown))
+		</div>
 	} else {
 		@value(f, shown, row)
 	}
@@ -1379,7 +1395,7 @@ func (r *Renderer) item(v LoadedItems, i int, row any) c.ItemProps {
 		if f.Get != nil && f.Get(row) == "" {
 			continue
 		}
-		p.Meta = append(p.Meta, itemFact(f, row, "code-"+ViewID(v.Node.At)+"-i"+strconv.Itoa(i)+"f"+strconv.Itoa(k)))
+		p.Meta = append(p.Meta, r.itemFact(f, row, "code-"+ViewID(v.Node.At)+"-i"+strconv.Itoa(i)+"f"+strconv.Itoa(k)))
 	}
 	return p
 }
@@ -1391,7 +1407,10 @@ templ stepHeadline(f ir.Field, row any) {
 
 // feedItem is one item of a feed as the component takes it, with its steps. A fact with no value is left out, as it is for a card.
 func (r *Renderer) feedItem(v LoadedItems, i int, row any) c.FeedItemProps {
-	p := c.FeedItemProps{Headline: itemHeadline(v, i, row)}
+	p := c.FeedItemProps{Headline: itemHeadline(v, i, row), Image: picture(v.Node, row)}
+	if v.Node.Key != nil {
+		p.Key = v.Node.Key(row)
+	}
 	if v.hasActions(i) {
 		p.Actions = r.itemActions(v, i, row)
 	}
@@ -1400,13 +1419,16 @@ func (r *Renderer) feedItem(v LoadedItems, i int, row any) c.FeedItemProps {
 	}
 	id := "code-" + ViewID(v.Node.At) + "-i" + strconv.Itoa(i)
 	if w := v.Node.Time; w != nil && (w.Get == nil || w.Get(row) != "") {
-		p.Time = itemFact(*w, row, id+"w")
+		p.Time = r.itemFact(*w, row, id+"w")
 	}
 	for k, f := range v.Node.Meta {
 		if f.Get != nil && f.Get(row) == "" {
 			continue
 		}
-		p.Meta = append(p.Meta, itemFact(f, row, id+"f"+strconv.Itoa(k)))
+		p.Meta = append(p.Meta, r.itemFact(f, row, id+"f"+strconv.Itoa(k)))
+	}
+	if b := v.Node.Body; b != nil && (b.Get == nil || b.Get(row) != "") {
+		p.Body = r.itemFact(*b, row, id+"b")
 	}
 	if st := v.Node.Steps; st != nil && st.Get != nil {
 		for j, step := range st.Get(row) {
@@ -1416,16 +1438,16 @@ func (r *Renderer) feedItem(v LoadedItems, i int, row any) c.FeedItemProps {
 			}
 			at := id + "s" + strconv.Itoa(j)
 			if w := st.Time; w != nil && (w.Get == nil || w.Get(step) != "") {
-				sp.Time = itemFact(*w, step, at+"w")
+				sp.Time = r.itemFact(*w, step, at+"w")
 			}
 			for k, f := range st.Meta {
 				if f.Get != nil && f.Get(step) == "" {
 					continue
 				}
-				sp.Meta = append(sp.Meta, itemFact(f, step, at+"f"+strconv.Itoa(k)))
+				sp.Meta = append(sp.Meta, r.itemFact(f, step, at+"f"+strconv.Itoa(k)))
 			}
 			if dt := st.Detail; dt != nil && (dt.Get == nil || dt.Get(step) != "") {
-				sp.Detail, sp.DetailLabel = itemFact(*dt, step, at+"d"), dt.Label
+				sp.Detail, sp.DetailLabel = r.itemFact(*dt, step, at+"d"), dt.Label
 				sp.DetailID = ViewID(v.Node.At) + "-" + v.Node.Key(row) + "-s" + strconv.Itoa(j)
 			}
 			p.Steps = append(p.Steps, sp)
