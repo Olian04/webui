@@ -103,6 +103,7 @@ var app = webui.App{
 			webui.NavPage{Page: Audit, Label: "Audit log", Icon: fontawesome.List},
 			webui.NavPage{Page: JobLog, Label: "Job log", Icon: fontawesome.ListCheck},
 			webui.NavPage{Page: AlertFeed, Label: "Alert feed", Icon: fontawesome.Bell},
+			webui.NavPage{Page: FeedExamples, Label: "Feed examples", Icon: fontawesome.Comments},
 			webui.NavPage{Page: FirmwarePage, Label: "Firmware", Icon: fontawesome.Database},
 			webui.NavPage{Page: FilesRoot, Label: "Files", Icon: fontawesome.FolderOpen},
 		}},
@@ -114,7 +115,7 @@ var app = webui.App{
 			webui.NavURL{Label: "The library's reference", Icon: fontawesome.ArrowUpRightFromSquare, URL: "https://pkg.go.dev/github.com/Olian04/webui/pkg/webui"},
 		}},
 	},
-	Pages: webui.Pages{Overview, Devices, NewDevicePage, Details, Compare, Sites, SiteDetail, Alerts, AlertDetails, Activity, ReleaseDay, Ingest, Retention, Configuration, PagingRule, Languages, System, Audit, JobLog, AlertFeed, FirmwarePage, FilesRoot, FilesAt, HandbookRunbook, HandbookIncidents, HandbookSinks, HandbookGlossary, HealthChecks},
+	Pages: webui.Pages{Overview, Devices, NewDevicePage, Details, Compare, Sites, SiteDetail, Alerts, AlertDetails, Activity, ReleaseDay, Ingest, Retention, Configuration, PagingRule, Languages, System, Audit, JobLog, AlertFeed, FeedExamples, FirmwarePage, FilesRoot, FilesAt, HandbookRunbook, HandbookIncidents, HandbookSinks, HandbookGlossary, HealthChecks},
 }
 
 var (

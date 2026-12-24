@@ -27,6 +27,7 @@ To see what the demo does not use yet, list the exported names of `pkg/webui` an
 | Loaders: `RowsLoader`, `PagedLoader` (`SortBy`, `FilterBy`, `PagedQuery`, `PagedWindow`), `CursorLoader`; a column read from the query: `SortedBy`, `Filter`, `Bounds` | `alerts.go`, `devices.go`, `system.go` |
 | `Form`, `Editor`, `Diff`, `Document`, `FileUpload`, `Toolbar` | `settings.go`, `config.go`, `rule.go`, `handbook.go`, `uploads.go`, `overview.go`, `devices.go` |
 | `Cards`, `Calendar` | `activity.go`, `sites.go` |
+| `Feed` set up four ways in tabs: a chat (newest last, a `String` body, day rules), a social feed (a `Markdown` body, pictures, a button), an audit trail (badge and facts only) and a release timeline (a body, steps, a `Markdown` step detail) | `feedexamples.go` |
 | `Feed` as an event feed: `Body` (a `Markdown`), `Image`, `NewestAtTop`, `DaySeparators`, a `CursorLoader` that is grown by "Load earlier", and a live alert that arrives while the page is open | `alertfeed.go` |
 | `Feed`, `Steps`, `StepTime`, `StepDetail` (a job log whose running job refreshes the panel, with a start time on each job, an end time on each step, a step's output behind a disclosure, Approve and Deny on the one that waits, and `Run a check` in the head) | `jobs.go` |
 | Layout: `Stack`, `Split`, `Columns`, `Tabs`, `When` | `overview.go`, `activity.go`, `devices.go`, `health.go` |

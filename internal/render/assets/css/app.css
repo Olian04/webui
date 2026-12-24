@@ -764,7 +764,8 @@ button.item-button {
   list-style: none;
   margin: 0;
   padding: 6px 14px;
-  max-height: max(16rem, calc(100vh - var(--content-chrome)));
+  /* The window less the page's own chrome, and a little more for what a page may put above a panel (a strip of tabs), so that the live end of the box is not below the fold. */
+  max-height: max(16rem, calc(100vh - var(--content-chrome) - 4.5rem));
   overflow-y: auto;
   overscroll-behavior: contain;
 }

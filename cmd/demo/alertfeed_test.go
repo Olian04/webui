@@ -23,3 +23,14 @@ func TestTheAlertFeedIsTheNewestFirstWithAPictureATextAndARulePerDay(t *testing.
 	assert.Equal(t, strings.Count(more, `class="item item-feed"`), 66) // all there are
 	assert.False(t, strings.Contains(more, `class="feed-more"`))
 }
+
+func TestTheFeedExamplesAreFourFeedsSetUpFourWays(t *testing.T) {
+	h := handler(t)
+	chat := get(h, "/admin/feed-examples").Body.String()
+	assert.Contains(t, chat, `data-feed="bottom"`) // a chat: the newest is last
+	assert.Contains(t, chat, `role="separator"`)   // with a rule for each day
+
+	for tab, want := range map[string]string{"social": `data-feed="top"`, "audit-trail": `tone-bad`, "releases": `class="step-detail"`} {
+		assert.Contains(t, get(h, "/admin/feed-examples?tabs.tab="+tab).Body.String(), want)
+	}
+}
