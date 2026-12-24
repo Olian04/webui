@@ -19,15 +19,15 @@ func TestThePanelsTheGuardsAndTheNavEntriesAreAskedForAtTheSameTime(t *testing.T
 	t.Parallel()
 
 	var arrived, met atomic.Int32
-	home := webui.Page[webui.NoArgs]{Path: "/home", View: webui.Table[Device]{
+	home := webui.Page[webui.None]{Path: "/home", View: webui.Table[Device]{
 		Title: "Devices", Columns: []webui.Accessor[Device]{formID},
 		Loader: webui.PagedLoader[Device]{Load: func(ctx context.Context, _ webui.PagedQuery) (webui.PagedWindow[Device], webui.Loaded) {
 			meet(ctx, &arrived, 3, &met)
 			return webui.PagedWindow[Device]{Items: []Device{{Id: "row"}}, Total: 1}, webui.Ready()
 		}},
 	}}
-	guarded := webui.Page[webui.NoArgs]{Path: "/guarded", View: webui.Stack{},
-		Guard: func(ctx context.Context, _ webui.NoArgs) error { meet(ctx, &arrived, 3, &met); return nil }}
+	guarded := webui.Page[webui.None]{Path: "/guarded", View: webui.Stack{},
+		Guard: func(ctx context.Context, _ webui.None) error { meet(ctx, &arrived, 3, &met); return nil }}
 	site := webui.Page[navSiteArgs]{Path: "/site/{name}", View: webui.Stack{}}
 	sites := func(ctx context.Context) ([]navSiteArgs, webui.Loaded) {
 		meet(ctx, &arrived, 3, &met)

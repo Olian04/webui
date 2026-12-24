@@ -303,7 +303,7 @@ func (r *Renderer) tableFooter(v LoadedTable) templ.Component {
 	if v.Failed {
 		return nil
 	}
-	if v.Node.Feed {
+	if v.Node.Cursor {
 		p := r.cursorPagerProps(v.paged())
 		p.Sorted, p.Export, p.ExportNote = v.Q.Sort != "", r.exportLinks(v), exportNote(v)
 		return c.CursorPager(p)
@@ -1278,19 +1278,39 @@ templ (r *Renderer) itemsQuery(q *queryView) {
 
 // itemList is the items, one after the other.
 templ (r *Renderer) itemList(v LoadedItems) {
-	@c.ItemList(c.ItemListProps{}) {
-		for i, row := range v.Rows {
-			@c.Item(r.item(v, i, row))
+	if v.Node.Sequence {
+		@c.FeedList(r.feedList(v)) {
+			for _, entry := range r.feedEntries(v) {
+				if entry.Day != "" {
+					@c.FeedDay(entry.Date, entry.Day)
+				} else {
+					@c.FeedItem(r.feedItem(v, entry.Index, v.Rows[entry.Index]))
+				}
+			}
 		}
+	} else {
+		@c.ItemList(c.ItemListProps{}) {
+			for i, row := range v.Rows {
+				@c.Item(r.item(v, i, row))
+			}
+		}
+	}
+}
+
+// feedEarlier is the link that loads older items of a feed: the panel again, at an address that shows one page more, so that it is a link that works without script and, with it, replaces
+// the panel in place while the reader's place in the feed is kept.
+templ (r *Renderer) feedEarlier(href string) {
+	@c.Button(c.ButtonProps{Href: href, Variant: c.VariantGhost, Size: c.SizeSmall, Attrs: inPlace}) {
+		Load earlier
 	}
 }
 
 // itemsFoot is the pager of the items, the one a table has: a real link to the same page at another page, so that it works without script, which replaces the panel in place.
 func (r *Renderer) itemsFoot(v LoadedItems) templ.Component {
-	if v.Failed {
+	if v.Failed || v.Node.Sequence { // a feed has no pager: it grows by its own "Load earlier"
 		return nil
 	}
-	if v.Node.Feed {
+	if v.Node.Cursor {
 		return c.CursorPager(r.cursorPagerProps(v.paged()))
 	}
 	return c.Pager(r.pagerProps(v.paged()))
@@ -1315,9 +1335,13 @@ templ itemHeadline(v LoadedItems, i int, row any) {
 }
 
 // itemFact is one of an item's small facts as its field shows it.
-templ itemFact(f ir.Field, row any, id string) {
+templ (r *Renderer) itemFact(f ir.Field, row any, id string) {
 	if shown := f.Shown(ctx, row); f.Display == ir.DisplayCode && shown != "" {
 		@codeView(f, shown, blockCode(f, id))
+	} else if f.Display == ir.DisplayMarkdown && shown != "" {
+		<div class="md">
+			@templ.Raw(r.markdownHTML(f, shown))
+		</div>
 	} else {
 		@value(f, shown, row)
 	}
@@ -1371,7 +1395,69 @@ func (r *Renderer) item(v LoadedItems, i int, row any) c.ItemProps {
 		if f.Get != nil && f.Get(row) == "" {
 			continue
 		}
-		p.Meta = append(p.Meta, itemFact(f, row, "code-"+ViewID(v.Node.At)+"-i"+strconv.Itoa(i)+"f"+strconv.Itoa(k)))
+		p.Meta = append(p.Meta, r.itemFact(f, row, "code-"+ViewID(v.Node.At)+"-i"+strconv.Itoa(i)+"f"+strconv.Itoa(k)))
+	}
+	return p
+}
+
+// stepHeadline is a step's headline, as its field shows it.
+templ stepHeadline(f ir.Field, row any) {
+	@value(f, f.Shown(ctx, row), row)
+}
+
+// feedItem is one item of a feed as the component takes it, with its steps. A fact with no value is left out, as it is for a card.
+func (r *Renderer) feedItem(v LoadedItems, i int, row any) c.FeedItemProps {
+	p := c.FeedItemProps{Headline: itemHeadline(v, i, row), Image: picture(v.Node, row)}
+	if v.Node.Key != nil {
+		p.Key = v.Node.Key(row)
+	}
+	if v.hasActions(i) {
+		p.Actions = r.itemActions(v, i, row)
+	}
+	if v.Node.Badge != nil {
+		p.Badge = itemBadge(*v.Node.Badge, row)
+	}
+	id := "code-" + ViewID(v.Node.At) + "-i" + strconv.Itoa(i)
+	if w := v.Node.Time; w != nil && (w.Get == nil || w.Get(row) != "") {
+		p.Time = r.itemFact(*w, row, id+"w")
+	}
+	for k, f := range v.Node.Meta {
+		if f.Get != nil && f.Get(row) == "" {
+			continue
+		}
+		p.Meta = append(p.Meta, r.itemFact(f, row, id+"f"+strconv.Itoa(k)))
+	}
+	if b := v.Node.Body; b != nil && (b.Get == nil || b.Get(row) != "") {
+		p.Body = r.itemFact(*b, row, id+"b")
+	}
+	if st := v.Node.Steps; st != nil && st.Get != nil {
+		for j, step := range st.Get(row) {
+			sp := c.StepProps{Headline: stepHeadline(st.Headline, step)}
+			if st.Badge != nil {
+				sp.Badge = itemBadge(*st.Badge, step)
+				if st.Badge.Get != nil {
+					if vals := ir.SplitValues(st.Badge.Get(step)); len(vals) > 0 {
+						sp.Tone = c.Tone(st.Badge.ToneOf(vals[0]))
+					}
+				}
+			}
+			at := id + "s" + strconv.Itoa(j)
+			if w := st.Time; w != nil && (w.Get == nil || w.Get(step) != "") {
+				sp.Time = r.itemFact(*w, step, at+"w")
+			}
+			for k, f := range st.Meta {
+				if f.Get != nil && f.Get(step) == "" {
+					continue
+				}
+				sp.Meta = append(sp.Meta, r.itemFact(f, step, at+"f"+strconv.Itoa(k)))
+			}
+			if dt := st.Detail; dt != nil && (dt.Get == nil || dt.Get(step) != "") {
+				sp.Detail, sp.DetailLabel = r.itemFact(*dt, step, at+"d"), dt.Label
+				sp.DetailID = ViewID(v.Node.At) + "-" + v.Node.Key(row) + "-s" + strconv.Itoa(j)
+			}
+			p.Steps = append(p.Steps, sp)
+		}
+		p.StepsOpen, p.StepsID = v.Node.StepsOpen, ViewID(v.Node.At)+"-"+v.Node.Key(row)+"-steps"
 	}
 	return p
 }

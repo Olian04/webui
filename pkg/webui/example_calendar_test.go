@@ -25,7 +25,7 @@ func ExampleCalendar() {
 		{"Rent", time.Date(2026, time.September, 30, 0, 0, 0, 0, time.UTC)},
 		{"Renewal", time.Date(2026, time.October, 2, 0, 0, 0, 0, time.UTC)},
 	}
-	page := webui.Page[webui.NoArgs]{
+	page := webui.Page[webui.None]{
 		Path: "/due",
 		View: webui.Calendar[Deadline]{
 			Title: "Deadlines",

@@ -149,7 +149,7 @@ func TestAPagedCardsLoaderIsOnlyAskedForWhatItListed(t *testing.T) {
 func TestACardsFeedSortsThePageAndHasNoFilters(t *testing.T) {
 	t.Parallel()
 
-	feed := webui.FeedLoader[story]{PageSize: 3, Load: func(_ context.Context, _ string, limit int) ([]story, string, webui.Loaded) {
+	feed := webui.CursorLoader[story]{PageSize: 3, Load: func(_ context.Context, _ string, limit int) ([]story, string, webui.Loaded) {
 		return stories[:min(limit, len(stories))], "", webui.Ready()
 	}}
 	h := editorApp(queriedCards(feed))

@@ -16,6 +16,7 @@ var loadKinds = map[string]observe.LoadKind{
 	ir.LoadForm: observe.LoadForm, ir.LoadEditor: observe.LoadEditor, ir.LoadTable: observe.LoadTable, ir.LoadCards: observe.LoadCards,
 	ir.LoadCalendar: observe.LoadCalendar, ir.LoadDiff: observe.LoadDiff, ir.LoadDocument: observe.LoadDocument, ir.LoadUpload: observe.LoadUpload,
 	ir.LoadToolbar: observe.LoadToolbar, ir.LoadWhen: observe.LoadWhen, ir.LoadOptions: observe.LoadOptions, ir.LoadExport: observe.LoadExport,
+	ir.LoadFeed: observe.LoadFeed,
 }
 
 // actionResults is the result that the runtime's name stands for.

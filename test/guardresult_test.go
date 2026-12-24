@@ -34,7 +34,7 @@ func guardedParcels(logger *slog.Logger, actions []webui.Action[parcel], bulk []
 	for _, a := range actions {
 		table.Actions = append(table.Actions, a)
 	}
-	return webui.App{Logger: logger, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/t", View: table}}}.MustCompile("/admin")
+	return webui.App{Logger: logger, Pages: webui.Pages{webui.Page[webui.None]{Path: "/t", View: table}}}.MustCompile("/admin")
 }
 
 func rowAction(label string, guard func(context.Context, parcel) error) webui.Action[parcel] {
@@ -203,7 +203,7 @@ func TestATableWithNoRowsDrawsNoBulkAction(t *testing.T) {
 			Run:   func(context.Context, []parcel) (webui.Outcome, error) { return webui.Success("bagged"), nil },
 		}},
 	}
-	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/t", View: table}}}.MustCompile("/admin")
+	h := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/t", View: table}}}.MustCompile("/admin")
 	p := pageOf(t, h, "/admin/t")
 	assert.False(t, strings.Contains(p.Root().AllText(), "Bag"))
 	assert.Equal(t, len(p.ByText("Nothing to show")), 1)
@@ -261,16 +261,16 @@ func TestAToolbarOfRefusedButtonsIsNotThereAndTheOthersKeepTheirPlaces(t *testin
 	t.Parallel()
 
 	var open atomic.Bool
-	refused := func(context.Context, webui.NoArgs) error {
+	refused := func(context.Context, webui.None) error {
 		if open.Load() {
 			return nil
 		}
 		return errors.New("no")
 	}
-	run := func(context.Context, webui.NoArgs) (webui.Outcome, error) { return webui.Success("done"), nil }
+	run := func(context.Context, webui.None) (webui.Outcome, error) { return webui.Success("done"), nil }
 	h := webui.App{Pages: webui.Pages{webui.Page[toolArgs]{Path: "/tools", View: webui.Toolbar{
-		Left:  []webui.ToolbarItem{webui.Action[webui.NoArgs]{Label: "One", Guard: refused, Run: run}},
-		Right: []webui.ToolbarItem{webui.Action[webui.NoArgs]{Label: "Two", Run: run}},
+		Left:  []webui.ToolbarItem{webui.Action[webui.None]{Label: "One", Guard: refused, Run: run}},
+		Right: []webui.ToolbarItem{webui.Action[webui.None]{Label: "Two", Run: run}},
 	}}}}.MustCompile("/admin")
 
 	p := pageOf(t, h, "/admin/tools")
@@ -278,7 +278,7 @@ func TestAToolbarOfRefusedButtonsIsNotThereAndTheOthersKeepTheirPlaces(t *testin
 
 	// With every button refused, no toolbar is drawn: not an empty row, and not a form.
 	h = webui.App{Pages: webui.Pages{webui.Page[toolArgs]{Path: "/tools", View: webui.Toolbar{
-		Left: []webui.ToolbarItem{webui.Action[webui.NoArgs]{Label: "One", Guard: refused, Run: run}},
+		Left: []webui.ToolbarItem{webui.Action[webui.None]{Label: "One", Guard: refused, Run: run}},
 	}}}}.MustCompile("/admin")
 	p = pageOf(t, h, "/admin/tools")
 	assert.Equal(t, len(controls(mainOf(t, p))), 0)
@@ -292,22 +292,22 @@ func TestALinkToAPageThatRefusesTheVisitorIsNotDrawn(t *testing.T) {
 	t.Parallel()
 
 	var open atomic.Bool
-	dest := webui.Page[webui.NoArgs]{Path: "/dest", View: webui.Stack{}, Guard: func(context.Context, webui.NoArgs) error {
+	dest := webui.Page[webui.None]{Path: "/dest", View: webui.Stack{}, Guard: func(context.Context, webui.None) error {
 		if open.Load() {
 			return nil
 		}
 		return errors.New("editors only")
 	}}
-	args := func(context.Context, parcel) webui.NoArgs { return webui.NoArgs{} }
+	args := func(context.Context, parcel) webui.None { return webui.None{} }
 	table := webui.Table[parcel]{
 		Loader: webui.RowsLoader[parcel]{Load: func(context.Context) ([]parcel, webui.Loaded) { return parcelsData, webui.Ready() }}, Key: func(p parcel) string { return p.Name },
 		Columns:  []webui.Accessor[parcel]{parcelName},
-		RowClick: webui.Link[parcel, webui.NoArgs]{Page: dest, Args: args},
+		RowClick: webui.Link[parcel, webui.None]{Page: dest, Args: args},
 	}
-	bar := webui.Toolbar{Left: []webui.ToolbarItem{webui.Link[webui.NoArgs, webui.NoArgs]{
-		Label: "Open it", Page: dest, Args: func(context.Context, webui.NoArgs) webui.NoArgs { return webui.NoArgs{} },
+	bar := webui.Toolbar{Left: []webui.ToolbarItem{webui.Link[webui.None, webui.None]{
+		Label: "Open it", Page: dest, Args: func(context.Context, webui.None) webui.None { return webui.None{} },
 	}}}
-	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/t", View: webui.Stack{bar, table}}, dest}}.MustCompile("/admin")
+	h := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/t", View: webui.Stack{bar, table}}, dest}}.MustCompile("/admin")
 
 	visitor := pageOf(t, h, "/admin/t")
 	assert.Equal(t, len(linksTo(visitor, "/admin/dest")), 0)
@@ -325,11 +325,11 @@ func TestAPageGuardThatPanicsOnTheWayToALinkHidesTheLink(t *testing.T) {
 	t.Parallel()
 
 	var logs bytes.Buffer
-	dest := webui.Page[webui.NoArgs]{Path: "/dest", View: webui.Stack{}, Guard: func(context.Context, webui.NoArgs) error { panic("the page guard fell over") }}
-	bar := webui.Toolbar{Left: []webui.ToolbarItem{webui.Link[webui.NoArgs, webui.NoArgs]{
-		Label: "Open it", Page: dest, Args: func(context.Context, webui.NoArgs) webui.NoArgs { return webui.NoArgs{} },
+	dest := webui.Page[webui.None]{Path: "/dest", View: webui.Stack{}, Guard: func(context.Context, webui.None) error { panic("the page guard fell over") }}
+	bar := webui.Toolbar{Left: []webui.ToolbarItem{webui.Link[webui.None, webui.None]{
+		Label: "Open it", Page: dest, Args: func(context.Context, webui.None) webui.None { return webui.None{} },
 	}}}
-	h := webui.App{Logger: slog.New(slog.NewTextHandler(&logs, nil)), Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/t", View: bar}, dest}}.MustCompile("/admin")
+	h := webui.App{Logger: slog.New(slog.NewTextHandler(&logs, nil)), Pages: webui.Pages{webui.Page[webui.None]{Path: "/t", View: bar}, dest}}.MustCompile("/admin")
 
 	rec := serve(h, http.MethodGet, "/admin/t")
 	assert.Equal(t, rec.Code, http.StatusOK)

@@ -64,7 +64,7 @@ func TestAnAppTellsAnObserverOfTheProgramsOwnWhatItDoes(t *testing.T) {
 	t.Parallel()
 
 	var rec recorder
-	h := webui.App{Observers: []observe.Observer{&rec}, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p", View: webui.Form[thing]{
+	h := webui.App{Observers: []observe.Observer{&rec}, Pages: webui.Pages{webui.Page[webui.None]{Path: "/p", View: webui.Form[thing]{
 		Load:   func(context.Context) (thing, webui.Loaded) { return thing{Name: "x"}, webui.Ready() },
 		Fields: []webui.Accessor[thing]{thingName},
 		Submit: webui.Action[thing]{Run: func(context.Context, thing) (webui.Outcome, error) { return webui.Success("done"), nil }},
@@ -100,7 +100,7 @@ func TestSeveralObserversEachTakeWhatTheyCareAbout(t *testing.T) {
 
 	var rec recorder
 	var only actions
-	h := webui.App{Observers: []observe.Observer{&rec, &only}, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p", View: webui.Form[thing]{
+	h := webui.App{Observers: []observe.Observer{&rec, &only}, Pages: webui.Pages{webui.Page[webui.None]{Path: "/p", View: webui.Form[thing]{
 		Load:   func(context.Context) (thing, webui.Loaded) { return thing{Name: "x"}, webui.Ready() },
 		Fields: []webui.Accessor[thing]{thingName},
 		Submit: webui.Action[thing]{Run: func(context.Context, thing) (webui.Outcome, error) { return webui.Success("done"), nil }},
@@ -151,7 +151,7 @@ func TestEveryEventOfARequestCarriesItsCorrelationIDAndTheAppReadsItFromTheConte
 	var rec correlations
 	var seen []string
 	var mu sync.Mutex
-	h := webui.App{Observers: []observe.Observer{&rec}, Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p", View: webui.Form[thing]{
+	h := webui.App{Observers: []observe.Observer{&rec}, Pages: webui.Pages{webui.Page[webui.None]{Path: "/p", View: webui.Form[thing]{
 		Load: func(ctx context.Context) (thing, webui.Loaded) {
 			mu.Lock()
 			defer mu.Unlock()
@@ -206,8 +206,8 @@ func TestEveryCallbackIsHandedTheCorrelationIDAndTheLogCarriesIt(t *testing.T) {
 		seen[where] = observe.CorrelationID(ctx)
 	}
 	var logged bytes.Buffer
-	h := webui.App{Logger: slog.New(slog.NewTextHandler(&logged, nil)), Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p",
-		Guard: func(ctx context.Context, _ webui.NoArgs) error { note("page guard", ctx); return nil },
+	h := webui.App{Logger: slog.New(slog.NewTextHandler(&logged, nil)), Pages: webui.Pages{webui.Page[webui.None]{Path: "/p",
+		Guard: func(ctx context.Context, _ webui.None) error { note("page guard", ctx); return nil },
 		View: webui.Form[thing]{
 			Load: func(ctx context.Context) (thing, webui.Loaded) {
 				note("load", ctx)
@@ -239,7 +239,7 @@ func TestAnAppWithNoObserverHasACorrelationIDToo(t *testing.T) {
 	t.Parallel()
 
 	var got string
-	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p", View: webui.Form[thing]{
+	h := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/p", View: webui.Form[thing]{
 		Load: func(ctx context.Context) (thing, webui.Loaded) {
 			got = observe.CorrelationID(ctx)
 			return thing{}, webui.Ready()
@@ -267,12 +267,12 @@ func TestEveryStartedTheRuntimeTellsIsEndedByOneFinishedOrFailedOfItsSpan(t *tes
 	t.Parallel()
 
 	var rec all
-	broken := webui.Page[webui.NoArgs]{Path: "/broken", View: webui.Form[thing]{
+	broken := webui.Page[webui.None]{Path: "/broken", View: webui.Form[thing]{
 		Load:   func(context.Context) (thing, webui.Loaded) { return thing{}, webui.Ready() },
 		Fields: []webui.Accessor[thing]{thingName},
 		Submit: webui.Action[thing]{Run: func(context.Context, thing) (webui.Outcome, error) { return webui.Outcome{}, errors.New("db down") }},
 	}}
-	ok := webui.Page[webui.NoArgs]{Path: "/ok", View: webui.Form[thing]{
+	ok := webui.Page[webui.None]{Path: "/ok", View: webui.Form[thing]{
 		Load:   func(context.Context) (thing, webui.Loaded) { return thing{Name: "x"}, webui.Ready() },
 		Fields: []webui.Accessor[thing]{thingName},
 		Submit: webui.Action[thing]{

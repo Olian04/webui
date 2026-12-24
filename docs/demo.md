@@ -24,9 +24,12 @@ To see what the demo does not use yet, list the exported names of `pkg/webui` an
 | Navigation: `NavPage`, `NavPages` (`Load`, `Label`), `NavURL`, `NavGroup` | `main.go`, `sites.go` |
 | `Page`, `PageID`, `Guard`, `Crumb`, `Search` (`Hit`), `Open`, `ArgsOf`, path and query arguments, `{path...}` | `devices.go`, `sites.go`, `alerts.go`, `files.go`, `compare.go` |
 | `Table` and its options: `Columns`, `Export`, `Key`, `RowClick`, `Actions`, `BulkActions`, `HeadActions`; a Loader's `PageSize`, a `PagedLoader`'s `SortBy` and `FilterBy` | `devices.go`, `alerts.go`, `sites.go`, `system.go` |
-| Loaders: `RowsLoader`, `PagedLoader` (`SortBy`, `FilterBy`, `PagedQuery`, `PagedWindow`), `FeedLoader`; a column read from the query: `SortedBy`, `Filter`, `Bounds` | `alerts.go`, `devices.go`, `system.go` |
+| Loaders: `RowsLoader`, `PagedLoader` (`SortBy`, `FilterBy`, `PagedQuery`, `PagedWindow`), `CursorLoader`; a column read from the query: `SortedBy`, `Filter`, `Bounds` | `alerts.go`, `devices.go`, `system.go` |
 | `Form`, `Editor`, `Diff`, `Document`, `FileUpload`, `Toolbar` | `settings.go`, `config.go`, `rule.go`, `handbook.go`, `uploads.go`, `overview.go`, `devices.go` |
 | `Cards`, `Calendar` | `activity.go`, `sites.go` |
+| `Feed` set up four ways in tabs: a chat (newest last, a `String` body, day rules), a social feed (a `Markdown` body, pictures, a button), an audit trail (badge and facts only) and a release timeline (a body, steps, a `Markdown` step detail) | `feedexamples.go` |
+| `Feed` as an event feed: `Body` (a `Markdown`), `Image`, `NewestAtTop`, `DaySeparators`, a `CursorLoader` that is grown by "Load earlier", and a live alert that arrives while the page is open | `alertfeed.go` |
+| `Feed`, `Steps`, `StepTime`, `StepDetail` (a job log whose running job refreshes the panel, with a start time on each job, an end time on each step, a step's output behind a disclosure, Approve and Deny on the one that waits, and `Run a check` in the head) | `jobs.go` |
 | Layout: `Stack`, `Split`, `Columns`, `Tabs`, `When` | `overview.go`, `activity.go`, `devices.go`, `health.go` |
 | Accessors: `String`, `Int`, `Float`, `Slider`, `Bool`, `Select` (of a type of its own: `DeviceStatus`, `AlertSeverity`), `Group`, `Secret`, `Email`, `Phone`, `Website`, `ColorPicker`, `Time`, `Trend`, `Markdown` (a response, set as markup in the alert's read-only form), `Code` (read in a table, a list and cards; edited in the ingest form as Sink options), `File` | `settings.go`, `uploads.go`, `devices.go`, `overview.go`, `alerts.go` |
 | Optional accessors: `OptionalInt`, `OptionalFloat`, `OptionalSlider`, `OptionalBool`, `OptionalTime` | `settings.go` |
@@ -34,7 +37,7 @@ To see what the demo does not use yet, list the exported names of `pkg/webui` an
 | `Action` (`Role`: `RolePrimary`, `RoleSecondary`, `RoleDestructive`; `Confirm`; `Guard`), `Disabled`, `Link`, `Href`, `Control` | `alerts.go`, `devices.go`, `overview.go` |
 | Outcomes: `Success`, `Warning`, `Failure`, `Reject`, `Field`, `Then` | `alerts.go`, `devices.go` |
 | Refusals: `NotFound`, `Unauthorized`, `Forbidden`, `Refusal.WithLink` | `devices.go`, `auth.go` |
-| `Loaded`: `Ready`, `RefreshAfter`, `Failed` | `overview.go`, `health.go` |
+| `Loaded`: `Ready`, `RefreshAfter`, `Failed` | `overview.go`, `health.go`, `jobs.go` |
 | `Tone`: `ToneOK`, `ToneWarning`, `ToneCritical`, `ToneNeutral` | `devices.go`, `alerts.go`, `sites.go` |
 | `FileKind`: `FileImage`, `FilePDF`; `FileInfo` | `uploads.go` |
 | `lang`: the editor languages | `config.go`, `rule.go` |

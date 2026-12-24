@@ -11,13 +11,13 @@ import (
 )
 
 // ActivityPath is the Activity page, named by a constant so that the page of a day can lead back to it.
-const ActivityPath webui.PageID[webui.NoArgs] = "/activity"
+const ActivityPath webui.PageID[webui.None] = "/activity"
 
 // The Activity page is what is new, rather than what there is: the pages above it are the tables and forms of the things themselves, and this one says what happened, in a few
 // panels that each have a shape of their own. The open alerts and the releases are tables, which a visitor can sort and filter and which page when they have more; the
 // people on call are cards, with a picture of each, and the dashboards are cards in a row that scrolls sideways. Each shows a few and offers the rest in the address, so a copied
 // link shows the same.
-var Activity = webui.Page[webui.NoArgs]{
+var Activity = webui.Page[webui.None]{
 	Path: ActivityPath,
 	View: webui.Stack{
 		webui.Split{
@@ -73,7 +73,7 @@ var ReleaseDay = webui.Page[ReleaseDayArgs]{
 	Path: "/activity/releases/{date}",
 	Guard: func(ctx context.Context, a ReleaseDayArgs) error {
 		if _, err := time.Parse(time.DateOnly, a.Date); err != nil {
-			return webui.NotFound(fmt.Sprintf("There is no day %q.", a.Date)).WithLink("Back to the activity", webui.Open(ctx, ActivityPath, webui.NoArgs{}))
+			return webui.NotFound(fmt.Sprintf("There is no day %q.", a.Date)).WithLink("Back to the activity", webui.Open(ctx, ActivityPath, webui.None{}))
 		}
 		return nil
 	},

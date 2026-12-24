@@ -39,9 +39,9 @@ var (
 )
 
 // SitesPath is the list of sites, a constant for the reason that AlertsPath is.
-const SitesPath webui.PageID[webui.NoArgs] = "/site"
+const SitesPath webui.PageID[webui.None] = "/site"
 
-var Sites = webui.Page[webui.NoArgs]{
+var Sites = webui.Page[webui.None]{
 	Path: SitesPath,
 	View: webui.Stack{SitesTable, SitesCards},
 }
@@ -97,7 +97,7 @@ var SiteDetail = webui.Page[SiteArgs]{
 	Guard: func(ctx context.Context, a SiteArgs) error {
 		if _, ok := service.Site(a.Name); !ok {
 			return webui.NotFound(fmt.Sprintf("There is no site %q.", a.Name)).
-				WithLink("Back to the sites", webui.Open(ctx, SitesPath, webui.NoArgs{}))
+				WithLink("Back to the sites", webui.Open(ctx, SitesPath, webui.None{}))
 		}
 		return nil
 	},

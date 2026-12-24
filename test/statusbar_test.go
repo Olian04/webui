@@ -15,7 +15,7 @@ import (
 )
 
 func statusApp() http.Handler {
-	return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{
+	return webui.App{Pages: webui.Pages{webui.Page[webui.None]{
 		Path: "/s",
 		View: webui.Table[Device]{
 			Title: "Devices",

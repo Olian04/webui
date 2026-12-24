@@ -75,7 +75,7 @@ func (f *listLoader) asked() []webui.PagedQuery {
 // listPages is the page a list is on, and the page its items open, which has an argument.
 func listPages(body webui.View, guard func(context.Context, storyArgs) error) (http.Handler, webui.Page[storyArgs]) {
 	detail := webui.Page[storyArgs]{Path: "/story/{id}", Guard: guard, View: webui.Stack{}}
-	list := webui.Page[webui.NoArgs]{Path: "/e", View: body}
+	list := webui.Page[webui.None]{Path: "/e", View: body}
 	return webui.App{Pages: webui.Pages{list, detail}}.MustCompile("/admin"), detail
 }
 
@@ -359,11 +359,11 @@ func TestThePolicyOfAPageThatTrustsAnOriginForPicturesHasItAndNoOtherPageDoes(t 
 	t.Parallel()
 
 	src := &listLoader{}
-	with := webui.Page[webui.NoArgs]{Path: "/with", View: webui.Stack{
+	with := webui.Page[webui.None]{Path: "/with", View: webui.Stack{
 		webui.Cards[story]{Title: "A", Loader: src.loader(0), Headline: pTitle, Image: webui.Image[story]{Load: func(story) string { return "" }, TrustedOrigins: []string{"https://a.example", "https://shared.example"}}},
 		webui.Cards[story]{Title: "B", Loader: src.loader(0), Headline: pTitle, Image: webui.Image[story]{Load: func(story) string { return "" }, TrustedOrigins: []string{"https://shared.example", "https://B.example:443"}}},
 	}}
-	without := webui.Page[webui.NoArgs]{Path: "/without", View: webui.Cards[story]{Title: "C", Loader: src.loader(0), Headline: pTitle}}
+	without := webui.Page[webui.None]{Path: "/without", View: webui.Cards[story]{Title: "C", Loader: src.loader(0), Headline: pTitle}}
 	h := webui.App{Pages: webui.Pages{with, without}}.MustCompile("/admin")
 
 	want := strings.Replace(basePolicy, "img-src 'self' data:", "img-src 'self' data: https://a.example https://shared.example https://b.example", 1)
@@ -445,8 +445,8 @@ func TestCardsThatCannotBeDrawnAreACompileError(t *testing.T) {
 func TestAnOpenIsCheckedLikeAnyLink(t *testing.T) {
 	t.Parallel()
 
-	elsewhere := webui.Page[webui.NoArgs]{Path: "/elsewhere", View: webui.Stack{}}
-	lost := webui.Link[story, webui.NoArgs]{Page: elsewhere, Args: func(context.Context, story) webui.NoArgs { return webui.NoArgs{} }}
+	elsewhere := webui.Page[webui.None]{Path: "/elsewhere", View: webui.Stack{}}
+	lost := webui.Link[story, webui.None]{Page: elsewhere, Args: func(context.Context, story) webui.None { return webui.None{} }}
 	got := editorErrors(t, webui.Cards[story]{Loader: (&listLoader{}).loader(0), Headline: pTitle, Open: lost})
 	refuses(t, got, `"/elsewhere"`)
 }
@@ -572,7 +572,7 @@ func TestCardsTakeAnyKindOfLoaderAndAskForTheirPage(t *testing.T) {
 	// A source that pages by a cursor: the first page, of that size, and then the page that the cursor names, with the footer of a table of a feed.
 	var after string
 	var limit int
-	feed := editorApp(webui.Cards[story]{Title: "Latest", Headline: pTitle, Loader: webui.FeedLoader[story]{PageSize: 2, Load: func(_ context.Context, a string, n int) ([]story, string, webui.Loaded) {
+	feed := editorApp(webui.Cards[story]{Title: "Latest", Headline: pTitle, Loader: webui.CursorLoader[story]{PageSize: 2, Load: func(_ context.Context, a string, n int) ([]story, string, webui.Loaded) {
 		after, limit = a, n
 		if a == "" {
 			return stories[:n], "next", webui.Ready()
@@ -625,7 +625,7 @@ func TestANegativePageSizeIsRefusedAtTheLoader(t *testing.T) {
 	t.Parallel()
 
 	rows := webui.RowsLoader[story]{PageSize: -1, Load: func(context.Context) ([]story, webui.Loaded) { return stories, webui.Ready() }}
-	feed := webui.FeedLoader[story]{PageSize: -1, Load: func(context.Context, string, int) ([]story, string, webui.Loaded) { return nil, "", webui.Ready() }}
+	feed := webui.CursorLoader[story]{PageSize: -1, Load: func(context.Context, string, int) ([]story, string, webui.Loaded) { return nil, "", webui.Ready() }}
 	for _, l := range []webui.Loader[story]{rows, feed} {
 		refuses(t, editorErrors(t, webui.Table[story]{Loader: l, Columns: []webui.Accessor[story]{pTitle}}), "Table.Loader.PageSize", "negative")
 		refuses(t, editorErrors(t, webui.Cards[story]{Loader: l, Headline: pTitle}), "Cards.Loader.PageSize", "negative")

@@ -73,16 +73,16 @@ func newToolShop(items ...webui.ToolbarItem) *toolShop {
 	s := &toolShop{}
 	if items == nil {
 		items = []webui.ToolbarItem{
-			webui.Link[webui.NoArgs, newArgs]{
+			webui.Link[webui.None, newArgs]{
 				Label: "Create device", Role: webui.RolePrimary, Page: newDevice,
-				Args: func(ctx context.Context, _ webui.NoArgs) newArgs {
+				Args: func(ctx context.Context, _ webui.None) newArgs {
 					return newArgs{From: webui.ArgsOf[toolArgs](ctx).Site}
 				},
 			},
-			webui.Action[webui.NoArgs]{
+			webui.Action[webui.None]{
 				Label: "Sync now",
-				Guard: func(context.Context, webui.NoArgs) error { return s.deny },
-				Run: func(ctx context.Context, _ webui.NoArgs) (webui.Outcome, error) {
+				Guard: func(context.Context, webui.None) error { return s.deny },
+				Run: func(ctx context.Context, _ webui.None) (webui.Outcome, error) {
 					s.mu.Lock()
 					s.ran = append(s.ran, webui.ArgsOf[toolArgs](ctx))
 					s.mu.Unlock()
@@ -186,8 +186,8 @@ func TestAToolbarOfLinksAndFormsHasNoForm(t *testing.T) {
 	t.Parallel()
 
 	s := newToolShop(
-		webui.Link[webui.NoArgs, newArgs]{Label: "Create device", Page: newDevice, Args: func(context.Context, webui.NoArgs) newArgs { return newArgs{} }},
-		webui.Link[webui.NoArgs, newArgs]{Label: "Create another", Page: newDevice, Args: func(context.Context, webui.NoArgs) newArgs { return newArgs{} }},
+		webui.Link[webui.None, newArgs]{Label: "Create device", Page: newDevice, Args: func(context.Context, webui.None) newArgs { return newArgs{} }},
+		webui.Link[webui.None, newArgs]{Label: "Create another", Page: newDevice, Args: func(context.Context, webui.None) newArgs { return newArgs{} }},
 		settings(minutesInput, siteInput),
 	)
 	bar := toolbarOf(t, pageOf(t, s.h, "/admin/tools?minutes=15"))
@@ -219,7 +219,7 @@ func TestAToolbarValueIsAsAReadOnlyFieldShowsItAndMayHaveHelp(t *testing.T) {
 		Size int
 		Name string
 	}
-	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/t", View: webui.Toolbar{Left: []webui.ToolbarItem{webui.Form[state]{
+	h := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/t", View: webui.Toolbar{Left: []webui.ToolbarItem{webui.Form[state]{
 		Title: "State", Load: func(context.Context) (state, webui.Loaded) { return state{}, webui.Ready() },
 		Fields: []webui.Accessor[state]{
 			webui.OptionalBool[state]{Label: "Paused", Load: func(a state) *bool {
@@ -271,10 +271,10 @@ func TestAFormThatCannotBeLoadedDoesNotTakeTheToolbarDown(t *testing.T) {
 	refused := webui.Form[toolState]{Title: "Refused", Load: func(context.Context) (toolState, webui.Loaded) {
 		return toolState{}, webui.Failed(webui.Forbidden("Not for you."))
 	}, Fields: []webui.Accessor[toolState]{siteInput}}
-	run := func(context.Context, webui.NoArgs) (webui.Outcome, error) { return webui.Outcome{}, nil }
+	run := func(context.Context, webui.None) (webui.Outcome, error) { return webui.Outcome{}, nil }
 	s := newToolShop(
-		webui.Action[webui.NoArgs]{Label: "Go", Run: run},
-		webui.Action[webui.NoArgs]{Label: "Again", Run: run},
+		webui.Action[webui.None]{Label: "Go", Run: run},
+		webui.Action[webui.None]{Label: "Again", Run: run},
 		broken, refused, settings(minutesInput),
 	)
 	bar := toolbarOf(t, pageOf(t, s.h, "/admin/tools?minutes=15"))
@@ -400,12 +400,12 @@ func TestAToolbarIsCheckedWhenTheAppCompiles(t *testing.T) {
 		}
 		return all
 	}
-	run := func(context.Context, webui.NoArgs) (webui.Outcome, error) { return webui.Outcome{}, nil }
+	run := func(context.Context, webui.None) (webui.Outcome, error) { return webui.Outcome{}, nil }
 	refuses(t, problems(webui.Toolbar{}), "Toolbar")
-	refuses(t, problems(webui.Toolbar{Left: []webui.ToolbarItem{webui.Action[webui.NoArgs]{Run: run}}}), "Toolbar.Left[0]", "Label")
-	refuses(t, problems(webui.Toolbar{Left: []webui.ToolbarItem{webui.Action[webui.NoArgs]{Label: "Go"}}}), "Toolbar.Left[0]", "Run")
+	refuses(t, problems(webui.Toolbar{Left: []webui.ToolbarItem{webui.Action[webui.None]{Run: run}}}), "Toolbar.Left[0]", "Label")
+	refuses(t, problems(webui.Toolbar{Left: []webui.ToolbarItem{webui.Action[webui.None]{Label: "Go"}}}), "Toolbar.Left[0]", "Run")
 	refuses(t, problems(webui.Toolbar{Left: []webui.ToolbarItem{
-		webui.Link[webui.NoArgs, newArgs]{Page: newDevice, Args: func(context.Context, webui.NoArgs) newArgs { return newArgs{} }},
+		webui.Link[webui.None, newArgs]{Page: newDevice, Args: func(context.Context, webui.None) newArgs { return newArgs{} }},
 	}}), "Toolbar.Left[0]", "Label")
 	// A value to read needs no Store.
 	_, err := webui.App{Pages: webui.Pages{webui.Page[toolArgs]{Path: "/tools", View: webui.Toolbar{Left: []webui.ToolbarItem{
@@ -413,7 +413,7 @@ func TestAToolbarIsCheckedWhenTheAppCompiles(t *testing.T) {
 	}}}}}.Compile("/admin")
 	assert.NoError(t, err)
 	// Where a control is said to be follows the group it is in.
-	refuses(t, problems(webui.Toolbar{Left: []webui.ToolbarItem{settings(siteInput)}, Right: []webui.ToolbarItem{webui.Action[webui.NoArgs]{Label: "Go"}}}), "Toolbar.Right[0]", "Run")
+	refuses(t, problems(webui.Toolbar{Left: []webui.ToolbarItem{settings(siteInput)}, Right: []webui.ToolbarItem{webui.Action[webui.None]{Label: "Go"}}}), "Toolbar.Right[0]", "Run")
 }
 
 // A Form in a toolbar is only a group of values to read: what would make it an input, a panel, or something that cannot be one line is refused, with what to do instead.

@@ -129,8 +129,8 @@ func Field[M any](field Accessor[M], message string) FieldError[M] {
 // is not kept, and the message is shown there as a toast. Without Then, each does
 // its default.
 //
-//	return webui.Success("Device deleted").Then(webui.Open(ctx, DevicesPath, webui.NoArgs{})), nil
-//	return webui.Failure("This device was deleted by someone else").Then(webui.Open(ctx, DevicesPath, webui.NoArgs{})), nil
+//	return webui.Success("Device deleted").Then(webui.Open(ctx, DevicesPath, webui.None{})), nil
+//	return webui.Failure("This device was deleted by someone else").Then(webui.Open(ctx, DevicesPath, webui.None{})), nil
 func (o Outcome) Then(to Target) Outcome {
 	o.redirect = to
 	return o

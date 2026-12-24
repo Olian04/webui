@@ -32,7 +32,7 @@ var (
 )
 
 func formApp(form webui.Form[Device]) http.Handler {
-	list := webui.Page[webui.NoArgs]{Path: "/device", View: webui.Stack{}}
+	list := webui.Page[webui.None]{Path: "/device", View: webui.Stack{}}
 	details := webui.Page[detailsArgs]{Path: "/device/{id}", View: form}
 	return webui.App{Pages: webui.Pages{list, details}, Navigation: []webui.NavItem{webui.NavPage{Page: list, Label: "Devices"}}}.MustCompile("/admin")
 }
@@ -164,7 +164,7 @@ func TestAFormTheVisitorMayNotSubmitAndCannotLeaveHasNoFooter(t *testing.T) {
 	f := okForm()
 	f.Load = func(context.Context) (Device, webui.Loaded) { return Device{Id: "dev1", Ip: "10.0.0.1"}, webui.Ready() } // a page of no arguments has none to read
 	f.Submit.Guard = func(context.Context, Device) error { return errors.New("requires the editor role") }
-	app := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/solo", View: f}}} // no parent, no origin
+	app := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/solo", View: f}}} // no parent, no origin
 	p := pageOf(t, app.MustCompile("/admin"), "/admin/solo")
 	main := page.One(t, "main", p.ByRole("main", ""))
 	assert.Equal(t, page.One(t, "the IP", main.ByRole("group", "IP")).Text(), "10.0.0.1") // the form is there

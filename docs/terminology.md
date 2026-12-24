@@ -18,7 +18,7 @@ This file says what the words are. [`design-decisions.md`](design-decisions.md) 
 | **View** | Anything a page shows, and the unit that a page, a tab and a `When` each hold. A tree: a layout holds Views. | `webui.View`, `Page.View`, `Tab.View`, `When.View` | PageBody, Body, "body", "bodies", "child" |
 | **layout** | A View that arranges other Views and shows no data of its own: `Stack`, `Split`, `Tabs`, and `When`, which loads for its condition alone. | the four types; "a layout" | `Cards.Layout` is how cards are laid out, and says so |
 | **markdown** (accessor) | A value that is markdown, set as markup where it is read in a block: a read-only field of a form, and as text in a table cell. | `Markdown[M]` | the panel of that name (it is `Document`), Rich, Prose |
-| **panel** | A View that loads its own data and refreshes on its own: `Table`, `Form`, `Editor`, `Diff`, `Document`, `Cards`, `Calendar`, `Toolbar`, `FileUpload`. Drawn in a frame, but for a `Toolbar`, which has none. | the eleven types; "a panel's `Load`", "the panel says Could not load" | leaf |
+| **panel** | A View that loads its own data and refreshes on its own: `Table`, `Form`, `Editor`, `Diff`, `Document`, `Cards`, `Feed`, `Calendar`, `Toolbar`, `FileUpload`. Drawn in a frame, but for a `Toolbar`, which has none. | the eleven types; "a panel's `Load`", "the panel says Could not load" | leaf |
 | **slot**, **weight** | What a `Split` holds: a View, or a View given a share of the row by `WithWeight`. A weight is that share, relative to the others (1 and 3 is 25/75), and not a width. | `webui.Slot`, `webui.WithWeight`. A `With…` function sets one option, for the one place that gives it meaning. | Not "part", "column" or "width" |
 | **view id** | A View's position in the page: `p` for the page's View, `p.0` for the first in a `Stack`, `p.1.0` for the first in the second. Stable. | the form field `_view`, the header `X-Webui-View`, `data-view`, element ids that start with it | `_leaf`, `X-Webui-Leaf`, `data-leaf`, "leaf address" |
 | **view state** | What a View keeps in the address: a table's sort, filters and offset, a list's limit, a calendar's month, the selected tab. Named by the View's `ID`, or by its title as a slug when it has none, then `.sort`, `.limit`, `.month`, `.tab`. | `devices.sort=name`, `tabs.tab=raw-events` | |
@@ -32,9 +32,18 @@ A page's View is a panel or a layout. There is no other kind, so a new kind of V
 | Term | Means | Notes |
 | --- | --- | --- |
 | **model** (`M`) | The value a panel's `Load` returns and its accessors read. | One per panel. A `When`'s `Load` reads one for its condition. |
-| **row**, **item**, **day** | A model as a `Table` or `Cards`, or a `Calendar` shows it. | Use the word of the panel; `model` where it is the same for all. |
+| **row**, **item**, **day** | A model as a `Table`, `Cards` or `Feed`, or a `Calendar` shows it. | Use the word of the panel; `model` where it is the same for all. |
 | **file** | A file a visitor sent is a `FileHandle` (to a `File` and to a `FileUpload`); a file the app holds is a `FileInfo`. | `File`, `FileUpload`, `FileHandle`, `FileInfo`, `FileKind` | Upload |
-| **subject** | What an action acts on: the row, the selected rows, the model, or the `FileHandle`. | `Action[S]`. A toolbar's action has none (`NoArgs`). |
+| **step** | What belongs to one item of a `Feed`, in order, drawn under it: a job's call, a deploy's stage. One level. | `Feed.Steps`, `Feed.StepHeadline` and the other `Step…` fields, `None`, `ir.Steps` | Event (that is `observe`'s), child, group |
+| **steps open** | Whether the steps of an item of a `Feed` are drawn open; closed they are behind a disclosure that counts them. | `Feed.StepsOpen`, `ir.Items.StepsOpen` | Expanded, collapsed (as a field name), ShowSteps |
+| **step detail** | What a step produced, behind a disclosure that is closed under it. | `Feed.StepDetail`, `ir.Steps.Detail` | Output (that is its usual label), log |
+| **body** (of an item) | The text of an item of a `Feed`, a block under its head: a `Markdown` or a `String`. | `Feed.Body`, `ir.Items.Body` | Text, content, description, message |
+| **newest at top** | Which end a `Feed` grows from: set, the newest item is on top and older ones are loaded below; unset (a log, a chat), the newest is last. The Loader gives the latest first either way. | `Feed.NewestAtTop` | NewestFirst, Order, Reverse, Descending |
+| **day separator** | The faded rule with the day in it between two days of a `Feed`, in UTC. | `Feed.DaySeparators`, `li[role=separator]` | Divider, day header, date rule |
+| **load earlier** | The link at the old end of a `Feed` that shows one page more, in the address as `<id>.pages`. | `<id>.pages`, `feedEarlier` | Load more, Show more, Load later, infinite scroll |
+| **time** (of an item) | When an item or a step of a `Feed` happened: a slot at the far end of its head, after the badge. | `Feed.Time`, `Feed.StepTime`, `ir.Items.Time` | When (that is the conditional layout), date |
+| **none** | The type for a generic parameter that has nothing to be about: a page without arguments, a control without a model, a Feed without steps. An alias of `struct{}`. | `None` | None, NoSteps (they were one idea under two names), Empty, Nothing |
+| **subject** | What an action acts on: the row, the selected rows, the model, or the `FileHandle`. | `Action[S]`. A toolbar's action has none (`None`). |
 | **accessor** | The one description of a value: how it is read, shown, edited and checked. | A **column** where a `Table` shows it, a **field** or **input** where a `Form` does. |
 | **Loader**, **Loaded** | Where a table's rows come from; how a `Load` ended (`Ready`, `Failed`, `RefreshAfter`). | |
 | **control** | An `Action`, a `Link` or an `Href`: what a row, an item or a day does when it is used. | `Control` is the interface. |
@@ -82,7 +91,7 @@ These do not appear in anything a user reads. Each is one thing in one layer.
 | a panel | a node that loads | a part that loads | a frame, and `LoadedTable` |
 | an accessor | `ir.Field` | | a cell or an input |
 | `Split` | `ir.Columns`, each with its weight | | |
-| `Cards` | `ir.Items` | | |
+| `Cards`, `Feed` | `ir.Items` (`Sequence` for a `Feed`) | | |
 | `Editor` | `ir.Form` with an editor | | |
 
 ## Words kept as they are, on purpose

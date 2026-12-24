@@ -15,7 +15,7 @@ type cancelArgs struct {
 	ID string
 }
 
-const plainPath webui.PageID[webui.NoArgs] = "/plain"
+const plainPath webui.PageID[webui.None] = "/plain"
 
 // cancelApp is a list of devices, a detail form reached from its rows, and the
 // same form on a page with nothing above it. The pages declare nothing about
@@ -47,7 +47,7 @@ func cancelApp(redirectToPlain bool) http.Handler {
 				return webui.Reject(webui.Field[Device](formIP, "taken")), nil
 			}
 			if redirectToPlain {
-				return webui.Outcome{}.Then(webui.Open(ctx, plainPath, webui.NoArgs{})), nil
+				return webui.Outcome{}.Then(webui.Open(ctx, plainPath, webui.None{})), nil
 			}
 			return webui.Outcome{}, nil
 		}},
@@ -55,9 +55,9 @@ func cancelApp(redirectToPlain bool) http.Handler {
 	details.View = webui.Stack{form, rows(details)} // and a way on to another form, so forms chain
 	notes.View = webui.Stack{}                      // a page with no form has nothing to cancel out of
 
-	list := webui.Page[webui.NoArgs]{Path: "/device", View: rows(details)}
-	other := webui.Page[webui.NoArgs]{Path: "/other", View: rows(details)}
-	plain := webui.Page[webui.NoArgs]{Path: plainPath, View: rows(notes)}
+	list := webui.Page[webui.None]{Path: "/device", View: rows(details)}
+	other := webui.Page[webui.None]{Path: "/other", View: rows(details)}
+	plain := webui.Page[webui.None]{Path: plainPath, View: rows(notes)}
 	solo := webui.Page[cancelArgs]{Path: "/solo/{id}", View: form} // no parent page to cancel to
 	return webui.App{Pages: webui.Pages{list, other, plain, details, notes, solo},
 		Navigation: []webui.NavItem{webui.NavPage{Page: list, Label: "Devices"}, webui.NavPage{Page: other, Label: "Other"}}}.MustCompile("/admin")

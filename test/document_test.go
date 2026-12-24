@@ -151,7 +151,7 @@ func TestAPathInAMarkdownLinkStaysInsideTheAppWhereverItIsMounted(t *testing.T) 
 	t.Parallel()
 
 	text := handbook{Text: "[here](/e) and [there](/device/d1?minutes=5) and [out](//evil.example/x) and [odd](/\\evil.example)"}
-	handbookPage := webui.Page[webui.NoArgs]{Path: "/e", View: webui.Document[handbook]{
+	handbookPage := webui.Page[webui.None]{Path: "/e", View: webui.Document[handbook]{
 		Title: "Handbook", Content: handbookText,
 		Load: func(context.Context) (handbook, webui.Loaded) { return text, webui.Ready() },
 	}}
@@ -216,9 +216,9 @@ func TestAPageThatTrustsNoOriginHasTheSamePolicyAsEveryOtherPage(t *testing.T) {
 
 	assert.Equal(t, policyOf(markdownApp("![x](https://cdn.example.com/l.png)"), "/admin/e"), basePolicy)
 	other := webui.App{Pages: webui.Pages{
-		webui.Page[webui.NoArgs]{Path: "/with", View: markdownWithOrigins("x", "https://cdn.example.com")},
-		webui.Page[webui.NoArgs]{Path: "/without", View: markdownWithOrigins("x")},
-		webui.Page[webui.NoArgs]{Path: "/plain", View: webui.Stack{}},
+		webui.Page[webui.None]{Path: "/with", View: markdownWithOrigins("x", "https://cdn.example.com")},
+		webui.Page[webui.None]{Path: "/without", View: markdownWithOrigins("x")},
+		webui.Page[webui.None]{Path: "/plain", View: webui.Stack{}},
 	}}.MustCompile("/admin")
 	assert.True(t, policyOf(other, "/admin/with") != basePolicy)
 	assert.Equal(t, policyOf(other, "/admin/without"), basePolicy)
@@ -229,7 +229,7 @@ func TestAPageThatTrustsNoOriginHasTheSamePolicyAsEveryOtherPage(t *testing.T) {
 func TestThePolicyHasTheOriginsOfEveryMarkdownOnThePageOnceEach(t *testing.T) {
 	t.Parallel()
 
-	page := webui.Page[webui.NoArgs]{Path: "/e", View: webui.Stack{
+	page := webui.Page[webui.None]{Path: "/e", View: webui.Stack{
 		markdownWithOrigins("a", "https://a.example", "https://shared.example"),
 		webui.Tabs{
 			{Label: "One", View: markdownWithOrigins("b", "https://shared.example", "https://B.example:443")},
@@ -251,9 +251,9 @@ func TestThePolicyHasTheOriginsOfEveryMarkdownOnThePageOnceEach(t *testing.T) {
 func TestTheErrorPagesOfAPageHaveItsPolicyToo(t *testing.T) {
 	t.Parallel()
 
-	page := webui.Page[webui.NoArgs]{
+	page := webui.Page[webui.None]{
 		Path:  "/e",
-		Guard: func(context.Context, webui.NoArgs) error { return errors.New("no") },
+		Guard: func(context.Context, webui.None) error { return errors.New("no") },
 		View:  markdownWithOrigins("x", "https://cdn.example.com"),
 	}
 	h := webui.App{Pages: webui.Pages{page}}.MustCompile("/admin")
@@ -279,7 +279,7 @@ func TestATrustedOriginMustBeAnOriginAndNothingThatCouldChangeThePolicy(t *testi
 	refuses(t, problems("nope"), "\"https://example.com\"")
 
 	for _, ok := range []string{"https://cdn.example.com", "https://cdn.example.com:8443", "https://CDN.example.com"} {
-		_, err := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/e", View: markdownWithOrigins("x", ok)}}}.Compile("/admin")
+		_, err := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/e", View: markdownWithOrigins("x", ok)}}}.Compile("/admin")
 		assert.NoError(t, err)
 	}
 }

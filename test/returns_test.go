@@ -36,7 +36,7 @@ func returnsApp() http.Handler {
 		case '2':
 			o = o.Stay()
 		case '3':
-			o = o.Then(webui.Open(ctx, elsewhere, webui.NoArgs{}))
+			o = o.Then(webui.Open(ctx, elsewhere, webui.None{}))
 		}
 		return o, nil
 	}
@@ -48,8 +48,8 @@ func returnsApp() http.Handler {
 			Submit: webui.Action[Device]{Run: run},
 		},
 	}
-	list := webui.Page[webui.NoArgs]{Path: "/device", View: webui.Stack{}}
-	return webui.App{Pages: webui.Pages{list, details, webui.Page[webui.NoArgs]{Path: elsewhere, View: webui.Stack{}}}, Navigation: []webui.NavItem{webui.NavPage{Page: list, Label: "Devices"}}}.MustCompile("/admin")
+	list := webui.Page[webui.None]{Path: "/device", View: webui.Stack{}}
+	return webui.App{Pages: webui.Pages{list, details, webui.Page[webui.None]{Path: elsewhere, View: webui.Stack{}}}, Navigation: []webui.NavItem{webui.NavPage{Page: list, Label: "Devices"}}}.MustCompile("/admin")
 }
 
 // sent is what the user is left with after a submit: the status, where they go, and the
@@ -116,7 +116,7 @@ func TestBackWithNowhereToGoStaysWhereTheUserIs(t *testing.T) {
 	t.Parallel()
 
 	// A form on a page with no breadcrumb parent, and opened directly.
-	page := webui.Page[webui.NoArgs]{Path: "/solo", View: webui.Form[Device]{
+	page := webui.Page[webui.None]{Path: "/solo", View: webui.Form[Device]{
 		Load:   func(context.Context) (Device, webui.Loaded) { return Device{Id: "a"}, webui.Ready() },
 		Fields: []webui.Accessor[Device]{formID, formIP},
 		Submit: webui.Action[Device]{Run: func(context.Context, Device) (webui.Outcome, error) {
@@ -175,18 +175,18 @@ func TestAnOutcomeCannotSayMoreThanOneThingAboutWhereToGo(t *testing.T) {
 	for name, outcome := range map[string]func(context.Context) webui.Outcome{
 		"Back and Stay": func(context.Context) webui.Outcome { return webui.Success("x").Back().Stay() },
 		"Back and Then": func(ctx context.Context) webui.Outcome {
-			return webui.Success("x").Back().Then(webui.Open(ctx, elsewhere, webui.NoArgs{}))
+			return webui.Success("x").Back().Then(webui.Open(ctx, elsewhere, webui.None{}))
 		},
 		"Stay and Then": func(ctx context.Context) webui.Outcome {
-			return webui.Success("x").Stay().Then(webui.Open(ctx, elsewhere, webui.NoArgs{}))
+			return webui.Success("x").Stay().Then(webui.Open(ctx, elsewhere, webui.None{}))
 		},
 	} {
-		page := webui.Page[webui.NoArgs]{Path: "/solo", View: webui.Form[Device]{
+		page := webui.Page[webui.None]{Path: "/solo", View: webui.Form[Device]{
 			Load:   func(context.Context) (Device, webui.Loaded) { return Device{Id: "a"}, webui.Ready() },
 			Fields: []webui.Accessor[Device]{formID, formIP},
 			Submit: webui.Action[Device]{Run: func(ctx context.Context, _ Device) (webui.Outcome, error) { return outcome(ctx), nil }},
 		}}
-		h := webui.App{Pages: webui.Pages{page, webui.Page[webui.NoArgs]{Path: elsewhere, View: webui.Stack{}}}}.MustCompile("/admin")
+		h := webui.App{Pages: webui.Pages{page, webui.Page[webui.None]{Path: elsewhere, View: webui.Stack{}}}}.MustCompile("/admin")
 		rec := post(h, "/admin/solo", url.Values{"_view": {"p"}, "f1": {"10.0.0.1"}})
 		if rec.Code != http.StatusSeeOther || !strings.Contains(follow(h, rec).Body.String(), "Something went wrong") {
 			t.Errorf("%s: status %d, want a redirect that says something went wrong, a mistake in the action's Run", name, rec.Code)
@@ -207,8 +207,8 @@ func TestBackAndStayOnATableActionLeaveForTheParentOrStay(t *testing.T) {
 			Columns: []webui.Accessor[Device]{formID},
 			Actions: []webui.Control[Device]{webui.Action[Device]{Label: "Go", Run: func(context.Context, Device) (webui.Outcome, error) { return o, nil }}},
 		}
-		parent := webui.Page[webui.NoArgs]{Path: "/device", View: webui.Stack{}}
-		child := webui.Page[webui.NoArgs]{Path: "/device/log", View: table}
+		parent := webui.Page[webui.None]{Path: "/device", View: webui.Stack{}}
+		child := webui.Page[webui.None]{Path: "/device/log", View: table}
 		return webui.App{Pages: webui.Pages{parent, child}, Navigation: []webui.NavItem{webui.NavPage{Page: parent, Label: "Devices"}}}.MustCompile("/admin")
 	}
 	post1 := func(h http.Handler) *httptest.ResponseRecorder {

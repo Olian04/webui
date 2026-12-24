@@ -27,7 +27,7 @@ var memos = []memo{
 }
 
 func memosTable(cols ...webui.Accessor[memo]) http.Handler {
-	return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/n", View: webui.Table[memo]{
+	return webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/n", View: webui.Table[memo]{
 		Title: "Memos", Columns: cols, Export: true,
 		Loader: webui.RowsLoader[memo]{Load: func(context.Context) ([]memo, webui.Loaded) { return memos, webui.Ready() }},
 	}}}}.MustCompile("/admin")
@@ -104,7 +104,7 @@ func TestAMarkdownIsCheckedWhenTheAppCompiles(t *testing.T) {
 		Load:   func(context.Context) (memo, webui.Loaded) { return memo{}, webui.Ready() },
 		Fields: []webui.Accessor[memo]{good},
 	}}}), "Markdown")
-	if _, err := (webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/e", View: webui.Table[memo]{Loader: loadMemos, Columns: []webui.Accessor[memo]{memoName, good}}}}}).Compile("/admin"); err != nil {
+	if _, err := (webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/e", View: webui.Table[memo]{Loader: loadMemos, Columns: []webui.Accessor[memo]{memoName, good}}}}}).Compile("/admin"); err != nil {
 		t.Errorf("a Markdown column: Compile error = %v, want none", err)
 	}
 }

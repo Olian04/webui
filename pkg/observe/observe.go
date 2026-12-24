@@ -447,9 +447,12 @@ const (
 
 	// LoadExport is the rows of a table that is exported.
 	LoadExport
+
+	// LoadFeed is the items of a [webui.Feed], as LoadCards is of Cards.
+	LoadFeed
 )
 
-var loadKindNames = [...]string{"form", "editor", "table", "cards", "calendar", "diff", "document", "upload", "toolbar", "when", "options", "export"}
+var loadKindNames = [...]string{"form", "editor", "table", "cards", "calendar", "diff", "document", "upload", "toolbar", "when", "options", "export", "feed"}
 
 // String is the kind's name, as a metric labels it: "form", "table", "when".
 func (k LoadKind) String() string {

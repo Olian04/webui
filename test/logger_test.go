@@ -18,7 +18,7 @@ import (
 // Format that panics, a navigation page whose Guard panics, and a search that finds through a Format that panics.
 func everythingThatLogs(log *slog.Logger) http.Handler {
 	broken := webui.Int[blob]{Label: "Size", Load: func(b blob) int { return b.Size }, Format: func(int) string { panic("format") }}
-	home := webui.Page[webui.NoArgs]{
+	home := webui.Page[webui.None]{
 		Path: "/home",
 		View: webui.Stack{
 			webui.Table[blob]{
@@ -37,15 +37,15 @@ func everythingThatLogs(log *slog.Logger) http.Handler {
 		},
 		Search: webui.SearchRows(
 			func(context.Context) ([]blob, webui.Loaded) { return blobs(), webui.Ready() },
-			func(b blob) webui.Hit[webui.NoArgs] { return webui.Hit[webui.NoArgs]{Title: b.Name} },
+			func(b blob) webui.Hit[webui.None] { return webui.Hit[webui.None]{Title: b.Name} },
 			broken,
 		),
 	}
-	guarded := webui.Page[webui.NoArgs]{
+	guarded := webui.Page[webui.None]{
 		Path: "/guarded", View: webui.Stack{},
-		Guard: func(context.Context, webui.NoArgs) error { panic("guard") },
+		Guard: func(context.Context, webui.None) error { panic("guard") },
 	}
-	crash := webui.Page[webui.NoArgs]{
+	crash := webui.Page[webui.None]{
 		Path: "/crash",
 		View: webui.Form[Device]{
 			Load:   func(context.Context) (Device, webui.Loaded) { panic("load") },
@@ -115,9 +115,9 @@ func TestARequestThatPanicsLeavesNoSidebarWorkerRunningAfterIt(t *testing.T) {
 	t.Parallel()
 
 	var started, done atomic.Int32
-	slow := webui.Page[webui.NoArgs]{
+	slow := webui.Page[webui.None]{
 		Path: "/slow", View: webui.Stack{},
-		Guard: func(context.Context, webui.NoArgs) error {
+		Guard: func(context.Context, webui.None) error {
 			if started.Add(1) == 1 {
 				time.Sleep(300 * time.Millisecond) // the first, which is the workers of the request that panics: the error page's own are quick
 			}
@@ -125,7 +125,7 @@ func TestARequestThatPanicsLeavesNoSidebarWorkerRunningAfterIt(t *testing.T) {
 			return nil
 		},
 	}
-	crash := webui.Page[webui.NoArgs]{
+	crash := webui.Page[webui.None]{
 		Path: "/crash",
 		View: webui.Form[Device]{
 			Load:   func(context.Context) (Device, webui.Loaded) { panic("load") },

@@ -35,7 +35,7 @@ var (
 
 // A Form whose Submit has no Run is read-only: no submit button, and every field
 // shown as a value. Here that is a status page, with a badge and a bar.
-var System = webui.Page[webui.NoArgs]{
+var System = webui.Page[webui.None]{
 	Path: "/system",
 	View: SystemStatus,
 }
@@ -57,15 +57,15 @@ var (
 
 // The audit log is for editors. The page Guard runs before anything is loaded: as
 // a viewer the page is the "Not permitted" state, and the log was never read.
-var Audit = webui.Page[webui.NoArgs]{
+var Audit = webui.Page[webui.None]{
 	Path:  "/audit",
-	Guard: canEdit[webui.NoArgs],
+	Guard: canEdit[webui.None],
 	View: webui.Table[AuditEntry]{
 		Title:       "Audit log",
-		Description: "A Feed: a source that pages by a cursor and hands out its rows newest first, in its own order. A cursor continues one sequence, so there are no filters, and a column sorts only the page on screen: the next page continues the sequence and is ordered within itself.",
+		Description: "A CursorLoader: a source that pages by a cursor and hands out its rows newest first, in its own order. A cursor continues one sequence, so there are no filters, and a column sorts only the page on screen: the next page continues the sequence and is ordered within itself.",
 		// A feed is exported from its first page to its last, whatever page is on screen.
 		Export: true,
-		Loader: webui.FeedLoader[AuditEntry]{PageSize: 8, Load: func(_ context.Context, after string, limit int) ([]AuditEntry, string, webui.Loaded) {
+		Loader: webui.CursorLoader[AuditEntry]{PageSize: 8, Load: func(_ context.Context, after string, limit int) ([]AuditEntry, string, webui.Loaded) {
 			// The cursor is where the page starts. It is whatever the source likes, so long
 			// as it can read it back; here, an index. Asking for one row more than a page is
 			// how this source knows there is a next one.

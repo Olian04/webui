@@ -161,7 +161,7 @@ func TestACodeThatCannotBeEditedIsACompileErrorThatSaysWhy(t *testing.T) {
 	refuses(t, editorErrors(t, form(webui.Code[snippet]{Label: "S", Load: func(s snippet) string { return s.Text }, Rules: webui.StringRules{MaxLen: 3}})), "Rules", "Store")
 
 	// A language that only the editor highlights is the editor's, so a Code that is edited takes it.
-	if _, err := (webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/e", View: form(snippetCode(func(c *webui.Code[snippet]) { c.Language = lang.Redis }))}}}).Compile("/admin"); err != nil {
+	if _, err := (webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/e", View: form(snippetCode(func(c *webui.Code[snippet]) { c.Language = lang.Redis }))}}}).Compile("/admin"); err != nil {
 		t.Errorf("Compile error = %v, want none", err)
 	}
 }
@@ -211,7 +211,7 @@ func TestCodeThatIsEditedOrReadHasADialogThatHoldsItOnce(t *testing.T) {
 func TestCodeInAnItemHasItsDialogAndAnIdThatIsUnique(t *testing.T) {
 	t.Parallel()
 
-	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/j", View: webui.Cards[cmd]{
+	h := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/j", View: webui.Cards[cmd]{
 		Headline: cmdName, Meta: []webui.Accessor[cmd]{cmdCommand, cmdQuery},
 		Loader: webui.RowsLoader[cmd]{Load: func(context.Context) ([]cmd, webui.Loaded) { return cmds[:2], webui.Ready() }},
 	}}}}.MustCompile("/admin")

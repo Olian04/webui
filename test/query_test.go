@@ -54,7 +54,7 @@ func queriedApp(sortBy, filterBy []webui.Accessor[queried]) (http.Handler, *webu
 			return webui.PagedWindow[queried]{Items: []queried{{Name: "x"}}, Total: 1}, webui.Ready()
 		}, SortBy: sortBy, FilterBy: filterBy},
 	}
-	return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/t", View: table}}}.MustCompile("/admin"), &last
+	return webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/t", View: table}}}.MustCompile("/admin"), &last
 }
 
 func TestEveryKindOfColumnIsReadFromTheQueryAsTheTypeItHolds(t *testing.T) {
@@ -169,7 +169,7 @@ func TestWhatAPagedLoaderListsMustBeColumnsOfItsTableThatCanBeHandled(t *testing
 	refuses(t, editorErrors(t, rows(nil, one(quiet), qName, quiet)), "Table.Loader.FilterBy[0]", `"Quiet"`, "Secret")
 
 	// What is a column of the table, once, compiles.
-	_, err := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/ok", View: rows(one(qName), one(qName), qName)}}}.Compile("/admin")
+	_, err := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/ok", View: rows(one(qName), one(qName), qName)}}}.Compile("/admin")
 	assert.NoError(t, err)
 }
 

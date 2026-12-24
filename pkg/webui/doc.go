@@ -17,7 +17,7 @@
 //		IP = webui.String[Device]{Label: "IP", Load: func(d Device) string { return d.IP }}
 //	)
 //
-//	var Devices = webui.Page[webui.NoArgs]{
+//	var Devices = webui.Page[webui.None]{
 //		Path: "/device",
 //		View: webui.Table[Device]{
 //			Title: "Devices",
@@ -149,7 +149,7 @@
 // # Layouts
 //
 // A page shows one [View], which is a panel or a layout. A panel loads its own data and refreshes on
-// its own: [Table], [Form], [Editor], [Diff], [Document], [Cards], [Calendar], a [Toolbar], which is a row of
+// its own: [Table], [Form], [Editor], [Diff], [Document], [Cards], [Feed], [Calendar], a [Toolbar], which is a row of
 // controls and the values of its forms and has no frame, and a [FileUpload], which is for sending one large file.
 // A layout arranges other Views, and nests: [Stack], [Split], [When] and [Tabs]:
 //
@@ -390,8 +390,8 @@
 //	View: webui.Stack{
 //		webui.Toolbar{
 //			Left: []webui.ToolbarItem{
-//				webui.Link[webui.NoArgs, NewDeviceArgs]{Label: "Create device", Role: webui.RolePrimary, Page: NewDevice, Args: newDeviceArgs},
-//				webui.Action[webui.NoArgs]{Label: "Sync now", Guard: canEdit, Run: syncNow},
+//				webui.Link[webui.None, NewDeviceArgs]{Label: "Create device", Role: webui.RolePrimary, Page: NewDevice, Args: newDeviceArgs},
+//				webui.Action[webui.None]{Label: "Sync now", Guard: canEdit, Run: syncNow},
 //			},
 //			Right: []webui.ToolbarItem{
 //				webui.Form[Health]{Title: "Collector", Load: loadHealth, Fields: []webui.Accessor[Health]{Status, Queue}},
@@ -405,11 +405,11 @@
 // no longer room for them all in a row, they flow from the left in rows, as one group,
 // the Left ones first.
 //
-// An [Action] of [NoArgs] is a button that posts, and its Run says how it ended with an
+// An [Action] of [None] is a button that posts, and its Run says how it ended with an
 // [Outcome], as any action does. It has no subject: a toolbar has no model to give it, and an
 // Action or a [Link] of anything else does not compile. Its Guard decides whether the visitor
 // may, and the same check draws the button or leaves it out, and refuses the request (see
-// Controls that a visitor may not use). A [Link] of [NoArgs] is a button that goes to another
+// Controls that a visitor may not use). A [Link] of [None] is a button that goes to another
 // page, with a Label and a Role, built from the request; it is a real link, so it works in a
 // new tab and with a keyboard, and it is left out for a visitor whom the page it leads to
 // refuses. A toolbar whose controls are all left out is not drawn.
@@ -430,12 +430,12 @@
 // # Actions in a panel's head
 //
 // Every panel but a toolbar has a HeadActions field: the buttons and links for the panel as a whole, drawn small at the right of its title. They are a toolbar's items, an
-// [Action] or a [Link] of [NoArgs] (a [Form] is not one), with the same Guard, Confirm and Role, and have no subject: what they need of the page they read from the request, as a toolbar's do.
+// [Action] or a [Link] of [None] (a [Form] is not one), with the same Guard, Confirm and Role, and have no subject: what they need of the page they read from the request, as a toolbar's do.
 //
 //	webui.Table[Alert]{
 //		Title: "Alerts",
 //		HeadActions: []webui.ToolbarItem{
-//			webui.Action[webui.NoArgs]{Label: "Silence all", Confirm: "Silence every open alert?", Run: silenceAll},
+//			webui.Action[webui.None]{Label: "Silence all", Confirm: "Silence every open alert?", Run: silenceAll},
 //		},
 //		...
 //	}
@@ -465,18 +465,18 @@
 //     itself. It is handed a [PagedQuery], with the window, and is asked about the columns it lists in SortBy and FilterBy by the accessors that declared them (q.SortedBy(LastSeen), LastSeen.Filter(q), whose range is [Bounds], either end of it optional), and returns a [PagedWindow]; the table offers a sort and a filter by those columns and no others. Use it when the source can do that work better than
 //     the library, or is too large to list in full, such as a database table or a
 //     remote API.
-//   - A [FeedLoader] is for a source that pages by a cursor, such as an object store's listing.
+//   - A [CursorLoader] is for a source that pages by a cursor, such as an object store's listing.
 //     The rows come in the order the source gives them. It is handed the cursor of
 //     the page asked for and returns the rows with the cursor of the next. A cursor
 //     continues one sequence, so the table has no filters, only First page, Previous
 //     and Next, and says which rows it shows. A column can be sorted, but only the page
 //     on screen, which the footer says; the next page is ordered within itself.
 //
-// [Cards] take a Loader too, and ask it for the first items only (a window of the first rows, one more than they show), so items that are at hand are a [RowsLoader].
+// [Cards] and a [Feed] take a Loader too, and ask it for the first items only (a window of the first rows, one more than they show), so items that are at hand are a [RowsLoader].
 //
 // Every column header is a sort link with a filter beside it: a text box, a minimum
 // and maximum for a number, or a choice among the values of a [Select], as far as its Loader sorts and filters: a [RowsLoader] does it for every column, a [PagedLoader] for the
-// columns it lists, and a [FeedLoader] sorts the page and filters nothing. A [Secret] is never sorted or filtered. A table keeps
+// columns it lists, and a [CursorLoader] sorts the page and filters nothing. A [Secret] is never sorted or filtered. A table keeps
 // its sort, filters and page in the address, named by its ID or else its title, so a copied address
 // reproduces the view. A table pages, 25 rows at a time unless it says otherwise. A
 // column is named by its ID or else its Label: an ID is what keeps a saved link where it
@@ -556,6 +556,7 @@
 // panel is not final and is to be asked for again. A page with script asks for the panel again after that time and replaces it, until an answer does
 // not say it; a page without script says how long to wait and the visitor reloads. The request that asks again is the same GET that loads the
 // panel, so nothing has to be safe to repeat.
+// A [Feed] that a job writes to is this: its Load returns RefreshAfter while the job goes on, and the live end of the feed stays in view.
 //
 // # Controls that a visitor may not use
 //
@@ -799,7 +800,7 @@
 // the other's variable. Declare the path of the page that is linked back to as a
 // [PageID] constant, which is not a variable, and name that:
 //
-//	const DevicesPath webui.PageID[webui.NoArgs] = "/device"
+//	const DevicesPath webui.PageID[webui.None] = "/device"
 //
 // # Search
 //
@@ -918,7 +919,7 @@
 // [Cards] show items of a model, each a box: a picture over a headline, a line of small facts, and a badge beside the headline, in a grid that wraps. They are for items that are looked at as much as read, where a [Table] would be a column of cells.
 //
 // Their source is a [Loader], as a table's is. They show their Loader's PageSize items a page, 25 when that is left zero, with the footer of a table: where the reader is, and Previous and Next, real links to the same
-// page with the panel's name and ".offset" (a Feed's ".after") in the address, so it works without script and a copied link shows the same, and with script it replaces the cards in place. A headline is an accessor for text. Where it leads is Open, a [Control]: a [Link] to a page of the app (an item whose page refuses the visitor is text), an [Href], an
+// page with the panel's name and ".offset" (a CursorLoader's ".after") in the address, so it works without script and a copied link shows the same, and with script it replaces the cards in place. A headline is an accessor for text. Where it leads is Open, a [Control]: a [Link] to a page of the app (an item whose page refuses the visitor is text), an [Href], an
 // address that opens in a tab of its own, or an [Action], which is handed the item (found again by Key) and makes the headline a button; the picture leads there too, as a second way in that the keyboard and a screen reader do not stop at. Meta are the small facts, shown as they are in a cell and separated by a dot, and a fact with no value is left out. Badge is a [Select].
 //
 // Actions are the buttons at the foot of each card, as [Table] Actions are in a column of their own: an [Action] posts, with the item found again by Key, and a [Link] or an [Href] leads somewhere. They are the
@@ -929,6 +930,44 @@
 //
 // Image is an [Image] accessor, whose Load reads the URL of a picture: a path on this site, or an https address from one of the Image's TrustedOrigins, which are written as they are for [Document] and which the page's content security
 // policy then allows for this page and no other. A picture from anywhere else is not drawn. See [ExampleCards].
+//
+// # Feed
+//
+// A [Feed] is items that are read in order and acted on: the alerts of a system, the jobs it runs, the stages of a deploy, a queue of requests to approve, an audit trail. Where [Cards] are a set
+// that is browsed by how it looks, a Feed is a sequence, read from the newest to the oldest. It is the item model of Cards (a headline, a badge beside it for the status, small facts, an
+// [Image], and the buttons of Actions, with the same Open, Key and Loader rules), drawn as an activity thread: a rail down the left with a mark on it for each item, which is its picture when it has
+// one and the dot of its status when it has not, and no frames.
+//
+// An item is a head (the headline, the badge, and the Time at its far end), its facts, its Body, which is the text of the item, its steps, and its buttons. Body is a [Markdown], whose structure (a
+// list, emphasis, a link to a page of the app, code) is drawn and which can run nothing, or a [String], which keeps its line breaks. Image is the item's picture, as for Cards, drawn as an avatar.
+//
+// A Feed's Loader gives the latest first, and the page after it is older. NewestAtTop says which end the feed grows from: set, the newest is on top and "Load earlier" is at the foot, as in a list of
+// alerts or a social feed; left alone, which is a log or a chat, the loaded items are drawn the other way round, so that the newest is last and in view when the feed opens, and "Load earlier" is at
+// the head. DaySeparators draws a faded rule with the day in its middle where the day changes between two items that have a Time; a day is a day in UTC, as a Time is shown, and an item with no time has
+// no rule and does not end a day.
+//
+// The feed is a box that scrolls (role "feed", which the keyboard can scroll as it is a stop), and it does not have a pager. "Load earlier" is a link to the same panel with one page more, in the
+// address as the panel's ID and ".pages" ("alerts.pages=2"), so that Back leaves the feed as it was and a copied link shows the same; it works without script, and with script replaces the panel in place
+// and keeps the reader where they were, by the item they were looking at and not by a number, so that what arrives above or below it does not move it. A source that pages by offset is asked for all the
+// pages that are shown in one window, and a [CursorLoader] is asked for one page after the other, from the first, following the cursor each gave: a Load per page shown, and at most 20 pages. A poll
+// asks for the same address, so it has the same pages, and it is a Load per page each time: a feed that is long and live wants a Loader that is cheap, or a cache of the app's.
+//
+// The steps of an item are behind a disclosure that is closed, which says how many there are and a dot for each, in the tone of its status; StepsOpen draws them open, and script keeps what a reader
+// opened or closed when the panel is replaced. Steps are what belongs to an item, in order, drawn under it: a job and the calls it made, a deploy and its stages. A Feed[M, S] has a Steps from an item to its steps, and the fields whose
+// names begin with Step are the accessors that read one step (StepHeadline, StepBadge, StepMeta), so a step is shown as an item's headline and facts are, and a Feed with Steps is a list of
+// lists. A Feed that has no steps names None as its S. Calls that ran side by side are the steps of an item that says so. A step is one level and has no steps or buttons of its own: what a
+// visitor can do is done to the item.
+//
+// Time says when an item happened, and StepTime when a step did: an accessor for a moment (a [Time] whose Format can say "3 min ago", or an [OptionalTime]), drawn at the far end of the head, as a
+// <time> element that holds the moment. It is shown and not sorted or filtered. A step's StepDetail is what it produced, such as its output (a [Code], a [Markdown] or a [String]), drawn under the
+// step behind a disclosure that is closed and headed by its label; it works without script, and script keeps one that a reader has opened open when the panel is replaced by a refresh.
+//
+// Key is required, since a button names an item by identity and never by position.
+//
+// A Feed is as live as its Load says. A Load that returns [Loaded.RefreshAfter] has the panel asked for again after that time and replaced, which is "Following a job" below, with the same Pause
+// and Resume in its head. When the live end of the feed was in view before the replacement it is in view after it, so a log that grows at its tail is followed, and a reader who has scrolled
+// away is left where they are; an item that is new fades in, unless the reader has asked for less motion. It is polling and replaces the page on screen, and not a stream; without script the panel
+// says how long to wait and the visitor reloads.
 //
 // # Calendar
 //

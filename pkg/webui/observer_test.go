@@ -89,7 +89,7 @@ func (panicking) Observe(observe.Event) { panic("boom") }
 func TestANilObserverIsRefusedAtCompile(t *testing.T) {
 	t.Parallel()
 
-	_, err := App{Observers: []observe.Observer{nil}, Pages: Pages{Page[NoArgs]{Path: "/", View: Stack{}}}}.Compile("/admin")
+	_, err := App{Observers: []observe.Observer{nil}, Pages: Pages{Page[None]{Path: "/", View: Stack{}}}}.Compile("/admin")
 	assert.True(t, errors.Is(err, ErrNil))
 	assert.Contains(t, err.Error(), "App.Observers[0]")
 }

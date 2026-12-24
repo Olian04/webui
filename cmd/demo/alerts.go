@@ -69,9 +69,9 @@ var (
 
 // AlertsPath is the list of alerts, named by a constant so that a refusal on an alert's own page can lead back to it: the list
 // reaches that page through its rows, and naming the variable Alerts from there would be an initialization cycle.
-const AlertsPath webui.PageID[webui.NoArgs] = "/alert"
+const AlertsPath webui.PageID[webui.None] = "/alert"
 
-var Alerts = webui.Page[webui.NoArgs]{
+var Alerts = webui.Page[webui.None]{
 	Path: AlertsPath,
 	View: webui.Table[Alert]{
 		Title:       "Alerts",
@@ -117,7 +117,7 @@ var AlertDetails = webui.Page[AlertArgs]{
 	Guard: func(ctx context.Context, a AlertArgs) error {
 		if _, ok := service.Alert(a.ID); !ok {
 			return webui.NotFound(fmt.Sprintf("There is no alert %q.", a.ID)).
-				WithLink("Back to the alerts", webui.Open(ctx, AlertsPath, webui.NoArgs{}))
+				WithLink("Back to the alerts", webui.Open(ctx, AlertsPath, webui.None{}))
 		}
 		return nil
 	},
@@ -206,12 +206,12 @@ var Dismiss = webui.Action[Alert]{
 }
 
 // SilenceInfo is a button in the head of the alerts panel, which acts on the open alerts that only inform, with no selection to make.
-var SilenceInfo = webui.Action[webui.NoArgs]{
+var SilenceInfo = webui.Action[webui.None]{
 	Label:   "Silence info",
 	Role:    webui.RoleSecondary,
 	Confirm: "Silence every open alert that is only information?",
-	Guard:   canEdit[webui.NoArgs],
-	Run: func(context.Context, webui.NoArgs) (webui.Outcome, error) {
+	Guard:   canEdit[webui.None],
+	Run: func(context.Context, webui.None) (webui.Outcome, error) {
 		var ids []string
 		for _, a := range service.OpenAlerts() {
 			if a.Severity == SeverityInfo {

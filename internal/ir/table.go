@@ -8,11 +8,11 @@ import (
 type Query struct {
 	Offset int
 	Limit  int
-	After  string // a feed's cursor: where the page starts, "" for the first
+	After  string // a cursor source's cursor: where the page starts, "" for the first
 
-	// Start is, for a feed, the number of the first row of the page, counting from 1,
+	// Start is, for a cursor source, the number of the first row of the page, counting from 1,
 	// or 0 when the address does not say. Back is the pages the visitor came through,
-	// oldest first, as far as the address remembers. A feed's source is handed neither;
+	// oldest first, as far as the address remembers. The source is handed neither;
 	// they are what lets the table say which rows it shows and go back.
 	Start      int
 	Back       []Mark
@@ -29,7 +29,7 @@ type Query struct {
 	Ranges map[string]Range
 }
 
-// Mark is a page of a feed the visitor has been through: where it started, and the
+// Mark is a page of a cursor source the visitor has been through: where it started, and the
 // cursor that opens it ("" for the first page).
 type Mark struct {
 	Start int
@@ -47,7 +47,7 @@ type Window struct {
 	Rows  []any
 	Total int // -1 when unknown
 
-	// Next is, for a feed, the cursor of the page after this one, "" when this is the
+	// Next is, for a cursor source, the cursor of the page after this one, "" when this is the
 	// last.
 	Next string
 
@@ -78,10 +78,10 @@ type Table struct {
 	ID       string
 	PageSize int // rows per page, always positive: the declaration defaults it
 
-	// Feed says the rows come from a source that hands them out a page at a time by a
+	// Cursor says the rows come from a source that hands them out a page at a time by a
 	// cursor, with no way to filter them: the table has no filters, and its sort orders
 	// only the page in hand. Its pager is Next and First page.
-	Feed bool
+	Cursor bool
 
 	// Export says the table offers its rows as a CSV or JSON file. InMemory says the rows come
 	// from a Rows source, which holds all of them: a Query with no Limit is every row, where for

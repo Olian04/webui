@@ -24,7 +24,7 @@ func ExampleCards() {
 		{"Show HN: Wealthfolio", "6h", "wealthfolio.app", "https://wealthfolio.app/", "/img/wealthfolio.png", 389},
 		{"2M users but no money", "12h", "exercism.org", "https://exercism.org/", "https://cdn.example.com/exercism.png", 217},
 	}
-	page := webui.Page[webui.NoArgs]{
+	page := webui.Page[webui.None]{
 		Path: "/news",
 		View: webui.Cards[Story]{
 			Title: "Latest",

@@ -19,15 +19,15 @@ import (
 // the table did not declare is dropped, so a hand-edited address cannot make a
 // loader sort by something it never offered.
 func queryOf(n *ir.Table, raw map[string]string) ir.Query {
-	return queryOver(n.ID, n.PageSize, n.Feed, n.Columns, raw)
+	return queryOver(n.ID, n.PageSize, n.Cursor, n.Columns, raw)
 }
 
 // queryOver is what the view state in the address asks of a panel named id, whose rows or items are shown by the fields: the page, the sort and the filters. A table's fields are its
 // columns, and a panel of cards' are its headline, its facts and its badge.
-func queryOver(id string, size int, feed bool, fields []ir.Field, raw map[string]string) ir.Query {
-	q := pageOf(id, size, feed, raw)
-	if feed {
-		// A feed has no filters. It may be sorted, but only the page that the source handed
+func queryOver(id string, size int, cursor bool, fields []ir.Field, raw map[string]string) ir.Query {
+	q := pageOf(id, size, cursor, raw)
+	if cursor {
+		// A cursor source has no filters. It may be sorted, but only the page that the source handed
 		// out: the order of the rows in a window of the sequence.
 		q.Sort, q.Descending = sortOf(id, fields, raw)
 		return q

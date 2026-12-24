@@ -45,7 +45,7 @@ type Calendar[M any] struct {
 	// Description is a description, shown in a popover from an information icon beside the title.
 	Description string
 
-	// HeadActions are buttons and links in the panel's head, at the right of its title, for the panel as a whole: an [Action] or a [Link] of [NoArgs], as in a
+	// HeadActions are buttons and links in the panel's head, at the right of its title, for the panel as a whole: an [Action] or a [Link] of [None], as in a
 	// [Toolbar], and with the same Guard, Confirm and Role. They are not a menu: each is drawn, and an app that has more than a few has a Toolbar.
 	HeadActions []ToolbarItem
 

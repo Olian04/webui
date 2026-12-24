@@ -282,7 +282,9 @@
     try {
       var hadFocus = el.contains(document.activeElement);
       var next = await fetchView(id, href, ctl.signal);
+      var hold = feedHold(el, false);
       el.replaceWith(next);
+      if (hold) hold(next);
       if (hadFocus) refocus(next);
       announce(describeView(next, 'updated'));
       if (push) moveTo(href);
@@ -314,6 +316,60 @@
     });
   }
 
+  // A feed is a box that scrolls (data-feed on it, which says which end is the live one: "top" when the newest is on top, "bottom" when it is last), and it is replaced whole, by a poll or by
+  // "Load earlier", which asks for the panel again at an address that shows more. The reader's place must survive that, and it is kept by what they were looking at and not by a number: at
+  // the live end, the replacement is at the live end, so a log is followed; anywhere else, the first item that is in view (data-key) is put back at the offset it was at, so what arrives
+  // above it, or below it, does not move it. With animate, an item that was not there before fades in, and nothing else moves.
+  function feedHold(el, animate) {
+    var list = $('[data-feed]', el);
+    if (!list) return null;
+    var live = list.getAttribute('data-feed');
+    var edge = live === 'top' ? list.scrollTop : list.scrollHeight - list.scrollTop - list.clientHeight;
+    var atLive = edge <= 24;
+    var box = list.getBoundingClientRect();
+    var keys = $$('li[data-key]', list);
+    var known = keys.map(function (i) { return i.getAttribute('data-key'); });
+    var anchor = null, offset = 0;
+    if (!atLive) {
+      for (var i = 0; i < keys.length; i++) {
+        var at = keys[i].getBoundingClientRect();
+        if (at.bottom > box.top) { anchor = known[i]; offset = at.top - box.top; break; }
+      }
+    }
+    var was = list.scrollTop;
+    return function (next) {
+      var now = $('[data-feed]', next);
+      if (!now) return;
+      now.setAttribute('data-placed', '');
+      if (animate) {
+        $$('li[data-key]', now).forEach(function (i) {
+          if (known.indexOf(i.getAttribute('data-key')) < 0) i.classList.add('feed-new');
+        });
+      }
+      if (atLive) {
+        now.scrollTop = live === 'top' ? 0 : now.scrollHeight;
+        return;
+      }
+      var hit = anchor === null ? null : $$('li[data-key]', now).filter(function (i) { return i.getAttribute('data-key') === anchor; })[0];
+      if (hit) now.scrollTop += hit.getBoundingClientRect().top - now.getBoundingClientRect().top - offset;
+      else now.scrollTop = was;
+    };
+  }
+
+  // A feed that has just come onto the page starts at its live end: the bottom, for one whose newest item is last. One that was put there by feedHold is already placed.
+  function placeFeeds(scope) {
+    $$('[data-feed="bottom"]:not([data-placed])', scope).concat(scope.matches && scope.matches('[data-feed="bottom"]:not([data-placed])') ? [scope] : []).forEach(function (list) {
+      list.setAttribute('data-placed', '');
+      list.scrollTop = list.scrollHeight;
+    });
+  }
+
+  // Whether focus is on the panel's own Pause or Resume.
+  function onPauseButton(el) {
+    var a = document.activeElement;
+    return !!(a && a.matches && a.matches('[data-refresh-pause]') && el.contains(a));
+  }
+
   async function pollView(el, secs) {
     if (!el.isConnected) return; // replaced since: the one that replaced it has its own say
     if (el.hasAttribute('data-paused')) return; // the reader stopped it, and starts it again with the same button
@@ -326,7 +382,8 @@
       });
       return;
     }
-    if (el.contains(document.activeElement) || inflight.has(id)) {
+    // Focus on the button that pauses and resumes it does not hold the poll: it is the control of the poll, and a Resume that was held by its own focus would never start it.
+    if ((el.contains(document.activeElement) && !onPauseButton(el)) || inflight.has(id)) {
       setTimeout(function () { pollView(el, secs); }, secs * 1000);
       return;
     }
@@ -335,7 +392,19 @@
     try {
       var next = await fetchView(id, location.pathname + location.search, ctl.signal);
       if (el.isConnected) {
+        var follow = feedHold(el, true);
+        var onPause = onPauseButton(el);
+        var kept = {};
+        $$('[data-keep]', el).forEach(function (d) { kept[d.getAttribute('data-keep')] = d.open; });
         el.replaceWith(next);
+        // What a reader opened is open still, and what they closed is closed: a disclosure is named by what it is about, and the replacement has it as the server draws it.
+        $$('[data-keep]', next).forEach(function (d) { var k = d.getAttribute('data-keep'); if (k in kept) d.open = kept[k]; });
+        if (follow) follow(next);
+        if (onPause) { // the reader's place was the button, which is the panel's again: back to it, or to the panel when it is not final any more and has none
+          var again = $('[data-refresh-pause]', next);
+          if (again) again.focus({ preventScroll: true });
+          else refocus(next);
+        }
         // A poll that finds the same thing going on says nothing, which a reader would not want said every few seconds; the one that finds it done says so.
         if (!next.hasAttribute('data-refresh-after')) announce(describeView(next, 'is up to date'));
       }
@@ -372,10 +441,11 @@
   });
 
   armRefresh(document);
+  placeFeeds(document);
   new MutationObserver(function (changes) {
     changes.forEach(function (c) {
       c.addedNodes.forEach(function (n) {
-        if (n.nodeType === 1) armRefresh(n);
+        if (n.nodeType === 1) { armRefresh(n); placeFeeds(n); }
       });
     });
   }).observe(document.body, { childList: true, subtree: true });

@@ -38,7 +38,7 @@ func TestAURLIsRefusedAsTheFirstColumnOfATableWhoseRowsAreLinksAndNowhereElse(t 
 
 	refuses(t, editorErrors(t, webui.Table[Device]{Loader: rows, RowClick: click, Columns: []webui.Accessor[Device]{link, formID}}), "URL", "RowClick")
 	compiles := func(body webui.View) error {
-		_, err := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/e", View: body}}}.Compile("/admin")
+		_, err := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/e", View: body}}}.Compile("/admin")
 		return err
 	}
 	assert.NoError(t, compiles(webui.Table[Device]{Loader: rows, RowClick: click, Columns: []webui.Accessor[Device]{formID, link}})) // the second column is no one's cover
@@ -68,8 +68,8 @@ func TestTwoColumnsOfATableCannotHaveTheSameLabelAsTheAddressSpellsIt(t *testing
 
 	// Labels that differ stay apart, and the same label in two tables is no clash: the address names the table too.
 	_, err := webui.App{Pages: webui.Pages{
-		webui.Page[webui.NoArgs]{Path: "/a", View: table("Name", "Site")},
-		webui.Page[webui.NoArgs]{Path: "/b", View: table("Name", "Site")},
+		webui.Page[webui.None]{Path: "/a", View: table("Name", "Site")},
+		webui.Page[webui.None]{Path: "/b", View: table("Name", "Site")},
 	}}.Compile("/admin")
 	assert.NoError(t, err)
 }

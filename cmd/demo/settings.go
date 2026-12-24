@@ -173,7 +173,7 @@ var (
 	}
 )
 
-var Ingest = webui.Page[webui.NoArgs]{
+var Ingest = webui.Page[webui.None]{
 	Path: "/settings",
 	View: webui.Form[Settings]{
 		Title:       "Ingest",
@@ -197,7 +197,7 @@ var Ingest = webui.Page[webui.NoArgs]{
 	},
 }
 
-var Retention = webui.Page[webui.NoArgs]{
+var Retention = webui.Page[webui.None]{
 	Path: "/retention",
 	View: webui.Form[RetentionPolicy]{
 		Title:  "Retention",
@@ -234,6 +234,6 @@ var SaveRetention = webui.Action[RetentionPolicy]{
 		service.SetRetention(r)
 		// Then says where to go next, in place of staying on the form: the system
 		// page, to see what the policy cost. The toast is shown there.
-		return webui.Success("Saved").Then(webui.Open(ctx, System, webui.NoArgs{})), nil
+		return webui.Success("Saved").Then(webui.Open(ctx, System, webui.None{})), nil
 	},
 }

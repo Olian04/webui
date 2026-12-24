@@ -46,7 +46,7 @@ func credentialApp(start credential) (http.Handler, func() credential) {
 			return webui.Success("Saved"), nil
 		}},
 	}
-	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/c", View: form}}}.MustCompile("/admin")
+	h := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/c", View: form}}}.MustCompile("/admin")
 	return h, func() credential {
 		mu.Lock()
 		defer mu.Unlock()
@@ -152,7 +152,7 @@ func TestASecretIsCheckedWhenTheAppCompiles(t *testing.T) {
 	store := func(*credential, string) {}
 	problems := func(body webui.View) string {
 		var all string
-		for _, e := range compileErrors(t, webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/c", View: body}}}) {
+		for _, e := range compileErrors(t, webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/c", View: body}}}) {
 			all += e.Error() + "\n"
 		}
 		return all

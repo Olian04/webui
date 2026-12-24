@@ -1,5 +1,7 @@
 package components
 
+import "strconv"
+
 // ItemListProps is a set of cards, in a grid that wraps.
 type ItemListProps struct{}
 
@@ -53,20 +55,7 @@ templ Item(p ItemProps) {
 					@p.Badge
 				}
 			</div>
-			if len(p.Meta) > 0 {
-				<div class="item-meta">
-					for i, m := range p.Meta {
-						<span class="item-fact">
-							if i > 0 {
-								<span class="item-sep" aria-hidden="true">·</span>
-							}
-							<span>
-								@m
-							</span>
-						</span>
-					}
-				</div>
-			}
+			@itemMeta(p.Meta)
 		</div>
 		if p.Actions != nil {
 			@p.Actions
@@ -76,4 +65,176 @@ templ Item(p ItemProps) {
 
 templ itemImage(src string) {
 	<img class="item-img" src={ src } alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"/>
+}
+
+// itemMeta is the small facts under a headline: those that are there, separated by a dot.
+templ itemMeta(meta []templ.Component) {
+	if len(meta) > 0 {
+		<div class="item-meta">
+			for i, m := range meta {
+				<span class="item-fact">
+					if i > 0 {
+						<span class="item-sep" aria-hidden="true">·</span>
+					}
+					<span>
+						@m
+					</span>
+				</span>
+			}
+		</div>
+	}
+}
+
+// FeedListProps is a feed: a box that scrolls, with the items one after the other. Live says which end of it is the live one, "top" or "bottom", which is what script keeps in view and
+// puts a reader back at when the panel is replaced (data-feed); Label names the region for a reader who goes by the keyboard or a screen reader, which can scroll it. Earlier is the link
+// that loads older items, nil when there are none, at the top of the box when EarlierAtTop and else at its foot.
+type FeedListProps struct {
+	Label        string
+	Live         string
+	Earlier      templ.Component
+	EarlierAtTop bool
+}
+
+templ FeedList(p FeedListProps) {
+	<ol class="feed" role="feed" tabindex="0" aria-label={ p.Label } data-feed={ p.Live }>
+		if p.Earlier != nil && p.EarlierAtTop {
+			<li class="feed-more" role="none">
+				@p.Earlier
+			</li>
+		}
+		{ children... }
+		if p.Earlier != nil && !p.EarlierAtTop {
+			<li class="feed-more" role="none">
+				@p.Earlier
+			</li>
+		}
+	</ol>
+}
+
+// FeedDay is the rule between two days of a feed: faded, with the day in its middle. Date is the day as it is read, and Day as a machine reads it (2006-01-02).
+templ FeedDay(date, day string) {
+	<li class="feed-day" role="separator" data-day={ day }>
+		<span class="feed-day-rule" aria-hidden="true"></span>
+		<time class="feed-day-label" datetime={ day }>{ date }</time>
+		<span class="feed-day-rule" aria-hidden="true"></span>
+	</li>
+}
+
+// StepProps is one step of an item of a feed: a headline, a badge beside it and small facts, as an item has, and nothing of its own to do.
+//
+// Time is when the step happened, at the right of its head before the badge, nil for none. Detail is what it produced, behind a disclosure that is closed and headed DetailLabel, nil for none; DetailID names the
+// step among those of the panel, so that script can keep a disclosure that a reader opened open when the panel is replaced.
+type StepProps struct {
+	Headline    templ.Component
+	Badge       templ.Component   // nil for none
+	Time templ.Component   // nil for none
+	Meta        []templ.Component // the small facts, in order, each drawn only when it is there
+	Detail      templ.Component   // nil for none
+	DetailLabel string
+	DetailID    string
+	Tone        Tone // the tone of its badge, which colours its dot
+}
+
+// FeedItemProps is one item of a feed: a headline, when it happened and a badge, small facts, a body of text, its steps in order, and buttons at the foot, nil for none. Key is its identity,
+// which script puts a reader back at when the panel is replaced; Image is a picture that has been checked, "" for none, and is drawn as the avatar in place of the dot of the item's
+// status.
+type FeedItemProps struct {
+	Key      string
+	Image    string
+	Headline templ.Component
+	Badge    templ.Component
+	Time     templ.Component // nil for none
+	Meta     []templ.Component
+	Body     templ.Component // nil for none
+	Steps    []StepProps
+	Actions  templ.Component
+
+	// StepsOpen draws the steps open; they are behind a disclosure otherwise, which StepsID names for script, so that a reader's choice is kept when the panel is replaced.
+	StepsOpen bool
+	StepsID   string
+}
+
+templ FeedItem(p FeedItemProps) {
+	<li class="item item-feed" role="article" data-key={ p.Key }>
+		<span class="feed-node" aria-hidden="true">
+			if p.Image != "" {
+				<img class="feed-avatar" src={ p.Image } alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"/>
+			}
+		</span>
+		<div class="feed-main">
+			<div class="item-head">
+				<span class="item-title">
+					@p.Headline
+				</span>
+				if p.Badge != nil {
+					@p.Badge
+				}
+				if p.Time != nil {
+					<span class="item-time">
+						@p.Time
+					</span>
+				}
+			</div>
+			@itemMeta(p.Meta)
+			if p.Body != nil {
+				<div class="feed-text">
+					@p.Body
+				</div>
+			}
+			if len(p.Steps) > 0 {
+				<details class="steps-box" data-keep={ p.StepsID } open?={ p.StepsOpen }>
+					<summary class="steps-sum">
+						<span class="steps-count">{ stepsCount(len(p.Steps)) }</span>
+						<span class="steps-dots" aria-hidden="true">
+							for _, st := range p.Steps {
+								<span class={ "step-dot", st.Tone.Class() }></span>
+							}
+						</span>
+					</summary>
+					<ol class="steps">
+						for _, st := range p.Steps {
+							<li class="step">
+								<span class={ "step-dot", st.Tone.Class() } aria-hidden="true"></span>
+								<div class="step-main">
+									<div class="item-head">
+										<span class="item-title">
+											@st.Headline
+										</span>
+										if st.Badge != nil {
+											@st.Badge
+										}
+										if st.Time != nil {
+											<span class="item-time">
+												@st.Time
+											</span>
+										}
+									</div>
+									@itemMeta(st.Meta)
+									if st.Detail != nil {
+										<details class="step-detail" data-keep={ st.DetailID }>
+											<summary>{ st.DetailLabel }</summary>
+											<div class="step-detail-body">
+												@st.Detail
+											</div>
+										</details>
+									}
+								</div>
+							</li>
+						}
+					</ol>
+				</details>
+			}
+			if p.Actions != nil {
+				@p.Actions
+			}
+		</div>
+	</li>
+}
+
+// stepsCount is what the closed disclosure of an item's steps says.
+func stepsCount(n int) string {
+	if n == 1 {
+		return "1 step"
+	}
+	return strconv.Itoa(n) + " steps"
 }

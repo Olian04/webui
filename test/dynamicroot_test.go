@@ -63,7 +63,7 @@ func TestTwoPagesThatMatchTheSameAddressWithNeitherMoreSpecificAreACompileErrorN
 	// One that is strictly more specific than the other is fine.
 	_, err := webui.App{Pages: webui.Pages{
 		webui.Page[a]{Path: "/{a}/x", View: webui.Stack{}},
-		webui.Page[webui.NoArgs]{Path: "/y/x", View: webui.Stack{}},
+		webui.Page[webui.None]{Path: "/y/x", View: webui.Stack{}},
 	}}.Compile("")
 	assert.NoError(t, err)
 }

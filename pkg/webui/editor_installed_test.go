@@ -25,7 +25,7 @@ func TestAnEditorOrADiffWithoutTheCodeEditorIsACompileError(t *testing.T) {
 		"an Editor": Editor[doc]{Title: "Doc", Load: load, Content: text},
 		"a Diff":    Diff[doc]{Title: "Doc", Load: load, Original: text, Modified: String[doc]{Label: "New", Load: text.Load}},
 	} {
-		_, err := App{Pages: Pages{Page[NoArgs]{Path: "/e", View: body}}}.Compile("/admin")
+		_, err := App{Pages: Pages{Page[None]{Path: "/e", View: body}}}.Compile("/admin")
 		assert.Error(t, err)
 		assert.True(t, errors.Is(err, ErrUnavailable))
 		assert.True(t, errors.Is(err, ErrEditorNotInstalled))
@@ -40,7 +40,7 @@ func TestAMarkdownWithACodeBlockIsColouredWhenTheProgramHasNoEditor(t *testing.T
 	t.Parallel()
 
 	type doc struct{ Text string }
-	h, err := App{Pages: Pages{Page[NoArgs]{Path: "/m", View: Document[doc]{
+	h, err := App{Pages: Pages{Page[None]{Path: "/m", View: Document[doc]{
 		Title: "Notes",
 		Load: func(context.Context) (doc, Loaded) {
 			return doc{Text: "Run it:\n\n```go\nfmt.Println(1)\n```\n"}, Ready()

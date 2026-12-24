@@ -104,8 +104,8 @@ func (p *Program) export(w http.ResponseWriter, r *http.Request, page *ir.Page, 
 // source that pages, up to maxExportRows. truncated says there were more.
 func (p *Program) exportRows(ctx context.Context, n *ir.Table, q ir.Query) (rows []any, truncated bool, err error) {
 	switch {
-	case n.Feed:
-		return exportFeed(ctx, n)
+	case n.Cursor:
+		return exportCursor(ctx, n)
 	case n.InMemory:
 		// The library holds every row and does the paging, so a query with no limit is all of them.
 		q.Offset, q.Limit = 0, 0
@@ -151,8 +151,8 @@ func (p *Program) exportRows(ctx context.Context, n *ir.Table, q ir.Query) (rows
 	}
 }
 
-// exportFeed follows a feed from its first page to its last.
-func exportFeed(ctx context.Context, n *ir.Table) (rows []any, truncated bool, err error) {
+// exportCursor follows a cursor source from its first page to its last.
+func exportCursor(ctx context.Context, n *ir.Table) (rows []any, truncated bool, err error) {
 	seen := map[string]bool{}
 	after := ""
 	for {

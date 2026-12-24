@@ -44,16 +44,16 @@ func confirmApp(confirm string, guard func(context.Context, parcel) error) (http
 		Fields: []webui.Accessor[parcel]{parcelName},
 		Submit: webui.Action[parcel]{Label: "Save", Confirm: confirm, Run: done("form")},
 	}
-	bar := webui.Toolbar{Left: []webui.ToolbarItem{webui.Action[webui.NoArgs]{
+	bar := webui.Toolbar{Left: []webui.ToolbarItem{webui.Action[webui.None]{
 		Label: "Sync", Confirm: confirm,
-		Run: func(context.Context, webui.NoArgs) (webui.Outcome, error) {
+		Run: func(context.Context, webui.None) (webui.Outcome, error) {
 			ran["toolbar"]++
 			return webui.Success("toolbar"), nil
 		},
 	}}}
 	h := webui.App{Pages: webui.Pages{
-		webui.Page[webui.NoArgs]{Path: "/t", View: webui.Stack{bar, table}},
-		webui.Page[webui.NoArgs]{Path: "/f", View: form},
+		webui.Page[webui.None]{Path: "/t", View: webui.Stack{bar, table}},
+		webui.Page[webui.None]{Path: "/f", View: form},
 	}}.MustCompile("/admin")
 	return h, ran
 }
@@ -188,6 +188,6 @@ func TestAConfirmOnARowClickIsACompileError(t *testing.T) {
 		Columns:  []webui.Accessor[parcel]{parcelName},
 		RowClick: webui.Action[parcel]{Confirm: "Sure?", Run: func(context.Context, parcel) (webui.Outcome, error) { return webui.Success("x"), nil }},
 	}
-	errs := compileErrors(t, webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/t", View: table}}})
+	errs := compileErrors(t, webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/t", View: table}}})
 	refuses(t, errs[0].Error(), "Table.RowClick", "Confirm")
 }

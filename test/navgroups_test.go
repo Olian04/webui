@@ -16,15 +16,15 @@ import (
 
 // A NavGroup of the sidebar is a category that the visitor opens and shuts: it is open when it holds the page on screen. It has an icon of its own, and stands where the app wrote it.
 
-func groupsApp(navigation func(a, b, c, d, home webui.Page[webui.NoArgs]) []webui.NavItem) http.Handler {
-	p := func(path webui.PageID[webui.NoArgs]) webui.Page[webui.NoArgs] {
-		return webui.Page[webui.NoArgs]{Path: path, View: webui.Stack{}}
+func groupsApp(navigation func(a, b, c, d, home webui.Page[webui.None]) []webui.NavItem) http.Handler {
+	p := func(path webui.PageID[webui.None]) webui.Page[webui.None] {
+		return webui.Page[webui.None]{Path: path, View: webui.Stack{}}
 	}
 	home, a, b, c, d := p("/home"), p("/a"), p("/b"), p("/c"), p("/d")
 	return webui.App{Navigation: navigation(a, b, c, d, home), Pages: webui.Pages{home, a, b, c, d}}.MustCompile("/admin")
 }
 
-func defaultGroups(a, b, c, d, home webui.Page[webui.NoArgs]) []webui.NavItem {
+func defaultGroups(a, b, c, d, home webui.Page[webui.None]) []webui.NavItem {
 	return []webui.NavItem{
 		webui.NavPage{Page: home, Label: "Home"},
 		webui.NavGroup{Label: "Fleet", Items: []webui.NavItem{webui.NavPage{Page: a, Label: "Alpha"}, webui.NavPage{Page: b, Label: "Beta"}}},
@@ -95,7 +95,7 @@ func TestAGroupIsACategoryThatIsOpenWhenItHoldsThePageOnScreen(t *testing.T) {
 func TestAGroupHasItsIconAndStandsWhereTheAppWroteIt(t *testing.T) {
 	t.Parallel()
 
-	h := groupsApp(func(a, _, c, d, _ webui.Page[webui.NoArgs]) []webui.NavItem {
+	h := groupsApp(func(a, _, c, d, _ webui.Page[webui.None]) []webui.NavItem {
 		return []webui.NavItem{
 			webui.NavGroup{Label: "Extras", Icon: fontawesome.Book, Items: []webui.NavItem{webui.NavPage{Page: d, Label: "Delta"}}},
 			webui.NavGroup{Label: "Access", Icon: fontawesome.Server, Items: []webui.NavItem{webui.NavPage{Page: c, Label: "Gamma"}}},
@@ -112,7 +112,7 @@ func TestAGroupHasItsIconAndStandsWhereTheAppWroteIt(t *testing.T) {
 func TestAnAddressInTheSidebarOpensWhereItSaysAndInATabOfItsOwnWhenItIsOnTheWeb(t *testing.T) {
 	t.Parallel()
 
-	h := groupsApp(func(_, _, _, _, home webui.Page[webui.NoArgs]) []webui.NavItem {
+	h := groupsApp(func(_, _, _, _, home webui.Page[webui.None]) []webui.NavItem {
 		return []webui.NavItem{
 			webui.NavPage{Page: home, Label: "Home"},
 			webui.NavGroup{Label: "Help", Items: []webui.NavItem{
@@ -134,7 +134,7 @@ func TestAnAddressInTheSidebarOpensWhereItSaysAndInATabOfItsOwnWhenItIsOnTheWeb(
 func TestAGroupIsCheckedWhenTheAppCompiles(t *testing.T) {
 	t.Parallel()
 
-	a := webui.Page[webui.NoArgs]{Path: "/a", View: webui.Stack{}}
+	a := webui.Page[webui.None]{Path: "/a", View: webui.Stack{}}
 	errorsOf := func(items ...webui.NavItem) string {
 		var all string
 		for _, e := range compileErrors(t, webui.App{Navigation: items, Pages: webui.Pages{a}}) {
@@ -157,7 +157,7 @@ func TestAGroupIsCheckedWhenTheAppCompiles(t *testing.T) {
 func TestTheMenuHoldsAddressesAndPagesInGroupsAndNotSeveralPagesAtOnce(t *testing.T) {
 	t.Parallel()
 
-	a := webui.Page[webui.NoArgs]{Path: "/a", View: webui.Stack{}}
+	a := webui.Page[webui.None]{Path: "/a", View: webui.Stack{}}
 	site := webui.Page[siteArgs]{Path: "/site/{name}", View: webui.Stack{}}
 	app := func(items ...webui.NavItem) webui.App {
 		return webui.App{Navigation: []webui.NavItem{webui.NavPage{Page: a, Label: "A"}}, Menu: items, Pages: webui.Pages{a, site}}
@@ -176,8 +176,8 @@ func TestAPageInTheMenuIsLeftOutForAVisitorWhoseGuardRefusesIt(t *testing.T) {
 	t.Parallel()
 
 	build := func(allowed bool) http.Handler {
-		home := webui.Page[webui.NoArgs]{Path: "/home", View: webui.Stack{}}
-		account := webui.Page[webui.NoArgs]{Path: "/account", View: webui.Stack{}, Guard: func(context.Context, webui.NoArgs) error {
+		home := webui.Page[webui.None]{Path: "/home", View: webui.Stack{}}
+		account := webui.Page[webui.None]{Path: "/account", View: webui.Stack{}, Guard: func(context.Context, webui.None) error {
 			if allowed {
 				return nil
 			}
@@ -198,8 +198,8 @@ func TestAPageInTheMenuIsLeftOutForAVisitorWhoseGuardRefusesIt(t *testing.T) {
 func TestAGroupWithNothingLeftInItIsNotDrawn(t *testing.T) {
 	t.Parallel()
 
-	open := webui.Page[webui.NoArgs]{Path: "/open", View: webui.Stack{}}
-	shut := webui.Page[webui.NoArgs]{Path: "/shut", View: webui.Stack{}, Guard: func(context.Context, webui.NoArgs) error { return errors.New("not for you") }}
+	open := webui.Page[webui.None]{Path: "/open", View: webui.Stack{}}
+	shut := webui.Page[webui.None]{Path: "/shut", View: webui.Stack{}, Guard: func(context.Context, webui.None) error { return errors.New("not for you") }}
 	site := webui.Page[siteArgs]{Path: "/site/{name}", View: webui.Stack{}}
 	broken := webui.Page[siteArgs]{Path: "/broken/{name}", View: webui.Stack{}}
 	barred := webui.Page[siteArgs]{Path: "/barred/{name}", View: webui.Stack{}, Guard: func(context.Context, siteArgs) error { return errors.New("not for you") }}

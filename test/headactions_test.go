@@ -47,19 +47,19 @@ func headKinds(head []webui.ToolbarItem) map[string]webui.View {
 func newHeadShop(kind string, confirm string) *headShop {
 	s := &headShop{}
 	head := []webui.ToolbarItem{
-		webui.Action[webui.NoArgs]{
+		webui.Action[webui.None]{
 			Label: "Rescan", Confirm: confirm,
-			Guard: func(context.Context, webui.NoArgs) error { return s.deny },
-			Run: func(context.Context, webui.NoArgs) (webui.Outcome, error) {
+			Guard: func(context.Context, webui.None) error { return s.deny },
+			Run: func(context.Context, webui.None) (webui.Outcome, error) {
 				s.mu.Lock()
 				s.ran++
 				s.mu.Unlock()
 				return webui.Success("Scanned"), nil
 			},
 		},
-		webui.Link[webui.NoArgs, newArgs]{Label: "Add one", Page: newDevice, Args: func(context.Context, webui.NoArgs) newArgs { return newArgs{From: "x"} }},
+		webui.Link[webui.None, newArgs]{Label: "Add one", Page: newDevice, Args: func(context.Context, webui.None) newArgs { return newArgs{From: "x"} }},
 	}
-	s.h = webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/e", View: headKinds(head)[kind]}, newDevice}}.MustCompile("/admin")
+	s.h = webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/e", View: headKinds(head)[kind]}, newDevice}}.MustCompile("/admin")
 	return s
 }
 
@@ -161,6 +161,6 @@ func TestTheHeadOfAPanelTakesAnActionOrALinkAndNothingElse(t *testing.T) {
 	got := editorErrors(t, webui.Document[handbook]{Title: "x", HeadActions: []webui.ToolbarItem{form}, Load: func(context.Context) (handbook, webui.Loaded) { return handbook{}, webui.Ready() }, Content: handbookText})
 	assert.True(t, strings.Contains(got, "Document.HeadActions[0] is a Form"))
 
-	got = editorErrors(t, webui.Document[handbook]{Title: "x", HeadActions: []webui.ToolbarItem{webui.Action[webui.NoArgs]{Label: "Do"}}, Load: func(context.Context) (handbook, webui.Loaded) { return handbook{}, webui.Ready() }, Content: handbookText})
+	got = editorErrors(t, webui.Document[handbook]{Title: "x", HeadActions: []webui.ToolbarItem{webui.Action[webui.None]{Label: "Do"}}, Load: func(context.Context) (handbook, webui.Loaded) { return handbook{}, webui.Ready() }, Content: handbookText})
 	assert.True(t, strings.Contains(got, "Document.HeadActions[0]"))
 }

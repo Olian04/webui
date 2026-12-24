@@ -110,12 +110,12 @@ func TestATableThatShowsNothingLeadsOnToItsFirstPageAndToItselfWithoutFilters(t 
 func TestARefusedPostOfScriptsKeepsTheWordsAndTheLinkOfTheRefusal(t *testing.T) {
 	t.Parallel()
 
-	back := webui.PageID[webui.NoArgs]("/records")
-	list := webui.Page[webui.NoArgs]{Path: back, View: webui.Stack{}}
+	back := webui.PageID[webui.None]("/records")
+	list := webui.Page[webui.None]{Path: back, View: webui.Stack{}}
 	one := webui.Page[recordArgs]{
 		Path: "/records/{id}",
 		Guard: func(ctx context.Context, a recordArgs) error {
-			return webui.NotFound("There is no record "+a.ID+".").WithLink("Back to the records", webui.Open(ctx, back, webui.NoArgs{}))
+			return webui.NotFound("There is no record "+a.ID+".").WithLink("Back to the records", webui.Open(ctx, back, webui.None{}))
 		},
 		View: webui.FileUpload[struct{}]{MaxSize: 1, Receive: webui.Action[webui.FileHandle[struct{}]]{
 			Run: func(context.Context, webui.FileHandle[struct{}]) (webui.Outcome, error) {
@@ -137,16 +137,16 @@ func TestABreadcrumbParentAndACancelThatLeadToARefusedPageAreLeftOut(t *testing.
 	t.Parallel()
 
 	build := func(allowed bool) *page.Page {
-		parent := webui.Page[webui.NoArgs]{
+		parent := webui.Page[webui.None]{
 			Path: "/a", View: webui.Stack{},
-			Guard: func(context.Context, webui.NoArgs) error {
+			Guard: func(context.Context, webui.None) error {
 				if allowed {
 					return nil
 				}
 				return errors.New("no")
 			},
 		}
-		child := webui.Page[webui.NoArgs]{Path: "/a/b", View: webui.Form[struct{}]{
+		child := webui.Page[webui.None]{Path: "/a/b", View: webui.Form[struct{}]{
 			Load:   func(context.Context) (struct{}, webui.Loaded) { return struct{}{}, webui.Ready() },
 			Submit: webui.Action[struct{}]{Run: func(context.Context, struct{}) (webui.Outcome, error) { return webui.Success("ok"), nil }},
 		}}
@@ -168,7 +168,7 @@ func TestAFormThatIsOnlyReadSaysWhyInWords(t *testing.T) {
 	t.Parallel()
 
 	read := func(guard func(context.Context, struct{}) error) string {
-		h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/f", View: webui.Form[struct{}]{
+		h := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/f", View: webui.Form[struct{}]{
 			Load:   func(context.Context) (struct{}, webui.Loaded) { return struct{}{}, webui.Ready() },
 			Submit: webui.Action[struct{}]{Guard: guard, Run: func(context.Context, struct{}) (webui.Outcome, error) { return webui.Success("ok"), nil }},
 		}}}}.MustCompile("/admin")

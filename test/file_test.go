@@ -50,13 +50,13 @@ type fileShop struct {
 	h      http.Handler
 }
 
-func newFileShop(file func(*fileShop) webui.File[attachment], opts ...func(*webui.Page[webui.NoArgs])) *fileShop {
+func newFileShop(file func(*fileShop) webui.File[attachment], opts ...func(*webui.Page[webui.None])) *fileShop {
 	s := &fileShop{}
 	title := webui.String[attachment]{
 		Label: "Title", Load: func(a attachment) string { return a.Title }, Store: func(a *attachment, v string) { a.Title = v },
 		Rules: webui.StringRules{MinLen: 3},
 	}
-	page := webui.Page[webui.NoArgs]{Path: "/f", View: webui.Form[attachment]{
+	page := webui.Page[webui.None]{Path: "/f", View: webui.Form[attachment]{
 		Load: func(context.Context) (attachment, webui.Loaded) {
 			return attachment{Title: "Report", Held: s.held}, webui.Ready()
 		},
@@ -414,8 +414,8 @@ func (f writerFunc) Write(b []byte) (int, error) { f(b); return len(b), nil }
 func TestAVisitorThePageRefusesHasNoBodyRead(t *testing.T) {
 	t.Parallel()
 
-	s := newFileShop(plainFile(), func(p *webui.Page[webui.NoArgs]) {
-		p.Guard = func(context.Context, webui.NoArgs) error { return errors.New("no") }
+	s := newFileShop(plainFile(), func(p *webui.Page[webui.None]) {
+		p.Guard = func(context.Context, webui.None) error { return errors.New("no") }
 	})
 	var read atomic.Int64
 	rec := multipartPostBody(s.h, "/admin/f", nil, func(r io.Reader) io.Reader {
@@ -515,7 +515,7 @@ func TestAFileIsCheckedWhenTheAppCompiles(t *testing.T) {
 
 	problems := func(f webui.File[attachment]) string {
 		var all string
-		page := webui.Page[webui.NoArgs]{Path: "/f", View: webui.Form[attachment]{
+		page := webui.Page[webui.None]{Path: "/f", View: webui.Form[attachment]{
 			Load:   func(context.Context) (attachment, webui.Loaded) { return attachment{}, webui.Ready() },
 			Fields: []webui.Accessor[attachment]{f},
 		}}
@@ -548,7 +548,7 @@ func TestAFileInATableIsItsNameAndALink(t *testing.T) {
 			webui.File[attachment]{Label: "File", Load: func(a attachment) *webui.FileInfo { return a.Held }},
 		},
 	}
-	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/t", View: table}}}.MustCompile("/admin")
+	h := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/t", View: table}}}.MustCompile("/admin")
 	shown := page.One(t, "the table", pageOf(t, h, "/admin/t").ByRole("table", ""))
 	assert.True(t, slices.Contains(hrefsOf(shown.Links()), "/files/plan"))
 	assert.True(t, slices.Contains(cellsOf(t, shown, "File"), "empty"))
@@ -567,7 +567,7 @@ func TestTheSizeOfAFileIsTheAppsToSayWithNoCeilingAndNoOverflow(t *testing.T) {
 			Store: func(*attachment, *webui.FileHandle[struct{}]) { stored.Add(1) },
 		}
 	}
-	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/f", View: webui.Form[attachment]{
+	h := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/f", View: webui.Form[attachment]{
 		Load:   func(context.Context) (attachment, webui.Loaded) { return attachment{Title: "Report"}, webui.Ready() },
 		Fields: []webui.Accessor[attachment]{file("One"), file("Two"), file("Three")},
 		Submit: webui.Action[attachment]{Run: func(context.Context, attachment) (webui.Outcome, error) { return webui.Success("Saved"), nil }},
@@ -584,7 +584,7 @@ func TestAFileOfAnySizeCompilesAndANegativeOneDoesNot(t *testing.T) {
 	t.Parallel()
 
 	file := func(size int64) webui.App {
-		return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/f", View: webui.Form[attachment]{
+		return webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/f", View: webui.Form[attachment]{
 			Load: func(context.Context) (attachment, webui.Loaded) { return attachment{}, webui.Ready() },
 			Fields: []webui.Accessor[attachment]{webui.File[attachment]{
 				Label: "F", MaxSize: size, Load: func(attachment) *webui.FileInfo { return nil }, Store: func(*attachment, *webui.FileHandle[struct{}]) {},

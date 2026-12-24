@@ -13,8 +13,8 @@ import (
 //
 //	webui.Toolbar{
 //		Left: []webui.ToolbarItem{
-//			webui.Link[webui.NoArgs, NewDeviceArgs]{Label: "Create device", Role: webui.RolePrimary, Page: NewDevice, Args: ...},
-//			webui.Action[webui.NoArgs]{Label: "Sync now", Guard: canEdit, Run: syncNow},
+//			webui.Link[webui.None, NewDeviceArgs]{Label: "Create device", Role: webui.RolePrimary, Page: NewDevice, Args: ...},
+//			webui.Action[webui.None]{Label: "Sync now", Guard: canEdit, Run: syncNow},
 //		},
 //		Right: []webui.ToolbarItem{
 //			webui.Form[Collector]{Title: "System", Load: loadCollector, Fields: []webui.Accessor[Collector]{Health, Version, Uptime}},
@@ -30,10 +30,10 @@ import (
 //
 // The items are:
 //
-//   - An [Action] of [NoArgs] is a button that does something. It posts, and its Run says how it ended with an [Outcome], as
+//   - An [Action] of [None] is a button that does something. It posts, and its Run says how it ended with an [Outcome], as
 //     any action does. It has no subject: what it needs of the page it reads with [ArgsOf]. Its Guard decides whether the visitor may: an
 //     error leaves the button out, and [Disabled] draws it disabled, with its message.
-//   - A [Link] of [NoArgs] is a button that goes to another page, with a Label and a Role. It is a real anchor, and is left out for a
+//   - A [Link] of [None] is a button that goes to another page, with a Label and a Role. It is a real anchor, and is left out for a
 //     visitor whom the page it leads to refuses. Its Args are built from the request, with [ArgsOf] for the page's.
 //   - A [Form] shows the values of the model that its Load returns, read-only, as a read-only form field shows them: each field's Label and
 //     its value, in a row, under the Form's Title, which names the group (a [Select] as its badges, a number as a number, with its Format). It
@@ -56,12 +56,12 @@ func (t Toolbar) items() []ToolbarItem {
 	return append(append([]ToolbarItem(nil), t.Left...), t.Right...)
 }
 
-// ToolbarItem is a control of a [Toolbar]: an [Action] or a [Link] of [NoArgs], or a [Form]. Only this package implements it, and an
+// ToolbarItem is a control of a [Toolbar]: an [Action] or a [Link] of [None], or a [Form]. Only this package implements it, and an
 // Action or a Link that has a subject of its own is not one, which is a compile error: a toolbar has no model to give it. What each is to a toolbar, a button, a
 // link or a model to load and show, each says itself: nothing that takes a ToolbarItem looks at which one it was given.
 type ToolbarItem interface {
-	// toolbarItem is what makes a control that has a subject of its own not an item: its parameter is that subject, and a toolbar's is [NoArgs].
-	toolbarItem(NoArgs)
+	// toolbarItem is what makes a control that has a subject of its own not an item: its parameter is that subject, and a toolbar's is [None].
+	toolbarItem(None)
 
 	// validateToolbarItem checks the control where it is, which at names. seen is the labels of the fields of the forms before it, which must differ.
 	validateToolbarItem(v *viewValidator, at string, seen map[string]bool)
@@ -101,7 +101,7 @@ func (t Toolbar) lowerView(at ir.Pos) ir.Node {
 	return out
 }
 
-func (f Form[M]) toolbarItem(NoArgs) {}
+func (f Form[M]) toolbarItem(None) {}
 
 func (f Form[M]) validateToolbarItem(v *viewValidator, at string, seen map[string]bool) {
 	if f.Title == "" {

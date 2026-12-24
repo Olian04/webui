@@ -29,10 +29,10 @@ func ExampleOutcome() {
 				return webui.Warning("Saved, but 3 devices still use the old address"), nil
 			}
 			// Accepted. Then takes the user on, to a page built with Open.
-			return webui.Success("Device saved").Then(webui.Open(ctx, devicesPath, webui.NoArgs{})), nil
+			return webui.Success("Device saved").Then(webui.Open(ctx, devicesPath, webui.None{})), nil
 		},
 	}
 	_ = save
 }
 
-const devicesPath webui.PageID[webui.NoArgs] = "/device"
+const devicesPath webui.PageID[webui.None] = "/device"

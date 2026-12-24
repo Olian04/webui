@@ -17,14 +17,14 @@ import (
 
 // noNav is an app with pages and not one entry in the navigation: the pages are reached by link, and by the address.
 func noNav() http.Handler {
-	home := webui.Page[webui.NoArgs]{Path: "/devices", View: webui.Stack{}}
-	alerts := webui.Page[webui.NoArgs]{Path: "/alerts", View: webui.Stack{}}
+	home := webui.Page[webui.None]{Path: "/devices", View: webui.Stack{}}
+	alerts := webui.Page[webui.None]{Path: "/alerts", View: webui.Stack{}}
 	return webui.App{Brand: webui.Brand{Name: "Demo"}, Pages: webui.Pages{home, alerts}}.MustCompile("/admin")
 }
 
 // onePage is an app whose one page has an entry in the navigation.
-func onePage(guard func(context.Context, webui.NoArgs) error) http.Handler {
-	only := webui.Page[webui.NoArgs]{Path: "/devices", Guard: guard, View: webui.Stack{}}
+func onePage(guard func(context.Context, webui.None) error) http.Handler {
+	only := webui.Page[webui.None]{Path: "/devices", Guard: guard, View: webui.Stack{}}
 	return webui.App{Brand: webui.Brand{Name: "Demo"}, Pages: webui.Pages{only}, Navigation: []webui.NavItem{webui.NavPage{Page: only, Label: "Devices"}}}.MustCompile("/admin")
 }
 
@@ -107,7 +107,7 @@ func TestAPageThatListsEntriesGivesTheAppASidebar(t *testing.T) {
 func TestTheSidebarDoesNotDependOnWhatTheVisitorMayOpen(t *testing.T) {
 	t.Parallel()
 
-	refused := func(context.Context, webui.NoArgs) error { return errors.New("not for you") }
+	refused := func(context.Context, webui.None) error { return errors.New("not for you") }
 	rec := serve(onePage(refused), http.MethodGet, "/admin/devices")
 	assert.Equal(t, rec.Code, http.StatusForbidden)
 	p := page.Parse(t, rec.Body.String())
@@ -129,7 +129,7 @@ func TestTheMarkOfAnAppWithNoSidebarLeadsTheTopBar(t *testing.T) {
 
 	img := image.NewNRGBA(image.Rect(0, 0, 8, 8))
 	img.SetNRGBA(1, 1, color.NRGBA{R: 255, A: 255})
-	only := webui.Page[webui.NoArgs]{Path: "/devices", View: webui.Stack{}}
+	only := webui.Page[webui.None]{Path: "/devices", View: webui.Stack{}}
 	h := webui.App{Brand: webui.Brand{Name: "Demo", Logo: img}, Pages: webui.Pages{only}}.MustCompile("/admin")
 	own := page.One(t, "top bar", pageOf(t, h, "/admin/devices").ByRole("banner", ""))
 	logo := own.ByRole("presentation", "") // a picture that is decoration: the app's name is the text beside it

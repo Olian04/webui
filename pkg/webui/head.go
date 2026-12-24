@@ -17,7 +17,7 @@ func validateHeadActions(v *viewValidator, what string, items []ToolbarItem) {
 			continue
 		}
 		if item.lowerToolbarItem(ir.Pos{}, "").Form != nil {
-			v.add(ErrMisplaced, at+" is a Form", "A panel's head has buttons and links: an Action or a Link of NoArgs. Put a Form on the page as a panel, or in a Toolbar to show its values.")
+			v.add(ErrMisplaced, at+" is a Form", "A panel's head has buttons and links: an Action or a Link of None. Put a Form on the page as a panel, or in a Toolbar to show its values.")
 			continue
 		}
 		item.validateToolbarItem(v, at, seen)

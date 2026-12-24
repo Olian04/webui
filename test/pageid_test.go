@@ -21,11 +21,11 @@ type shopItemArgs struct {
 }
 
 const (
-	shopListPath   webui.PageID[webui.NoArgs] = "/shop"
+	shopListPath   webui.PageID[webui.None]   = "/shop"
 	shopDetailPath webui.PageID[shopItemArgs] = "/shop/{id}"
 )
 
-var shopList = webui.Page[webui.NoArgs]{
+var shopList = webui.Page[webui.None]{
 	Path: shopListPath,
 	View: webui.Table[Device]{
 		Loader: webui.PagedLoader[Device]{Load: func(context.Context, webui.PagedQuery) (webui.PagedWindow[Device], webui.Loaded) {
@@ -50,7 +50,7 @@ var shopDetail = webui.Page[shopItemArgs]{
 
 var shopSave = webui.Action[Device]{
 	Run: func(ctx context.Context, _ Device) (webui.Outcome, error) {
-		return webui.Success("Saved").Then(webui.Open(ctx, shopListPath, webui.NoArgs{})), nil // back, by constant
+		return webui.Success("Saved").Then(webui.Open(ctx, shopListPath, webui.None{})), nil // back, by constant
 	},
 }
 
@@ -74,7 +74,7 @@ func TestPagesThatLinkBothWaysAreStaticVars(t *testing.T) {
 func TestLinkAcceptsAPageIDInPlaceOfAPage(t *testing.T) {
 	t.Parallel()
 
-	list := webui.Page[webui.NoArgs]{
+	list := webui.Page[webui.None]{
 		Path: shopListPath,
 		View: webui.Table[Device]{
 			Loader: webui.PagedLoader[Device]{Load: func(context.Context, webui.PagedQuery) (webui.PagedWindow[Device], webui.Loaded) {
@@ -100,7 +100,7 @@ func TestALinkToAPageIDThatIsNotMountedIsReported(t *testing.T) {
 	const gone webui.PageID[shopItemArgs] = "/gone/{id}"
 
 	// At Compile, for a Link.
-	app := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/x", View: webui.Table[Device]{
+	app := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/x", View: webui.Table[Device]{
 		Loader: webui.PagedLoader[Device]{Load: okRows},
 		RowClick: webui.Link[Device, shopItemArgs]{
 			Page: gone,
@@ -115,7 +115,7 @@ func TestALinkToAPageIDThatIsNotMountedIsReported(t *testing.T) {
 func TestALinkWithoutAPageIsACompileError(t *testing.T) {
 	t.Parallel()
 
-	app := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/x", View: webui.Table[Device]{
+	app := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/x", View: webui.Table[Device]{
 		Loader: webui.PagedLoader[Device]{Load: okRows},
 		RowClick: webui.Link[Device, shopItemArgs]{
 			Args: func(context.Context, Device) shopItemArgs { return shopItemArgs{} },
@@ -130,8 +130,8 @@ func TestAPlainStringStillWorksAsAPath(t *testing.T) {
 	t.Parallel()
 
 	const untyped = "/plain" // an untyped constant converts to PageID[A]
-	a := webui.Page[webui.NoArgs]{Path: "/literal", View: webui.Stack{}}
-	b := webui.Page[webui.NoArgs]{Path: untyped, View: webui.Stack{}}
+	a := webui.Page[webui.None]{Path: "/literal", View: webui.Stack{}}
+	b := webui.Page[webui.None]{Path: untyped, View: webui.Stack{}}
 	h := webui.App{Pages: webui.Pages{a, b}}.MustCompile("")
 	assert.Equal(t, serve(h, http.MethodGet, "/literal").Code, http.StatusOK)
 	assert.Equal(t, serve(h, http.MethodGet, "/plain").Code, http.StatusOK)

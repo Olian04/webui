@@ -84,8 +84,8 @@ func deviceHit(d Device) webui.Hit[detailsArgs] {
 // that decides which of them a visitor may open.
 func searchApp(search func(context.Context, string, int) ([]webui.Hit[detailsArgs], error), guard func(context.Context, detailsArgs) error) http.Handler {
 	details := webui.Page[detailsArgs]{Path: "/device/{id}", Guard: guard, Search: search, View: webui.Stack{}}
-	list := webui.Page[webui.NoArgs]{Path: "/device", View: webui.Stack{}}
-	other := webui.Page[webui.NoArgs]{Path: "/other", View: webui.Stack{}}
+	list := webui.Page[webui.None]{Path: "/device", View: webui.Stack{}}
+	other := webui.Page[webui.None]{Path: "/other", View: webui.Stack{}}
 	return webui.App{
 		Pages:      webui.Pages{list, details, other},
 		Navigation: []webui.NavItem{webui.NavPage{Page: list, Label: "Devices"}, webui.NavPage{Page: other, Label: "Other"}},
@@ -129,8 +129,8 @@ func TestAPagesResultsAreListedUnderItsNameInTheNavigationOrTheEntryItBorrowsFro
 	h := webui.App{Pages: webui.Pages{labelled}}.MustCompile("/admin")
 	assert.Equal(t, search(t, h, "gate").Results[0].Group, "/thing/{id}") // none at all: the path
 
-	own := webui.Page[webui.NoArgs]{Path: "/devices", Search: func(context.Context, string, int) ([]webui.Hit[webui.NoArgs], error) {
-		return []webui.Hit[webui.NoArgs]{{Title: "The list"}}, nil
+	own := webui.Page[webui.None]{Path: "/devices", Search: func(context.Context, string, int) ([]webui.Hit[webui.None], error) {
+		return []webui.Hit[webui.None]{{Title: "The list"}}, nil
 	}, View: webui.Stack{}}
 	h = webui.App{Pages: webui.Pages{own}, Navigation: []webui.NavItem{webui.NavPage{Page: own, Label: "All devices"}}}.MustCompile("/admin")
 	assert.Equal(t, search(t, h, "x").Results[0].Group, "All devices")
@@ -180,10 +180,10 @@ func TestSearchCapsTheHitsOfAPageAndSurvivesAFailingOrPanickingPage(t *testing.T
 	}
 	assert.Equal(t, len(search(t, searchApp(many, nil), "d").Results), 8)
 
-	broken := webui.Page[webui.NoArgs]{Path: "/broken", View: webui.Stack{}, Search: func(context.Context, string, int) ([]webui.Hit[webui.NoArgs], error) {
+	broken := webui.Page[webui.None]{Path: "/broken", View: webui.Stack{}, Search: func(context.Context, string, int) ([]webui.Hit[webui.None], error) {
 		return nil, errors.New("db secret-host is down")
 	}}
-	panics := webui.Page[webui.NoArgs]{Path: "/panics", View: webui.Stack{}, Search: func(context.Context, string, int) ([]webui.Hit[webui.NoArgs], error) {
+	panics := webui.Page[webui.None]{Path: "/panics", View: webui.Stack{}, Search: func(context.Context, string, int) ([]webui.Hit[webui.None], error) {
 		panic("boom")
 	}}
 	ok := webui.Page[detailsArgs]{Path: "/device/{id}", View: webui.Stack{}, Search: rowsSearch()}

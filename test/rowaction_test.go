@@ -21,7 +21,7 @@ const (
 // the kind of page that entry is: something a Link, which has one destination, cannot say.
 func browserApp(guard func(context.Context, Device) error) http.Handler {
 	entries := []Device{{Id: "photos/"}, {Id: "cat.png"}, {Id: "locked.txt"}}
-	list := webui.Page[webui.NoArgs]{
+	list := webui.Page[webui.None]{
 		Path: "/entry",
 		View: webui.Table[Device]{
 			Title:  "Entries",
@@ -100,7 +100,7 @@ func TestARowClickActionNeedsARunAndAKey(t *testing.T) {
 		tbl.Loader = webui.PagedLoader[Device]{Load: okRows}
 		tbl.Columns = []webui.Accessor[Device]{formID}
 		var all string
-		for _, e := range compileErrors(t, webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/a", View: tbl}}}) {
+		for _, e := range compileErrors(t, webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/a", View: tbl}}}) {
 			all += e.Error() + "\n"
 		}
 		return all

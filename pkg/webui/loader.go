@@ -10,7 +10,7 @@ import (
 
 // Loader is where the rows of a [Table], the items of [Cards] come from, and how much of the work of showing them the library does: the three kinds are
 // [RowsLoader], which hands over every row and lets the library filter, sort and page, [PagedLoader], which pages by offset and filters and sorts itself, and
-// [FeedLoader], which pages by a cursor. A source is one of them, so a table that has none, or two, cannot be written, and each kind says how it is checked and how it is
+// [CursorLoader], which pages by a cursor. A source is one of them, so a table that has none, or two, cannot be written, and each kind says how it is checked and how it is
 // loaded, so nothing that takes a Loader looks at which one it was given.
 //
 // If a Loader's Load returns [Failed] the panel says "Could not load", the cause is logged and the rest of the page stands. The error's text is not shown to
@@ -35,8 +35,8 @@ type Loader[M any] interface {
 type loading struct {
 	load func(context.Context, ir.Query) (ir.Window, error)
 
-	// feed says the rows come from a cursor, and inMemory that the library holds all of them.
-	feed, inMemory bool
+	// cursor says the rows come from a cursor, and inMemory that the library holds all of them.
+	cursor, inMemory bool
 
 	// pageSize is how many rows a page holds, always positive: the loader's PageSize, or the default.
 	pageSize int
@@ -82,12 +82,12 @@ type PagedLoader[M any] struct {
 	PageSize int
 }
 
-// FeedLoader is for a source that pages by a cursor, also called a continuation token, such as an object store's listing or a feed of events. The rows come in the order
+// CursorLoader is for a source that pages by a cursor, also called a continuation token, such as an object store's listing or a log of events. The rows come in the order
 // the source gives them, and each page continues where the last ended. Its Load is handed the cursor of the page asked for, "" for the first, and how many rows a
 // page holds, and returns them with the cursor of the page after, "" when there is none.
 //
 // Use it when the source pages by cursor, and a [PagedLoader] when it pages by offset and can sort and filter on request. A cursor continues one sequence, so there is
-// nothing for the library to filter, and a feed table has no filters. Its columns can be sorted, but only the page on screen: the library orders the rows the loader
+// nothing for the library to filter, and a table over it has no filters. Its columns can be sorted, but only the page on screen: the library orders the rows the loader
 // returned, by the column's own value, and the loader is not told of it. The page after continues the sequence and is ordered within itself, so a sort never moves a row
 // to another page, and the footer says that it is of this page. Its pager is First page, Previous and Next, with "Showing rows 10032–10054" for a count, since a
 // cursor has no place in a total.
@@ -95,7 +95,7 @@ type PagedLoader[M any] struct {
 // The address holds the cursor, the number of the page's first row, and the pages before it, which is all that Previous and the row numbers are made from: nothing
 // is kept on the server, and the source is handed only the cursor and the size. So cursors must be short enough to be in an address, and Previous goes back as
 // far as the address can remember, which is further for short cursors; the oldest pages are forgotten first, and First page is always there.
-type FeedLoader[M any] struct {
+type CursorLoader[M any] struct {
 	// Load returns the rows of the page that starts at the cursor, at most limit of them (its PageSize, or 25), and the cursor of the page after.
 	Load func(ctx context.Context, after string, limit int) (rows []M, next string, loaded Loaded)
 
@@ -104,16 +104,16 @@ type FeedLoader[M any] struct {
 	PageSize int
 }
 
-// ASSERT: RowsLoader, PagedLoader and FeedLoader implement Loader
+// ASSERT: RowsLoader, PagedLoader and CursorLoader implement Loader
 var (
 	_ Loader[struct{}] = RowsLoader[struct{}]{}
 	_ Loader[struct{}] = PagedLoader[struct{}]{}
-	_ Loader[struct{}] = FeedLoader[struct{}]{}
+	_ Loader[struct{}] = CursorLoader[struct{}]{}
 )
 
-func (l RowsLoader[M]) pageSize() int  { return l.PageSize }
-func (l PagedLoader[M]) pageSize() int { return l.PageSize }
-func (l FeedLoader[M]) pageSize() int  { return l.PageSize }
+func (l RowsLoader[M]) pageSize() int   { return l.PageSize }
+func (l PagedLoader[M]) pageSize() int  { return l.PageSize }
+func (l CursorLoader[M]) pageSize() int { return l.PageSize }
 
 func (RowsLoader[M]) handles() (sortBy, filterBy []Accessor[M], declared bool) {
 	return nil, nil, false
@@ -123,7 +123,7 @@ func (l PagedLoader[M]) handles() (sortBy, filterBy []Accessor[M], declared bool
 	return l.SortBy, l.FilterBy, true
 }
 
-func (FeedLoader[M]) handles() (sortBy, filterBy []Accessor[M], declared bool) {
+func (CursorLoader[M]) handles() (sortBy, filterBy []Accessor[M], declared bool) {
 	return nil, nil, false
 }
 
@@ -141,10 +141,10 @@ func (l PagedLoader[M]) validateLoader(v *viewValidator, at string) {
 	}
 }
 
-func (l FeedLoader[M]) validateLoader(v *viewValidator, at string) {
+func (l CursorLoader[M]) validateLoader(v *viewValidator, at string) {
 	validatePageSize(v, at, l.PageSize)
 	if l.Load == nil {
-		v.add(ErrMissing, at+" is a FeedLoader with no Load", "Set Load to func(ctx, after string, limit int) (rows []M, next string, loaded Loaded), returning the page that starts at the cursor.")
+		v.add(ErrMissing, at+" is a CursorLoader with no Load", "Set Load to func(ctx, after string, limit int) (rows []M, next string, loaded Loaded), returning the page that starts at the cursor.")
 	}
 }
 
@@ -193,8 +193,8 @@ func (l PagedLoader[M]) lowerLoader(_ []ir.Field) loading {
 	}}
 }
 
-func (l FeedLoader[M]) lowerLoader(columns []ir.Field) loading {
-	return loading{feed: true, pageSize: pageSizeOf(l.PageSize), load: func(ctx context.Context, q ir.Query) (ir.Window, error) {
+func (l CursorLoader[M]) lowerLoader(columns []ir.Field) loading {
+	return loading{cursor: true, pageSize: pageSizeOf(l.PageSize), load: func(ctx context.Context, q ir.Query) (ir.Window, error) {
 		rows, next, loaded := l.Load(ctx, q.After, q.Limit)
 		if err := loaded.apply(ctx); err != nil {
 			return ir.Window{}, err

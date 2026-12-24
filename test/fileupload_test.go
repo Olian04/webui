@@ -48,7 +48,7 @@ func (s *uploadShop) count() int {
 }
 
 // newUploadShop is a page with a FileUpload whose Run reads all of the file and says that it was uploaded; edit changes the panel, or its Run.
-func newUploadShop(edit func(*webui.FileUpload[struct{}]), pageOpts ...func(*webui.Page[webui.NoArgs])) *uploadShop {
+func newUploadShop(edit func(*webui.FileUpload[struct{}]), pageOpts ...func(*webui.Page[webui.None])) *uploadShop {
 	s := &uploadShop{}
 	up := webui.FileUpload[struct{}]{
 		Title: "Upload firmware", MaxSize: 5 << 20,
@@ -67,7 +67,7 @@ func newUploadShop(edit func(*webui.FileUpload[struct{}]), pageOpts ...func(*web
 	if edit != nil {
 		edit(&up)
 	}
-	page := webui.Page[webui.NoArgs]{Path: "/up", View: up}
+	page := webui.Page[webui.None]{Path: "/up", View: up}
 	for _, o := range pageOpts {
 		o(&page)
 	}
@@ -85,7 +85,7 @@ func TestAFileUploadIsCheckedWhenTheAppCompiles(t *testing.T) {
 
 	problems := func(f webui.FileUpload[struct{}]) string {
 		var all string
-		for _, e := range compileErrors(t, webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/up", View: f}}}) {
+		for _, e := range compileErrors(t, webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/up", View: f}}}) {
 			all += e.Error() + "\n"
 		}
 		return all
@@ -101,7 +101,7 @@ func TestAFileUploadIsCheckedWhenTheAppCompiles(t *testing.T) {
 		refuses(t, problems(webui.FileUpload[struct{}]{Receive: receive, MaxSize: 1, Accept: []webui.FileKind{webui.FileImage, k}}), "Accept")
 	}
 	refuses(t, problems(webui.FileUpload[struct{}]{Receive: receive, MaxSize: 1, Accept: []webui.FileKind{webui.FileKind(99)}}), "FileKind")
-	_, err := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/up", View: webui.FileUpload[struct{}]{
+	_, err := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/up", View: webui.FileUpload[struct{}]{
 		Receive: receive, MaxSize: 1 << 40, Accept: []webui.FileKind{webui.FileImage, webui.FilePDF, webui.FileAny},
 	}}}}.Compile("/admin")
 	assert.NoError(t, err) // as large as the app says, with no ceiling
@@ -395,8 +395,8 @@ func TestAFileUploadGuardRefusesThePostBeforeTheRestOfTheFileIsRead(t *testing.T
 func TestAFileUploadOnAPageTheVisitorMayNotOpenHasNothingRead(t *testing.T) {
 	t.Parallel()
 
-	s := newUploadShop(nil, func(p *webui.Page[webui.NoArgs]) {
-		p.Guard = func(context.Context, webui.NoArgs) error { return errors.New("no") }
+	s := newUploadShop(nil, func(p *webui.Page[webui.None]) {
+		p.Guard = func(context.Context, webui.None) error { return errors.New("no") }
 	})
 	var read atomic.Int64
 	rec := upload(s.h, "a.bin", strings.Repeat("x", 1<<20), func(r io.Reader) io.Reader {
@@ -580,7 +580,7 @@ func newChoiceShop(edit func(*webui.FileUpload[choice])) *choiceShop {
 	if edit != nil {
 		edit(&up)
 	}
-	s.h = webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/up", View: up}}}.MustCompile("/admin")
+	s.h = webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/up", View: up}}}.MustCompile("/admin")
 	return s
 }
 
@@ -679,7 +679,7 @@ func TestAFileUploadFieldsAreCheckedWhenTheAppCompiles(t *testing.T) {
 
 	problems := func(f webui.FileUpload[choice]) string {
 		var all string
-		for _, e := range compileErrors(t, webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/up", View: f}}}) {
+		for _, e := range compileErrors(t, webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/up", View: f}}}) {
 			all += e.Error() + "\n"
 		}
 		return all
@@ -693,7 +693,7 @@ func TestAFileUploadFieldsAreCheckedWhenTheAppCompiles(t *testing.T) {
 		MaxSize: 1, Receive: receive,
 		Fields: []webui.Accessor[choice]{webui.File[choice]{Label: "F", Load: func(choice) *webui.FileInfo { return nil }}},
 	}), "File")
-	_, err := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/up", View: webui.FileUpload[choice]{
+	_, err := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/up", View: webui.FileUpload[choice]{
 		MaxSize: 1, Receive: receive, Fields: []webui.Accessor[choice]{note},
 	}}}}.Compile("/admin")
 	assert.NoError(t, err)
@@ -780,15 +780,15 @@ func TestAnUploadFragmentOffersALinkToWhereTheOutcomeGoes(t *testing.T) {
 	noop := webui.Action[webui.FileHandle[struct{}]]{Run: func(context.Context, webui.FileHandle[struct{}]) (webui.Outcome, error) {
 		return webui.Success("ok"), nil
 	}}
-	done := webui.Page[webui.NoArgs]{Path: "/done", View: webui.FileUpload[struct{}]{MaxSize: 1, Receive: noop}}
+	done := webui.Page[webui.None]{Path: "/done", View: webui.FileUpload[struct{}]{MaxSize: 1, Receive: noop}}
 	up := webui.FileUpload[struct{}]{
 		MaxSize: 1 << 20,
 		Receive: webui.Action[webui.FileHandle[struct{}]]{Run: func(ctx context.Context, h webui.FileHandle[struct{}]) (webui.Outcome, error) {
 			_, _ = io.Copy(io.Discard, h.Reader)
-			return webui.Success("Uploaded").Then(webui.Open(ctx, done, webui.NoArgs{})), nil
+			return webui.Success("Uploaded").Then(webui.Open(ctx, done, webui.None{})), nil
 		}},
 	}
-	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/up", View: up}, done}}.MustCompile("/admin")
+	h := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/up", View: up}, done}}.MustCompile("/admin")
 	told := page.Parse(t, postFragment(h, "a.bin", "data").Body.String())
 	assert.True(t, hasLink(told, "Continue", "/admin/done"))
 	assert.DeepEqual(t, items(told), []string{"Done: Uploaded Continue"})
@@ -798,8 +798,8 @@ func TestAnUploadFragmentOffersALinkToWhereTheOutcomeGoes(t *testing.T) {
 func TestAFileUploadPostOnAPageTheVisitorMayNotOpenIsRefusedAsAFragment(t *testing.T) {
 	t.Parallel()
 
-	s := newUploadShop(nil, func(p *webui.Page[webui.NoArgs]) {
-		p.Guard = func(context.Context, webui.NoArgs) error { return errors.New("requires the editor role") }
+	s := newUploadShop(nil, func(p *webui.Page[webui.None]) {
+		p.Guard = func(context.Context, webui.None) error { return errors.New("requires the editor role") }
 	})
 	rec := postFragment(s.h, "a.bin", "data")
 	assert.Equal(t, rec.Code, http.StatusForbidden)

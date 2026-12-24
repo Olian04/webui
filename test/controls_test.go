@@ -29,7 +29,7 @@ func controlPages(refuse string, table webui.Table[parcel]) http.Handler {
 		},
 		View: webui.Stack{},
 	}
-	return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/t", View: table}, detail}}.MustCompile("/admin")
+	return webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/t", View: table}, detail}}.MustCompile("/admin")
 }
 
 func openParcel(label string, detail webui.Page[parcelArgs]) webui.Link[parcel, parcelArgs] {
@@ -141,7 +141,7 @@ func TestWhatAControlNeedsDependsOnWhereItIsAndATableNeedsAKeyOnlyForWhatPosts(t
 			t.Parallel()
 
 			tc.table.Loader, tc.table.Columns = webui.RowsLoader[parcel]{Load: load}, cols
-			app := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/e", View: tc.table}, detail}}
+			app := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/e", View: tc.table}, detail}}
 			_, err := app.Compile("/admin")
 			if tc.names == nil {
 				assert.NoError(t, err)

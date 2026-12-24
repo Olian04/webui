@@ -92,7 +92,7 @@ func checks(title, group, desc string, d time.Duration) webui.Table[Check] {
 // script a tab is followed by asking for the Tabs alone, so the panels above and below keep the moment they were read at, and only the history of the tab that was chosen is read. A
 // panel whose Load returns an error says it could not load, wherever it is, and so does one whose Load panics: once the page has begun to be sent it cannot be a 500, so the cause is logged
 // and not shown, and the panels after it are drawn.
-var HealthChecks = webui.Page[webui.NoArgs]{
+var HealthChecks = webui.Page[webui.None]{
 	Path: "/health",
 	View: webui.Stack{
 		webui.Split{

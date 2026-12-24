@@ -87,10 +87,10 @@ func TestAGuardRunsOncePerAddressInARequestHoweverManyLinksLeadThere(t *testing.
 	item.View = webui.Stack{}
 	item.Guard = func(_ context.Context, a linkedArgs) error { guard.add(a.ID); return nil }
 
-	bar := webui.Toolbar{Left: []webui.ToolbarItem{webui.Link[webui.NoArgs, linkedArgs]{
-		Label: "First", Page: &item, Args: func(context.Context, webui.NoArgs) linkedArgs { return linkedArgs{ID: 1} },
+	bar := webui.Toolbar{Left: []webui.ToolbarItem{webui.Link[webui.None, linkedArgs]{
+		Label: "First", Page: &item, Args: func(context.Context, webui.None) linkedArgs { return linkedArgs{ID: 1} },
 	}}}
-	list := webui.Page[webui.NoArgs]{Path: "/list", View: webui.Stack{bar, linkRows(12, &item, func(i int) int { return 1 + i%3 })}}
+	list := webui.Page[webui.None]{Path: "/list", View: webui.Stack{bar, linkRows(12, &item, func(i int) int { return 1 + i%3 })}}
 	h := webui.App{Pages: webui.Pages{list, item}, Navigation: []webui.NavItem{webui.NavPage{Page: list, Label: "List"}}}.MustCompile("/admin")
 
 	body := serve(h, http.MethodGet, "/admin/list").Body.String()
@@ -108,12 +108,12 @@ func TestThePageGuardIsNotAskedAgainByTheSidebarOrByALinkBackToIt(t *testing.T) 
 	t.Parallel()
 
 	var a, b atomic.Int32
-	self := &webui.Page[webui.NoArgs]{Path: "/a"}
-	other := &webui.Page[webui.NoArgs]{Path: "/b", View: webui.Stack{}}
-	self.Guard = func(context.Context, webui.NoArgs) error { a.Add(1); return nil }
-	other.Guard = func(context.Context, webui.NoArgs) error { b.Add(1); return nil }
-	to := func(p webui.PageRef[webui.NoArgs]) webui.ToolbarItem {
-		return webui.Link[webui.NoArgs, webui.NoArgs]{Label: "Go", Page: p, Args: func(context.Context, webui.NoArgs) webui.NoArgs { return webui.NoArgs{} }}
+	self := &webui.Page[webui.None]{Path: "/a"}
+	other := &webui.Page[webui.None]{Path: "/b", View: webui.Stack{}}
+	self.Guard = func(context.Context, webui.None) error { a.Add(1); return nil }
+	other.Guard = func(context.Context, webui.None) error { b.Add(1); return nil }
+	to := func(p webui.PageRef[webui.None]) webui.ToolbarItem {
+		return webui.Link[webui.None, webui.None]{Label: "Go", Page: p, Args: func(context.Context, webui.None) webui.None { return webui.None{} }}
 	}
 	self.View = webui.Stack{webui.Toolbar{Left: []webui.ToolbarItem{to(self), to(other), to(other)}}}
 	h := webui.App{Pages: webui.Pages{*self, *other}, Navigation: []webui.NavItem{webui.NavPage{Page: self, Label: "A"}, webui.NavPage{Page: other, Label: "B"}}}.MustCompile("/admin")
@@ -131,24 +131,24 @@ func TestAGuardThatChangesItsMindGivesAPageThatAgreesWithItself(t *testing.T) {
 
 	for range 25 {
 		var calls atomic.Int32
-		var bare webui.Page[webui.NoArgs]
+		var bare webui.Page[webui.None]
 		bare.Path = "/b"
 		bare.View = webui.Stack{}
-		bare.Guard = func(context.Context, webui.NoArgs) error {
+		bare.Guard = func(context.Context, webui.None) error {
 			if calls.Add(1) == 1 {
 				return nil
 			}
 			return errors.New("not any more")
 		}
-		to := webui.Link[webui.NoArgs, webui.NoArgs]{Label: "Go", Page: &bare, Args: func(context.Context, webui.NoArgs) webui.NoArgs { return webui.NoArgs{} }}
+		to := webui.Link[webui.None, webui.None]{Label: "Go", Page: &bare, Args: func(context.Context, webui.None) webui.None { return webui.None{} }}
 		rows := linkedRows(6)
 		table := webui.Table[parcel]{
 			Loader:   webui.RowsLoader[parcel]{Load: func(context.Context) ([]parcel, webui.Loaded) { return rows, webui.Ready() }},
 			Key:      func(p parcel) string { return p.Name },
 			Columns:  []webui.Accessor[parcel]{parcelName},
-			RowClick: webui.Link[parcel, webui.NoArgs]{Page: &bare, Args: func(context.Context, parcel) webui.NoArgs { return webui.NoArgs{} }},
+			RowClick: webui.Link[parcel, webui.None]{Page: &bare, Args: func(context.Context, parcel) webui.None { return webui.None{} }},
 		}
-		a := webui.Page[webui.NoArgs]{Path: "/a", View: webui.Stack{webui.Toolbar{Left: []webui.ToolbarItem{to, to}}, table}}
+		a := webui.Page[webui.None]{Path: "/a", View: webui.Stack{webui.Toolbar{Left: []webui.ToolbarItem{to, to}}, table}}
 		h := webui.App{Pages: webui.Pages{a, bare}, Navigation: []webui.NavItem{webui.NavPage{Page: a, Label: "A"}, webui.NavPage{Page: &bare, Label: "B"}}}.MustCompile("/admin")
 
 		body := serve(h, http.MethodGet, "/admin/a").Body.String()
@@ -172,7 +172,7 @@ func TestAGuardThatPanicsIsAskedOnceAndEveryLinkToItsPageIsLeftOut(t *testing.T)
 		calls.Add(1)
 		panic("the guard is broken")
 	}
-	list := webui.Page[webui.NoArgs]{Path: "/list", View: webui.Stack{linkRows(8, &dest, func(int) int { return 7 })}}
+	list := webui.Page[webui.None]{Path: "/list", View: webui.Stack{linkRows(8, &dest, func(int) int { return 7 })}}
 	h := webui.App{Pages: webui.Pages{list, dest}}.MustCompile("/admin")
 
 	rec := serve(h, http.MethodGet, "/admin/list")
@@ -193,7 +193,7 @@ func TestTheGuardsOfTheSidebarAreAskedAtTheSameTime(t *testing.T) {
 	var inflight, most atomic.Int32
 	arrived := make(chan struct{})
 	var once sync.Once
-	guard := func(context.Context, webui.NoArgs) error {
+	guard := func(context.Context, webui.None) error {
 		n := inflight.Add(1)
 		for {
 			m := most.Load()
@@ -211,11 +211,11 @@ func TestTheGuardsOfTheSidebarAreAskedAtTheSameTime(t *testing.T) {
 		inflight.Add(-1)
 		return nil
 	}
-	home := webui.Page[webui.NoArgs]{Path: "/home", View: webui.Stack{}}
+	home := webui.Page[webui.None]{Path: "/home", View: webui.Stack{}}
 	nav := []webui.NavItem{webui.NavPage{Page: home, Label: "Home"}}
 	app := webui.Pages{home} // the page that is asked for has no Guard: its own would run first, and alone
 	for i := range pages {
-		p := webui.Page[webui.NoArgs]{Path: webui.PageID[webui.NoArgs](fmt.Sprintf("/p%d", i)), View: webui.Stack{}, Guard: guard}
+		p := webui.Page[webui.None]{Path: webui.PageID[webui.None](fmt.Sprintf("/p%d", i)), View: webui.Stack{}, Guard: guard}
 		app = append(app, p)
 		nav = append(nav, webui.NavPage{Page: p, Label: fmt.Sprintf("P%d", i)})
 	}

@@ -106,7 +106,7 @@ func TestValidateLinkToUnmountedPage(t *testing.T) {
 
 	orphan := webui.Page[DetailsArgs]{Path: "/never-mounted/{id}", View: webui.Stack{}}
 	app := webui.App{Pages: webui.Pages{
-		webui.Page[webui.NoArgs]{Path: "/broken", View: webui.Stack{
+		webui.Page[webui.None]{Path: "/broken", View: webui.Stack{
 			webui.Table[Device]{
 				Loader:  webui.PagedLoader[Device]{Load: okRows},
 				Columns: []webui.Accessor[Device]{idCol()},
@@ -198,8 +198,8 @@ func TestIDsOnlyNeedToBeUniquePerPage(t *testing.T) {
 
 	table := webui.Table[Device]{Loader: webui.PagedLoader[Device]{Load: okRows, PageSize: 10}, Columns: []webui.Accessor[Device]{idCol()}}
 	app := webui.App{Pages: webui.Pages{
-		webui.Page[webui.NoArgs]{Path: "/a", View: table},
-		webui.Page[webui.NoArgs]{Path: "/b", View: table}, // the same default ID, on another page
+		webui.Page[webui.None]{Path: "/a", View: table},
+		webui.Page[webui.None]{Path: "/b", View: table}, // the same default ID, on another page
 	}}
 	_, err := app.Compile("/admin")
 	assert.NoError(t, err)
@@ -209,7 +209,7 @@ func TestPanelsOfOneTabsMayRepeatATable(t *testing.T) {
 	t.Parallel()
 
 	shared := webui.Table[Device]{Loader: webui.PagedLoader[Device]{Load: okRows}, Columns: []webui.Accessor[Device]{idCol()}}
-	app := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/a", View: webui.Tabs{
+	app := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/a", View: webui.Tabs{
 		{Label: "Overview", View: webui.Split{webui.Form[Device]{Load: func(context.Context) (Device, webui.Loaded) { return Device{}, webui.Ready() }}, shared}},
 		{Label: "Raw", View: shared},
 	}}}}
@@ -233,8 +233,8 @@ func TestValidateDuplicatePaths(t *testing.T) {
 	t.Parallel()
 
 	app := webui.App{Pages: webui.Pages{
-		webui.Page[webui.NoArgs]{Path: "/a", View: webui.Stack{}},
-		webui.Page[webui.NoArgs]{Path: "/a", View: webui.Stack{}},
+		webui.Page[webui.None]{Path: "/a", View: webui.Stack{}},
+		webui.Page[webui.None]{Path: "/a", View: webui.Stack{}},
 	}}
 	var all string
 	for _, e := range compileErrors(t, app) {

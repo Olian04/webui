@@ -45,7 +45,7 @@ func stockApp(t webui.Table[stock]) http.Handler {
 	t.Title = "Items"
 	t.Columns = stockCols
 	t.Export = true
-	return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/s", View: t}}}.MustCompile("/admin")
+	return webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/s", View: t}}}.MustCompile("/admin")
 }
 
 func rowsTable(rows []stock) webui.Table[stock] {
@@ -236,7 +236,7 @@ func TestAFeedIsFollowedFromItsFirstPageToItsLast(t *testing.T) {
 	t.Parallel()
 
 	var cursors []string
-	h := stockApp(webui.Table[stock]{Loader: webui.FeedLoader[stock]{Load: func(_ context.Context, after string, _ int) ([]stock, string, webui.Loaded) {
+	h := stockApp(webui.Table[stock]{Loader: webui.CursorLoader[stock]{Load: func(_ context.Context, after string, _ int) ([]stock, string, webui.Loaded) {
 		cursors = append(cursors, after)
 		switch after {
 		case "":
@@ -251,7 +251,7 @@ func TestAFeedIsFollowedFromItsFirstPageToItsLast(t *testing.T) {
 	assert.Equal(t, len(got), 5)
 	assert.DeepEqual(t, cursors, []string{"", "c1", "c2"})
 
-	loop := stockApp(webui.Table[stock]{Loader: webui.FeedLoader[stock]{Load: func(context.Context, string, int) ([]stock, string, webui.Loaded) {
+	loop := stockApp(webui.Table[stock]{Loader: webui.CursorLoader[stock]{Load: func(context.Context, string, int) ([]stock, string, webui.Loaded) {
 		return []stock{{Name: "x"}}, "again", webui.Ready() // a cursor that comes back
 	}}})
 	assert.Equal(t, len(records(t, serve(loop, http.MethodGet, "/admin/s?items.export=csv").Body.String())), 3)
@@ -262,7 +262,7 @@ func TestATableThatDoesNotExportIgnoresTheParameter(t *testing.T) {
 
 	table := rowsTable(stocks)
 	table.Title, table.Columns = "Items", stockCols
-	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/s", View: table}}}.MustCompile("/admin")
+	h := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/s", View: table}}}.MustCompile("/admin")
 	rec := serve(h, http.MethodGet, "/admin/s?items.export=csv")
 	assert.Equal(t, rec.Code, http.StatusOK)
 	assert.Contains(t, rec.Header().Get("Content-Type"), "text/html")
@@ -286,7 +286,7 @@ func TestAnExportRunsThePagesGuardAndLoadsNothingForAVisitorItRefuses(t *testing
 		loaded = true
 		return stocks, webui.Ready()
 	}}}
-	page := webui.Page[webui.NoArgs]{Path: "/s", View: table, Guard: func(context.Context, webui.NoArgs) error { return errors.New("members only") }}
+	page := webui.Page[webui.None]{Path: "/s", View: table, Guard: func(context.Context, webui.None) error { return errors.New("members only") }}
 	h := webui.App{Pages: webui.Pages{page}}.MustCompile("/admin")
 	rec := serve(h, http.MethodGet, "/admin/s?items.export=csv")
 	assert.Equal(t, rec.Code, http.StatusForbidden)
@@ -313,7 +313,7 @@ func TestOnlyTheTableThatWasAskedForIsExported(t *testing.T) {
 	a.Title, a.Columns, a.Export = "First", stockCols, true
 	b := rowsTable([]stock{{Name: "only"}})
 	b.Title, b.Columns, b.Export = "Second", []webui.Accessor[stock]{stockName}, true
-	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/s", View: webui.Stack{a, b}}}}.MustCompile("/admin")
+	h := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/s", View: webui.Stack{a, b}}}}.MustCompile("/admin")
 	got := records(t, serve(h, http.MethodGet, "/admin/s?second.export=csv").Body.String())
 	assert.DeepEqual(t, got, [][]string{{"Name"}, {"only"}})
 	assert.Equal(t, serve(h, http.MethodGet, "/admin/s?first.export=csv").Header().Get("Content-Disposition"), `attachment; filename=first.csv`)
@@ -359,7 +359,7 @@ func hrefsOf(links []page.Link) []string {
 func TestAFeedsFooterHasTheLinksToo(t *testing.T) {
 	t.Parallel()
 
-	h := stockApp(webui.Table[stock]{Loader: webui.FeedLoader[stock]{Load: func(context.Context, string, int) ([]stock, string, webui.Loaded) {
+	h := stockApp(webui.Table[stock]{Loader: webui.CursorLoader[stock]{Load: func(context.Context, string, int) ([]stock, string, webui.Loaded) {
 		return []stock{{Name: "a"}}, "next", webui.Ready()
 	}}})
 	files := hrefsOf(pageOf(t, h, "/admin/s?items.after=next&items.row=2").Links())
@@ -416,7 +416,7 @@ func ticketApp() http.Handler {
 			}, webui.Ready()
 		}},
 	}
-	return webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/t", View: table}}}.MustCompile("/admin")
+	return webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/t", View: table}}}.MustCompile("/admin")
 }
 
 func TestASelectInACSVIsTheLabelsOfItsValuesAndNeverTheInternalSeparator(t *testing.T) {

@@ -26,7 +26,7 @@ func sampleEditor(title string, l lang.Language, text string) webui.Editor[Sampl
 
 // Languages shows the languages that the code editor highlights with a grammar of webui's own (Monaco has none for
 // them), and one that it highlights as a relative (Terraform, as HCL), each with the syntax that is the hardest to get right.
-var Languages = webui.Page[webui.NoArgs]{
+var Languages = webui.Page[webui.None]{
 	Path: "/languages",
 	View: webui.Stack{
 		sampleEditor("TOML", lang.TOML, sampleTOML),

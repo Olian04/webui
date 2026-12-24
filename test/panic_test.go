@@ -43,7 +43,7 @@ func TestAWrongArgumentTypeIsA500NotADroppedConnection(t *testing.T) {
 	t.Parallel()
 
 	h := panicApp(func(ctx context.Context) (Device, webui.Loaded) {
-		webui.ArgsOf[webui.NoArgs](ctx) // the page's arguments are pageArgs
+		webui.ArgsOf[webui.None](ctx) // the page's arguments are pageArgs
 		return Device{}, webui.Ready()
 	})
 	rec := serve(h, http.MethodGet, "/admin/device/a")
@@ -58,7 +58,7 @@ func TestArgsOfOfTheWrongTypePanicsWithAnError(t *testing.T) {
 
 	var got any
 	h := panicApp(func(ctx context.Context) (Device, webui.Loaded) {
-		got = recovered(t, func() { webui.ArgsOf[webui.NoArgs](ctx) }) // the page's arguments are pageArgs
+		got = recovered(t, func() { webui.ArgsOf[webui.None](ctx) }) // the page's arguments are pageArgs
 		return Device{Id: "a"}, webui.Ready()
 	})
 	assert.Equal(t, serve(h, http.MethodGet, "/admin/device/a").Code, http.StatusOK)
@@ -91,9 +91,9 @@ func TestThePageStillServesAfterAPanic(t *testing.T) {
 	assert.Equal(t, serve(h, http.MethodGet, "/admin/device/a").Code, http.StatusOK)
 }
 
-func brokenGuardApp(log *slog.Logger, guard func(context.Context, webui.NoArgs) error) http.Handler {
-	home := webui.Page[webui.NoArgs]{Path: "/home", View: webui.Stack{}}
-	broken := webui.Page[webui.NoArgs]{Path: "/broken", View: webui.Stack{}, Guard: guard}
+func brokenGuardApp(log *slog.Logger, guard func(context.Context, webui.None) error) http.Handler {
+	home := webui.Page[webui.None]{Path: "/home", View: webui.Stack{}}
+	broken := webui.Page[webui.None]{Path: "/broken", View: webui.Stack{}, Guard: guard}
 	return webui.App{Logger: log, Pages: webui.Pages{home, broken}, Navigation: []webui.NavItem{webui.NavPage{Page: home, Label: "Home"}, webui.NavPage{Page: broken, Label: "Broken"}}}.MustCompile("/admin")
 }
 
@@ -101,7 +101,7 @@ func TestANavigationPageWhoseGuardPanicsIsHiddenAndTheCauseIsLogged(t *testing.T
 	t.Parallel()
 
 	var logged bytes.Buffer
-	h := brokenGuardApp(slog.New(slog.NewTextHandler(&logged, nil)), func(context.Context, webui.NoArgs) error { panic("x") })
+	h := brokenGuardApp(slog.New(slog.NewTextHandler(&logged, nil)), func(context.Context, webui.None) error { panic("x") })
 
 	rec := serve(h, http.MethodGet, "/admin/home")
 	assert.Equal(t, rec.Code, http.StatusOK)
@@ -122,7 +122,7 @@ func TestANavigationPageWhoseGuardRefusesIsHiddenAndNothingIsLogged(t *testing.T
 	t.Parallel()
 
 	var logged bytes.Buffer
-	h := brokenGuardApp(slog.New(slog.NewTextHandler(&logged, nil)), func(context.Context, webui.NoArgs) error { return errors.New("no") })
+	h := brokenGuardApp(slog.New(slog.NewTextHandler(&logged, nil)), func(context.Context, webui.None) error { return errors.New("no") })
 
 	assert.Equal(t, serve(h, http.MethodGet, "/admin/home").Code, http.StatusOK)
 	assert.DeepEqual(t, sidebar(t, h, "/admin/home"), []string{"Home>/admin/home*"})

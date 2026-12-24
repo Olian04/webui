@@ -13,7 +13,7 @@ import (
 //
 //	Guard: func(ctx context.Context, a DeviceArgs) error {
 //		if _, ok := service.Device(a.ID); !ok {
-//			return webui.NotFound("There is no device "+a.ID).WithLink("Back to the devices", webui.Open(ctx, DevicesPath, webui.NoArgs{}))
+//			return webui.NotFound("There is no device "+a.ID).WithLink("Back to the devices", webui.Open(ctx, DevicesPath, webui.None{}))
 //		}
 //		return nil
 //	}

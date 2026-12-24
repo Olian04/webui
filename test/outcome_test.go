@@ -14,13 +14,13 @@ import (
 	"github.com/Olian04/webui/test/util/page"
 )
 
-const elsewhere webui.PageID[webui.NoArgs] = "/elsewhere"
+const elsewhere webui.PageID[webui.None] = "/elsewhere"
 
 // outcomeApp is a form whose Run answers with whatever the IP asks for, so each
 // kind of Outcome can be seen by what the user is left with.
 func outcomeApp() http.Handler {
 	run := func(ctx context.Context, d Device) (webui.Outcome, error) {
-		there := webui.Open(ctx, elsewhere, webui.NoArgs{})
+		there := webui.Open(ctx, elsewhere, webui.None{})
 		switch d.Ip {
 		case "10.0.0.2":
 			return webui.Warning("Saved, but the old address is still in use elsewhere"), nil
@@ -53,7 +53,7 @@ func outcomeApp() http.Handler {
 			Submit: webui.Action[Device]{Run: run},
 		},
 	}
-	return webui.App{Pages: webui.Pages{page, webui.Page[webui.NoArgs]{Path: elsewhere, View: webui.Stack{}}}}.MustCompile("/admin")
+	return webui.App{Pages: webui.Pages{page, webui.Page[webui.None]{Path: elsewhere, View: webui.Stack{}}}}.MustCompile("/admin")
 }
 
 func submitIP(h http.Handler, ip string) (code int, location, flash, body string) {
@@ -158,7 +158,7 @@ func TestATableActionsFailureAndRejectAreAnErrorToastAndASuccessIsNot(t *testing
 	t.Parallel()
 
 	run := func(o webui.Outcome) http.Handler {
-		page := webui.Page[webui.NoArgs]{
+		page := webui.Page[webui.None]{
 			Path: "/device",
 			View: webui.Table[Device]{
 				Loader:  webui.RowsLoader[Device]{Load: func(context.Context) ([]Device, webui.Loaded) { return []Device{{Id: "a"}}, webui.Ready() }},

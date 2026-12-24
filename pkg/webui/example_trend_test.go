@@ -20,7 +20,7 @@ type Latency struct {
 // A few figures of one model are a Table of one row: a column for the value and a Trend column beside it, which says which way it moved and whether that is
 // the good way, with a small chart that has its values in words. Each Trend has a direction of its own.
 func ExampleTrend() {
-	page := webui.Page[webui.NoArgs]{
+	page := webui.Page[webui.None]{
 		Path: "/status",
 		View: webui.Table[Latency]{
 			Title: "Latency",

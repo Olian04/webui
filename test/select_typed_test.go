@@ -54,7 +54,7 @@ func TestASelectOfYourOwnTypeIsStoredAndFilteredAsThatType(t *testing.T) {
 			return webui.Success("Saved"), nil
 		}},
 	}
-	h := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/t", View: form}}}.MustCompile("/admin")
+	h := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/t", View: form}}}.MustCompile("/admin")
 	field, _ := pageOf(t, h, "/admin/t").Field("f1")
 	assert.Equal(t, field.Type, "select")
 	rec := post(h, "/admin/t", url.Values{"_view": {"p"}, "f0": {"a"}, "f1": {"later"}})
@@ -75,7 +75,7 @@ func TestASelectOfYourOwnTypeIsStoredAndFilteredAsThatType(t *testing.T) {
 			FilterBy: []webui.Accessor[job]{jobPhases},
 		},
 	}
-	h = webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/j", View: table}}}.MustCompile("/admin")
+	h = webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/j", View: table}}}.MustCompile("/admin")
 	serve(h, http.MethodGet, "/admin/j?jobs.filter.phase=later&jobs.filter.phase=open&jobs.filter.phase=nope")
 	chosen := jobPhases.Filter(last) // a []phase: it does not compile as anything else
 	assert.DeepEqual(t, chosen, []phase{phaseLater, phaseOpen})

@@ -56,7 +56,7 @@ func TestAFileIsHeldInMemoryAndNothingIsWrittenToDisk(t *testing.T) {
 	t.Setenv("TEMP", dir)
 
 	var inRun []os.DirEntry
-	s := newFileShop(plainFile(webui.FilePNG), func(p *webui.Page[webui.NoArgs]) {
+	s := newFileShop(plainFile(webui.FilePNG), func(p *webui.Page[webui.None]) {
 		f := p.View.(webui.Form[attachment])
 		run := f.Submit.Run
 		f.Submit.Run = func(ctx context.Context, a attachment) (webui.Outcome, error) {

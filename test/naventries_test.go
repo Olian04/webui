@@ -56,10 +56,10 @@ func entriesApp(load func(context.Context) ([]siteArgs, webui.Loaded), guard fun
 }
 
 func labelledEntriesApp(load func(context.Context) ([]siteArgs, webui.Loaded), label func(siteArgs) string, guard func(context.Context, siteArgs) error) http.Handler {
-	home := webui.Page[webui.NoArgs]{Path: "/home", View: webui.Stack{}}
+	home := webui.Page[webui.None]{Path: "/home", View: webui.Stack{}}
 	site := webui.Page[siteArgs]{Path: "/site/{name}", Guard: guard, View: webui.Stack{}}
 	log := webui.Page[siteArgs]{Path: "/site/{name}/log", View: webui.Stack{}}
-	alerts := webui.Page[webui.NoArgs]{Path: "/alerts", View: webui.Stack{}}
+	alerts := webui.Page[webui.None]{Path: "/alerts", View: webui.Stack{}}
 	return webui.App{
 		Navigation: []webui.NavItem{webui.NavGroup{Label: "Platform", Items: []webui.NavItem{
 			webui.NavPage{Page: home, Label: "Home"},
@@ -279,7 +279,7 @@ func TestTheRootGoesToTheFirstFixedEntryAndNotToAPageThatListsSeveral(t *testing
 	t.Parallel()
 
 	site := webui.Page[siteArgs]{Path: "/site/{name}", View: webui.Stack{}}
-	home := webui.Page[webui.NoArgs]{Path: "/home", View: webui.Stack{}}
+	home := webui.Page[webui.None]{Path: "/home", View: webui.Stack{}}
 	h := webui.App{
 		Navigation: []webui.NavItem{
 			webui.NavGroup{Label: "A", Items: []webui.NavItem{webui.NavPages[siteArgs]{Page: site, Load: siteAddresses("Stockholm"), Label: siteLabel}}},
@@ -356,7 +356,7 @@ func TestAPageThatBorrowsTheNavigationPlaceLightsOnlyTheEntryItsAddressFits(t *t
 func TestTheSearchResultsOfAPageThatListsEntriesAreGroupedUnderTheNearestNamedPageAboveIt(t *testing.T) {
 	t.Parallel()
 
-	sites := webui.Page[webui.NoArgs]{Path: "/site", View: webui.Stack{}}
+	sites := webui.Page[webui.None]{Path: "/site", View: webui.Stack{}}
 	site := webui.Page[siteArgs]{
 		Path: "/site/{name}", View: webui.Stack{},
 		Search: func(context.Context, string, int) ([]webui.Hit[siteArgs], error) {

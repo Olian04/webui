@@ -35,8 +35,8 @@ func iconApp(icons ...webui.Icon) webui.App {
 	var pages webui.Pages
 	var nav []webui.NavItem
 	for i, icon := range icons {
-		id := webui.PageID[webui.NoArgs]("/p" + string(rune('a'+i)))
-		pages = append(pages, webui.Page[webui.NoArgs]{Path: id, View: webui.Stack{}})
+		id := webui.PageID[webui.None]("/p" + string(rune('a'+i)))
+		pages = append(pages, webui.Page[webui.None]{Path: id, View: webui.Stack{}})
 		nav = append(nav, webui.NavPage{Page: id, Label: "Entry " + string(rune('A'+i)), Icon: icon})
 	}
 	return webui.App{Pages: pages, Navigation: nav}

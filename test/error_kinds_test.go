@@ -34,8 +34,8 @@ func TestACompileProblemHasAKind(t *testing.T) {
 		"a Min above its Max":                  {form(webui.Int[Device]{Label: "N", Load: func(Device) int { return 0 }, Rules: webui.NumberRules[int]{Min: &one, Max: &zero}}), webui.ErrOutOfRange},
 		"a Select that is Required, read-only": {form(webui.Select[Device, string]{Label: "S", Load: func(Device) []string { return nil }, Required: true}), webui.ErrConflict},
 		"a Group in a Group":                   {form(webui.Group[Device]{webui.Group[Device]{text}}), webui.ErrMisplaced},
-		"a link to a page that is not there": {webui.Toolbar{Left: []webui.ToolbarItem{webui.Link[webui.NoArgs, webui.NoArgs]{
-			Label: "Go", Page: webui.PageID[webui.NoArgs]("/elsewhere"), Args: func(context.Context, webui.NoArgs) webui.NoArgs { return webui.NoArgs{} },
+		"a link to a page that is not there": {webui.Toolbar{Left: []webui.ToolbarItem{webui.Link[webui.None, webui.None]{
+			Label: "Go", Page: webui.PageID[webui.None]("/elsewhere"), Args: func(context.Context, webui.None) webui.None { return webui.None{} },
 		}}}, webui.ErrUnknown},
 		"the ID of a tab that is not valid": {webui.Tabs{{Label: "A", ID: "Not Valid", View: form(text)}}, webui.ErrInvalid},
 	}
@@ -43,9 +43,9 @@ func TestACompileProblemHasAKind(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			_, err := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p", View: tc.view}}}.Compile("/admin")
+			_, err := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/p", View: tc.view}}}.Compile("/admin")
 			assert.True(t, errors.Is(err, tc.want))
-			for _, e := range compileErrors(t, webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p", View: tc.view}}}) {
+			for _, e := range compileErrors(t, webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/p", View: tc.view}}}) {
 				assert.True(t, e.Kind != nil) // a problem never has no kind
 			}
 		})
@@ -57,7 +57,7 @@ func TestACompileProblemKeepsItsCause(t *testing.T) {
 	t.Parallel()
 
 	view := webui.Tabs{{Label: "A", ID: "Not Valid", View: webui.Stack{}}}
-	_, err := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p", View: view}}}.Compile("/admin")
+	_, err := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/p", View: view}}}.Compile("/admin")
 	assert.True(t, errors.Is(err, webui.ErrInvalid))
 	assert.True(t, errors.Is(err, args.ErrIDUpperCase))
 }
@@ -66,13 +66,13 @@ func TestACompileProblemKeepsItsCause(t *testing.T) {
 func TestAPathAndAPrefixAreInvalid(t *testing.T) {
 	t.Parallel()
 
-	_, err := webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "no-slash", View: webui.Stack{}}}}.Compile("/admin")
+	_, err := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "no-slash", View: webui.Stack{}}}}.Compile("/admin")
 	assert.True(t, errors.Is(err, webui.ErrInvalid))
 
-	_, err = webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p", View: webui.Stack{}}}}.Compile("admin/")
+	_, err = webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/p", View: webui.Stack{}}}}.Compile("admin/")
 	assert.True(t, errors.Is(err, webui.ErrInvalid))
 
-	_, err = webui.App{Pages: webui.Pages{webui.Page[webui.NoArgs]{Path: "/p", View: webui.Stack{}}, webui.Page[webui.NoArgs]{Path: "/p", View: webui.Stack{}}}}.Compile("/admin")
+	_, err = webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/p", View: webui.Stack{}}, webui.Page[webui.None]{Path: "/p", View: webui.Stack{}}}}.Compile("/admin")
 	assert.True(t, errors.Is(err, webui.ErrDuplicate))
 }
 
@@ -80,7 +80,7 @@ func TestAPathAndAPrefixAreInvalid(t *testing.T) {
 func TestSearchRowsWithNothingToSearchIsNamed(t *testing.T) {
 	t.Parallel()
 
-	search := webui.SearchRows[Device, webui.NoArgs](nil, nil)
+	search := webui.SearchRows[Device, webui.None](nil, nil)
 	_, err := search(context.Background(), "q", 5)
 	assert.True(t, errors.Is(err, webui.ErrSearchIncomplete))
 }
