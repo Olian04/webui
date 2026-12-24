@@ -1435,6 +1435,11 @@ func (r *Renderer) feedItem(v LoadedItems, i int, row any) c.FeedItemProps {
 			sp := c.StepProps{Headline: stepHeadline(st.Headline, step)}
 			if st.Badge != nil {
 				sp.Badge = itemBadge(*st.Badge, step)
+				if st.Badge.Get != nil {
+					if vals := ir.SplitValues(st.Badge.Get(step)); len(vals) > 0 {
+						sp.Tone = c.Tone(st.Badge.ToneOf(vals[0]))
+					}
+				}
 			}
 			at := id + "s" + strconv.Itoa(j)
 			if w := st.Time; w != nil && (w.Get == nil || w.Get(step) != "") {
@@ -1452,6 +1457,7 @@ func (r *Renderer) feedItem(v LoadedItems, i int, row any) c.FeedItemProps {
 			}
 			p.Steps = append(p.Steps, sp)
 		}
+		p.StepsOpen, p.StepsID = v.Node.StepsOpen, ViewID(v.Node.At)+"-"+v.Node.Key(row)+"-steps"
 	}
 	return p
 }

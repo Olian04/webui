@@ -35,6 +35,7 @@ A page's View is a panel or a layout. There is no other kind, so a new kind of V
 | **row**, **item**, **day** | A model as a `Table`, `Cards` or `Feed`, or a `Calendar` shows it. | Use the word of the panel; `model` where it is the same for all. |
 | **file** | A file a visitor sent is a `FileHandle` (to a `File` and to a `FileUpload`); a file the app holds is a `FileInfo`. | `File`, `FileUpload`, `FileHandle`, `FileInfo`, `FileKind` | Upload |
 | **step** | What belongs to one item of a `Feed`, in order, drawn under it: a job's call, a deploy's stage. One level. | `Feed.Steps`, `Feed.StepHeadline` and the other `Step…` fields, `None`, `ir.Steps` | Event (that is `observe`'s), child, group |
+| **steps open** | Whether the steps of an item of a `Feed` are drawn open; closed they are behind a disclosure that counts them. | `Feed.StepsOpen`, `ir.Items.StepsOpen` | Expanded, collapsed (as a field name), ShowSteps |
 | **step detail** | What a step produced, behind a disclosure that is closed under it. | `Feed.StepDetail`, `ir.Steps.Detail` | Output (that is its usual label), log |
 | **body** (of an item) | The text of an item of a `Feed`, a block under its head: a `Markdown` or a `String`. | `Feed.Body`, `ir.Items.Body` | Text, content, description, message |
 | **newest at top** | Which end a `Feed` grows from: set, the newest item is on top and older ones are loaded below; unset (a log, a chat), the newest is last. The Loader gives the latest first either way. | `Feed.NewestAtTop` | NewestFirst, Order, Reverse, Descending |

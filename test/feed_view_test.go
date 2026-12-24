@@ -2,6 +2,7 @@ package webui_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"sync"
@@ -197,4 +198,41 @@ func TestAFeedThatCannotBeDrawnIsACompileError(t *testing.T) {
 			refuses(t, editorErrors(t, tc.body), tc.names...)
 		})
 	}
+}
+
+func TestAnActionOfAFeedIsLeftOutOfTheItemsThatItsGuardRefusesAndDrawnGreyedForThoseItDisables(t *testing.T) {
+	t.Parallel()
+
+	only := func(label string, no error) webui.Action[run] {
+		return webui.Action[run]{
+			Label: label,
+			Guard: func(_ context.Context, j run) error {
+				if j.Status != "waiting" {
+					return no
+				}
+				return nil
+			},
+			Run: func(context.Context, run) (webui.Outcome, error) { return webui.Success("x"), nil },
+		}
+	}
+	f := runFeed(runs)
+	f.Actions = []webui.Control[run]{only("Approve", errors.New("not waiting")), only("Hold", webui.Disabled("not waiting"))}
+	p := pageOf(t, editorApp(f), "/admin/e")
+	assert.Equal(t, len(p.ByRoleContaining("button", "Approve")), 1) // only the item that waits has it
+	assert.Equal(t, len(p.ByRoleContaining("button", "Hold")), 3)    // the others have it greyed
+}
+
+func TestTheStepsOfAFeedAreBehindADisclosureThatIsClosedUnlessStepsOpenSaysOtherwise(t *testing.T) {
+	t.Parallel()
+
+	f := runFeed(runs)
+	closed := serve(editorApp(f), http.MethodGet, "/admin/e").Body.String()
+	assert.Equal(t, strings.Count(closed, `<details class="steps-box"`), 2) // an item with no steps has none
+	assert.False(t, strings.Contains(closed, `<details class="steps-box" data-keep="p-j1-steps" open`))
+	assert.Contains(t, closed, "2 steps")
+	assert.Contains(t, closed, "3 steps")
+
+	f.StepsOpen = true
+	open := serve(editorApp(f), http.MethodGet, "/admin/e").Body.String()
+	assert.Contains(t, open, `data-keep="p-j1-steps" open`)
 }

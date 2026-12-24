@@ -244,6 +244,7 @@ var JobLog = webui.Page[webui.None]{
 		Time:         JobStarted,
 		Key:          func(j JobRun) string { return j.ID },
 		Steps:        func(j JobRun) []JobStep { return j.Steps },
+		StepsOpen:    true, // a log is read by its steps, so they are open; the release timeline leaves them behind a disclosure
 		StepHeadline: StepName,
 		StepBadge:    StepOutcome,
 		StepTime:     StepEnded,

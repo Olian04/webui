@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -146,7 +147,7 @@ func eventDecision(label string, role webui.Role, set func(*AlertEvent)) webui.A
 				return err
 			}
 			if e.Acked || e.Silenced {
-				return webui.Disabled("It has been dealt with")
+				return errors.New("dealt with") // an error that is not Disabled leaves the button out of this item; Disabled would draw it, greyed
 			}
 			return nil
 		},

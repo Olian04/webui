@@ -59,6 +59,7 @@ type Items struct {
 	// reached below, and without it the loaded items are shown in reverse, the latest at the bottom, and the older ones are reached above. DaySeparators says that a rule with the day in it is
 	// drawn where the day changes between two neighbours that have a Time.
 	NewestAtTop   bool
+	StepsOpen     bool // the steps of an item are drawn open: they are behind a disclosure that is closed otherwise
 	DaySeparators bool
 
 	// Sequence says the items are read in order, one after the other, as a feed is, and not browsed as a set of cards. Steps are what an item of a sequence holds, in order: nil for none.

@@ -12,9 +12,9 @@ func TestTheAlertFeedIsTheNewestFirstWithAPictureATextAndARulePerDay(t *testing.
 	body := get(h, "/admin/alert-feed").Body.String()
 
 	assert.Equal(t, strings.Count(body, `class="item item-feed"`), 10) // a page
-	assert.Contains(t, body, `data-feed="top"`)                       // the newest is on top
-	assert.Contains(t, body, `class="feed-avatar"`)                   // the device's picture, from this site
-	assert.Contains(t, body, `class="md"`)                            // and a text with markup
+	assert.Contains(t, body, `data-feed="top"`)                        // the newest is on top
+	assert.Contains(t, body, `class="feed-avatar"`)                    // the device's picture, from this site
+	assert.Contains(t, body, `class="md"`)                             // and a text with markup
 	assert.True(t, strings.Count(body, `role="separator"`) >= 1)
 	assert.Contains(t, body, "alert-feed.pages=2") // and the way to the earlier ones
 	assert.Contains(t, body, "data-refresh-after") // while a new alert arrives on its own

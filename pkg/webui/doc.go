@@ -952,7 +952,8 @@
 // pages that are shown in one window, and a [CursorLoader] is asked for one page after the other, from the first, following the cursor each gave: a Load per page shown, and at most 20 pages. A poll
 // asks for the same address, so it has the same pages, and it is a Load per page each time: a feed that is long and live wants a Loader that is cheap, or a cache of the app's.
 //
-// Steps are what belongs to an item, in order, drawn under it: a job and the calls it made, a deploy and its stages. A Feed[M, S] has a Steps from an item to its steps, and the fields whose
+// The steps of an item are behind a disclosure that is closed, which says how many there are and a dot for each, in the tone of its status; StepsOpen draws them open, and script keeps what a reader
+// opened or closed when the panel is replaced. Steps are what belongs to an item, in order, drawn under it: a job and the calls it made, a deploy and its stages. A Feed[M, S] has a Steps from an item to its steps, and the fields whose
 // names begin with Step are the accessors that read one step (StepHeadline, StepBadge, StepMeta), so a step is shown as an item's headline and facts are, and a Feed with Steps is a list of
 // lists. A Feed that has no steps names None as its S. Calls that ran side by side are the steps of an item that says so. A step is one level and has no steps or buttons of its own: what a
 // visitor can do is done to the item.

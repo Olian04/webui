@@ -100,6 +100,7 @@ type itemsSpec[M any] struct {
 	body          Accessor[M]
 	newestAtTop   bool
 	daySeparators bool
+	stepsOpen     bool
 }
 
 func (c Cards[M]) spec() itemsSpec[M] {
@@ -262,7 +263,7 @@ func (s itemsSpec[M]) lower(at ir.Pos) ir.Node {
 		f := fieldOf[M](s.body, "bd")
 		n.Body = &f
 	}
-	n.NewestAtTop, n.DaySeparators = s.newestAtTop, s.daySeparators
+	n.NewestAtTop, n.DaySeparators, n.StepsOpen = s.newestAtTop, s.daySeparators, s.stepsOpen
 	if s.image.Load != nil {
 		f := s.image.lowerAccessor("i")
 		n.Image = &f

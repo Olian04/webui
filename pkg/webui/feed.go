@@ -85,6 +85,11 @@ type Feed[M, S any] struct {
 	// is shown. It needs Time to be a [Time] or an [OptionalTime]; an item that has no time has no separator and does not end a run of a day.
 	DaySeparators bool
 
+	// StepsOpen draws the steps of every item open. They are behind a disclosure otherwise, which is closed and says how many steps there are and how each came out (a dot for each, in the
+	// tone of its badge), so that a feed of many items is read at the head of each and a reader opens the steps they want. It works without script, and script keeps what a reader opened (or
+	// closed) when the panel is replaced. It does nothing for a Feed that has no Steps.
+	StepsOpen bool
+
 	// Steps returns the steps of an item, all of them, in the order they are shown, drawn under it: the calls that a job made, the stages of a deploy, the checks of a run. A nil or empty
 	// slice is an item that has none, and a nil Steps is a Feed that has none, which names [None] as its S and sets no field that begins with Step. A step is one level: it has no steps of
 	// its own, and no buttons; what a visitor can do is done to the item.
@@ -115,7 +120,7 @@ func (f Feed[M, S]) spec() itemsSpec[M] {
 	spec := itemsSpec[M]{
 		what: "Feed", title: f.Title, id: f.ID, desc: f.Description, head: f.HeadActions, loader: f.Loader,
 		headline: f.Headline, open: f.Open, actions: f.Actions, key: f.Key, meta: f.Meta, badge: f.Badge,
-		sequence: true, time: f.Time, body: f.Body, image: f.Image, newestAtTop: f.NewestAtTop, daySeparators: f.DaySeparators,
+		sequence: true, time: f.Time, body: f.Body, image: f.Image, newestAtTop: f.NewestAtTop, daySeparators: f.DaySeparators, stepsOpen: f.StepsOpen,
 	}
 	if f.Steps != nil {
 		spec.steps = stepsSpec[M, S]{load: f.Steps, headline: f.StepHeadline, badge: f.StepBadge, time: f.StepTime, meta: f.StepMeta, detail: f.StepDetail}

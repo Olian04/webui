@@ -132,6 +132,7 @@ type StepProps struct {
 	Detail      templ.Component   // nil for none
 	DetailLabel string
 	DetailID    string
+	Tone        Tone // the tone of its badge, which colours its dot
 }
 
 // FeedItemProps is one item of a feed: a headline, when it happened and a badge, small facts, a body of text, its steps in order, and buttons at the foot, nil for none. Key is its identity,
@@ -147,6 +148,10 @@ type FeedItemProps struct {
 	Body     templ.Component // nil for none
 	Steps    []StepProps
 	Actions  templ.Component
+
+	// StepsOpen draws the steps open; they are behind a disclosure otherwise, which StepsID names for script, so that a reader's choice is kept when the panel is replaced.
+	StepsOpen bool
+	StepsID   string
 }
 
 templ FeedItem(p FeedItemProps) {
@@ -177,43 +182,59 @@ templ FeedItem(p FeedItemProps) {
 				</div>
 			}
 			if len(p.Steps) > 0 {
-				<ol class="steps">
-					for i, st := range p.Steps {
-						<li class="step">
-							if len(p.Steps) > 1 {
-								<span class="step-n" aria-hidden="true">{ strconv.Itoa(i+1) }/{ strconv.Itoa(len(p.Steps)) }</span>
+				<details class="steps-box" data-keep={ p.StepsID } open?={ p.StepsOpen }>
+					<summary class="steps-sum">
+						<span class="steps-count">{ stepsCount(len(p.Steps)) }</span>
+						<span class="steps-dots" aria-hidden="true">
+							for _, st := range p.Steps {
+								<span class={ "step-dot", st.Tone.Class() }></span>
 							}
-							<div class="step-main">
-								<div class="item-head">
-									<span class="item-title">
-										@st.Headline
-									</span>
-									if st.Badge != nil {
-										@st.Badge
-									}
-									if st.Time != nil {
-										<span class="item-time">
-											@st.Time
+						</span>
+					</summary>
+					<ol class="steps">
+						for _, st := range p.Steps {
+							<li class="step">
+								<span class={ "step-dot", st.Tone.Class() } aria-hidden="true"></span>
+								<div class="step-main">
+									<div class="item-head">
+										<span class="item-title">
+											@st.Headline
 										</span>
+										if st.Badge != nil {
+											@st.Badge
+										}
+										if st.Time != nil {
+											<span class="item-time">
+												@st.Time
+											</span>
+										}
+									</div>
+									@itemMeta(st.Meta)
+									if st.Detail != nil {
+										<details class="step-detail" data-keep={ st.DetailID }>
+											<summary>{ st.DetailLabel }</summary>
+											<div class="step-detail-body">
+												@st.Detail
+											</div>
+										</details>
 									}
 								</div>
-								@itemMeta(st.Meta)
-								if st.Detail != nil {
-									<details class="step-detail" data-keep={ st.DetailID }>
-										<summary>{ st.DetailLabel }</summary>
-										<div class="step-detail-body">
-											@st.Detail
-										</div>
-									</details>
-								}
-							</div>
-						</li>
-					}
-				</ol>
+							</li>
+						}
+					</ol>
+				</details>
 			}
 			if p.Actions != nil {
 				@p.Actions
 			}
 		</div>
 	</li>
+}
+
+// stepsCount is what the closed disclosure of an item's steps says.
+func stepsCount(n int) string {
+	if n == 1 {
+		return "1 step"
+	}
+	return strconv.Itoa(n) + " steps"
 }

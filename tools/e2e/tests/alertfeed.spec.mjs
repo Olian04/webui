@@ -82,7 +82,9 @@ test('an alert is acknowledged from the feed, and the feed says so', async ({ pa
   const first = items(page).first();
   await first.getByRole('button', { name: /Acknowledge/ }).click();
   await expect(items(page).first()).toContainText('Acknowledged');
-  await expect(items(page).first().getByRole('button', { name: /Acknowledge/ })).toBeDisabled();
+  // The Guard is asked for each item: one that has been dealt with has no buttons, and the others still do.
+  await expect(items(page).first().getByRole('button')).toHaveCount(0);
+  await expect(items(page).nth(1).getByRole('button', { name: /Acknowledge/ })).toHaveCount(1);
 });
 
 test('the feed does not scroll a phone sideways', async ({ page }) => {
@@ -90,4 +92,16 @@ test('the feed does not scroll a phone sideways', async ({ page }) => {
   await page.goto('/admin/alert-feed');
   await expect(items(page).first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
+});
+
+test('the steps of a release are behind a disclosure that says how many there are, and a reader opens one', async ({ page }) => {
+  await page.goto('/admin/feed-examples?tabs.tab=releases');
+  const first = page.locator('ol.feed > li.item').first();
+  await expect(first.locator('summary.steps-sum')).toContainText('3 steps');
+  await expect(first.locator('li.step').first()).toBeHidden();
+  await first.locator('summary.steps-sum').click();
+  await expect(first.locator('li.step').first()).toBeVisible();
+  expect(await first.locator('summary.steps-sum .step-dot').count()).toBe(3); // a dot for each, in the tone of its result
+  await first.locator('details.step-detail summary').first().click();
+  await expect(first.locator('.step-detail-body').first()).toBeVisible();
 });

@@ -914,30 +914,99 @@ button.item-button {
     flex-basis: 100%;
   }
 }
-.steps {
-  list-style: none;
-  margin: 10px 0 0;
-  padding: 0 0 0 12px;
-  border-left: 2px solid var(--border-color);
+/* The steps of an item are behind a disclosure that says how many there are and how each came out, a dot each in the tone of its status, as the dot of an item is; open, they are a thread of
+   their own on a rail, a dot for each step, as the item has. */
+.steps-box {
+  margin-top: 8px;
 }
-.step {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  min-width: 0;
-  padding: 5px 0;
-}
-/* Where a step is in the run: 2/3. A step that is alone has none. */
-.step-n {
-  flex: none;
-  margin-top: 1px;
-  padding: 0 6px;
-  border: 1px solid var(--border-color);
+.steps-sum {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px 2px 4px;
   border-radius: var(--radius);
   color: var(--text-muted-color);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.6;
+  font-size: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.steps-sum::-webkit-details-marker {
+  display: none;
+}
+.steps-sum::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin: 0 2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+.steps-box[open] > .steps-sum::before {
+  transform: rotate(45deg);
+}
+.steps-sum:hover {
+  background: var(--hover-color);
+  color: var(--text-color);
+}
+.steps-sum:focus-visible {
+  outline: 2px solid var(--accent-color);
+}
+.steps-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+.step-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-faint-color);
+}
+.step-dot.tone-ok {
+  background: var(--success-color);
+}
+.step-dot.tone-warn {
+  background: var(--warning-color);
+}
+.step-dot.tone-bad {
+  background: var(--danger-color);
+}
+.steps {
+  position: relative;
+  list-style: none;
+  margin: 6px 0 0 6px;
+  padding: 0;
+}
+.step {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 4px 0 6px;
+}
+/* The rail of the steps, behind their dots, from the first to the last. */
+.step::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--border-color);
+}
+.step:first-child::before {
+  top: 12px;
+}
+.step:last-child::before {
+  bottom: calc(100% - 12px);
+}
+.step > .step-dot {
+  position: relative;
+  margin-top: 6px;
+  box-shadow: 0 0 0 3px var(--surface-color);
 }
 .step-main {
   min-width: 0;
@@ -945,26 +1014,20 @@ button.item-button {
 }
 .step .item-head {
   flex-wrap: nowrap;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
 }
 .step .item-title {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   font-size: 13px;
   font-weight: 500;
 }
-/* What a step came to is set back from its headline on a shade of its own, behind an arrow, as a result under what asked for it. */
+.step .item-time {
+  margin-left: auto;
+}
 .step .item-meta {
-  margin-top: 6px;
-  padding: 4px 8px;
-  border-radius: var(--radius);
-  background: var(--hover-color);
+  margin-top: 1px;
 }
-.step .item-meta::before {
-  content: '\21b3';
-  color: var(--text-faint-color);
-}
-/* When it happened, at the right of the head before the status: quiet, and as wide as its text so that the title keeps the rest. */
+/* When it happened, at the far end of the head: quiet, and as wide as its text so that the title keeps the rest. */
 .item-time {
   flex: none;
   color: var(--text-muted-color);
@@ -972,24 +1035,48 @@ button.item-button {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* What a step produced is behind a disclosure that is closed: a line that says what is in it, and the output set back below it when it is opened. */
+/* What a step produced is behind a disclosure that is closed: a chevron and its label, and the output set back below it in a quiet box when it is opened. */
 .step-detail {
-  margin-top: 6px;
+  margin-top: 4px;
 }
 .step-detail > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   cursor: pointer;
+  list-style: none;
   color: var(--text-muted-color);
   font-size: 12px;
 }
-/* The output sets itself back as a block when it is code, which has a frame of its own; a text has none and is as wide as its place. */
+.step-detail > summary::-webkit-details-marker {
+  display: none;
+}
+.step-detail > summary::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+.step-detail[open] > summary::before {
+  transform: rotate(45deg);
+}
+.step-detail > summary:hover {
+  color: var(--text-color);
+}
 .step-detail-body {
-  margin-top: 4px;
-  padding: 1px; /* what the box scrolls is not cut at its edge: a code block's border is on it */
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--hover-color);
   max-height: 16rem;
   overflow: auto;
   font-size: 12.5px;
   overflow-wrap: anywhere;
 }
+
 
 /* the app's menu: the button in the top bar and the list of its own links behind it */
 .menu {

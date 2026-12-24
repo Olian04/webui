@@ -38,6 +38,9 @@ const (
 	TonePrimary
 )
 
+// Class is the class that a thing drawn in this tone carries, as a badge does.
+func (t Tone) Class() string { return t.badge() }
+
 func (t Tone) badge() string {
 	switch t {
 	case TonePrimary, ToneOK:
