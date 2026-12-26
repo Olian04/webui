@@ -126,7 +126,7 @@ func TestAnEditorBesideOtherPanelsStillLinksTheEditor(t *testing.T) {
 			}},
 			Columns: []webui.Accessor[Device]{formID},
 		},
-		webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: snippetView, Language: lang.JSON},
+		webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: codeIn(snippetView, lang.JSON)},
 	}}
 	body := serve(webui.App{Pages: webui.Pages{declared}}.MustCompile("/admin"), http.MethodGet, "/admin/p").Body.String()
 	assert.Contains(t, body, `<script type="module" src="/admin/_webui/monaco/code-`)

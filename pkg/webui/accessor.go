@@ -561,6 +561,9 @@ type accessorSite struct {
 
 	// first is the first accessor of the list, and nested one that is inside a Group: they are what a place needs of an accessor that the accessor's own type does not say.
 	first, nested bool
+
+	// editor is the content of an Editor: a Code there is the editor of a panel, so its language is the code editor's whether or not it is edited, and a height or a help has no place.
+	editor bool
 }
 
 func validateAccessors[M any](v *viewValidator, accs []Accessor[M], site accessorSite) {

@@ -304,7 +304,7 @@ func TestAPageWithAnEditorAndAHeadRequestAreNotSentAsTheyAreBuilt(t *testing.T) 
 
 	h := streamApp(webui.Stack{
 		delayedTable("Slow", 120*time.Millisecond),
-		webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: snippetView, Language: lang.JSON},
+		webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: codeIn(snippetView, lang.JSON)},
 	})
 	rec := newStreamRecorder()
 	get(h, rec, "/admin/p")

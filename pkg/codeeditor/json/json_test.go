@@ -16,16 +16,15 @@ import (
 type doc struct{ Text string }
 
 func app(language lang.Language, editable bool) http.Handler {
-	text := webui.String[doc]{Label: "Text", Load: func(d doc) string { return d.Text }}
+	text := webui.Code[doc]{Label: "Text", Load: func(d doc) string { return d.Text }, Language: language}
 	var submit webui.Action[doc]
 	if editable {
 		text.Store = func(d *doc, v string) { d.Text = v }
 		submit.Run = func(context.Context, doc) (webui.Outcome, error) { return webui.Success("Saved"), nil }
 	}
 	return webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/e", View: webui.Editor[doc]{
-		Title: "Doc", Language: language, Content: text, Submit: submit,
-		Load: func(context.Context) (doc, webui.Loaded) { return doc{Text: "{}"}, webui.Ready() },
-	}}}}.MustCompile("/admin")
+		Title: "Doc", Content: text, Submit: submit,
+		Load: func(context.Context) (doc, webui.Loaded) { return doc{Text: "{}"}, webui.Ready() }}}}}.MustCompile("/admin")
 }
 
 func get(h http.Handler, target string) *httptest.ResponseRecorder {

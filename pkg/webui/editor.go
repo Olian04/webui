@@ -12,7 +12,7 @@ import (
 )
 
 // Editor is a panel that shows one text of a model in a code editor: with syntax
-// highlighting for its [lang.Language], line numbers, search, and what a code editor has.
+// highlighting for the language of its Content, line numbers, search, and what a code editor has.
 // With a Store on its Content it edits the text and saves it, like a [Form]; without
 // one it is a viewer of the text, with the same highlighting and no way to change it.
 //
@@ -43,18 +43,12 @@ type Editor[M any] struct {
 	// text is applied to it, as with a [Form].
 	Load func(ctx context.Context) (M, Loaded)
 
-	// Content is the text: Load reads it, and Store, if there is one, writes what was
-	// saved. Without Store the editor is a viewer. Its Label names the editor to a
-	// screen reader and to a [FieldError], and its Rules apply to what is saved: use
-	// MaxLen to bound it.
-	Content String[M]
-
-	// Language is the language of the text, such as lang.JSON (in [github.com/Olian04/webui/pkg/lang]). It is plain text by
-	// default.
-	Language lang.Language
-
-	// Context is what the editor's language service is given besides the text, for the
-	// languages that can use it: TypeScript and JavaScript, and JSON. It is one folder, such
+	// Content is the text, and what it is written in: Load reads it, and Store, if there is
+	// one, writes what was saved. Without Store the editor is a viewer. Its Label names the editor to a
+	// screen reader and to a [FieldError], its Rules apply to what is saved (use MaxLen to bound it), and
+	// its Language is the language of the text, such as lang.JSON (in [github.com/Olian04/webui/pkg/lang]),
+	// which is plain text when left out. Its Context is what the editor's language service is given besides the
+	// text, for the languages that can use it: TypeScript and JavaScript, and JSON. It is one folder, such
 	// as an embedded one, with a directory for each language it gives context to, and an
 	// editor reads only the directory named for its own Language:
 	//
@@ -83,7 +77,10 @@ type Editor[M any] struct {
 	// A page's TypeScript service is one program, so the editors of one page share their
 	// Context: two of them may not give one file two texts. JSON schemas are each their
 	// own editor's.
-	Context fs.FS
+	//
+	// An Editor is as tall as the window, so Rows is refused, and it has no label beside
+	// which a Help is shown, so that is refused too.
+	Content Code[M]
 
 	// Submit is what saving does, as a [Form]'s is: its Guard decides who may save, and
 	// a visitor it refuses sees the text as a viewer does. It is required with a Store
@@ -100,9 +97,7 @@ func (e Editor[M]) validateView(v *viewValidator) {
 	validateHeadActions(v, "Editor", e.HeadActions)
 	needEditor(v, "an Editor")
 	needLoad(v, "an Editor", e.Load != nil)
-	validateAccessors(v, []Accessor[M]{e.Content}, accessorSite{where: "Editor.Content", uniqueLbl: true})
-	validateLanguage(v, "Editor", e.Language)
-	validateContext(v, "Editor.Context", "Content", e.Context, e.Language, e.editable())
+	e.Content.validateAccessor(v, "Editor.Content", accessorSite{where: "Editor.Content", uniqueLbl: true, editor: true}, map[string]bool{})
 	switch {
 	case e.editable() && e.Submit.Run == nil:
 		v.add(ErrMissing, "an Editor with a Store has no Submit.Run", "Set Submit.Run to say what saving does, or remove Content.Store to make it a viewer.")
@@ -118,7 +113,8 @@ func (e Editor[M]) slot() placed { return placed{view: e} }
 func (e Editor[M]) lowerView(at ir.Pos) ir.Node {
 	f := Form[M]{Title: e.Title, Description: e.Description, Load: e.Load, Fields: []Accessor[M]{e.Content}, Submit: e.Submit, HeadActions: e.HeadActions}
 	out := f.lowerView(at).(*ir.Form)
-	out.Editor = &ir.Editor{Language: editorID(e.Language), Service: editorService(e.Language), Context: lowerContext(e.Context, e.Language)}
+	out.Editor = e.Content.editor()
+	out.Fields[0].Code = nil // the panel is the editor: the field is not one besides it
 	return out
 }
 

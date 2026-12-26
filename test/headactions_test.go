@@ -31,7 +31,7 @@ func headKinds(head []webui.ToolbarItem) map[string]webui.View {
 		"Table":    webui.Table[Device]{Title: "Things", HeadActions: head, Loader: devices, Columns: []webui.Accessor[Device]{id}},
 		"Cards":    webui.Cards[Device]{Title: "Things", HeadActions: head, Loader: devices, Headline: id},
 		"Form":     webui.Form[snippet]{Title: "Things", HeadActions: head, Load: loadSnippet, Fields: []webui.Accessor[snippet]{snippetView}},
-		"Editor":   webui.Editor[snippet]{Title: "Things", HeadActions: head, Load: loadSnippet, Content: snippetView, Language: lang.JSON},
+		"Editor":   webui.Editor[snippet]{Title: "Things", HeadActions: head, Load: loadSnippet, Content: codeIn(snippetView, lang.JSON)},
 		"Diff":     webui.Diff[snippet]{Title: "Things", HeadActions: head, Load: loadSnippet, Original: snippetOld, Modified: snippetView},
 		"Document": webui.Document[handbook]{Title: "Things", HeadActions: head, Load: func(context.Context) (handbook, webui.Loaded) { return handbook{Text: "hi"}, webui.Ready() }, Content: handbookText},
 		"Calendar": webui.Calendar[release]{Title: "Things", HeadActions: head, Load: src.load, Date: releaseWhen, Today: midSeptember},

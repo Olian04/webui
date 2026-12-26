@@ -79,10 +79,9 @@ func TestACodeFieldAndAnEditorHandTheScriptTheSameTextarea(t *testing.T) {
 	start := regexp.MustCompile(`<textarea[^>]*>`)
 	code := start.FindString(serve(codeForm(nil, nil, snippetCode(nil)), http.MethodGet, "/admin/e").Body.String())
 	editor := start.FindString(serve(editorApp(webui.Editor[snippet]{
-		Title: "Snippets", Load: loadSnippet, Language: lang.JSON,
-		Content: webui.String[snippet]{Label: "Snippet", Load: func(s snippet) string { return s.Text }, Store: func(s *snippet, v string) { s.Text = v }, Required: true, Rules: webui.StringRules{MaxLen: 40}},
-		Submit:  webui.Action[snippet]{Run: func(context.Context, snippet) (webui.Outcome, error) { return webui.Success("Saved"), nil }},
-	}), http.MethodGet, "/admin/e").Body.String())
+		Title: "Snippets", Load: loadSnippet,
+		Content: webui.Code[snippet]{Label: "Snippet", Load: func(s snippet) string { return s.Text }, Store: func(s *snippet, v string) { s.Text = v }, Required: true, Rules: webui.StringRules{MaxLen: 40}, Language: lang.JSON},
+		Submit:  webui.Action[snippet]{Run: func(context.Context, snippet) (webui.Outcome, error) { return webui.Success("Saved"), nil }}}), http.MethodGet, "/admin/e").Body.String())
 	assert.True(t, code != "")
 	assert.Equal(t, code, editor)
 }
@@ -202,8 +201,7 @@ func TestCodeThatIsEditedOrReadHasADialogThatHoldsItOnce(t *testing.T) {
 
 	// An Editor panel is drawn by the same function, so it has the same.
 	body = serve(editorApp(webui.Editor[snippet]{
-		Title: "Snippets", Load: loadSnippet, Language: lang.JSON, Content: snippetView,
-	}), http.MethodGet, "/admin/e").Body.String()
+		Title: "Snippets", Load: loadSnippet, Content: codeIn(snippetView, lang.JSON)}), http.MethodGet, "/admin/e").Body.String()
 	assert.Contains(t, body, `command="show-modal"`)
 	assert.Contains(t, body, `<dialog id="p-f0-full" class="code-full"`)
 }

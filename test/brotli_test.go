@@ -167,7 +167,7 @@ func TestAStreamedPageIsGzippedForAClientThatTakesBrotliToo(t *testing.T) {
 func TestTheEditorsFilesAreSentInBrotliAndTheCopiesAreNotFilesOfTheirOwn(t *testing.T) {
 	t.Parallel()
 
-	h := editorApp(webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: snippetView, Language: lang.JSON})
+	h := editorApp(webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: codeIn(snippetView, lang.JSON)})
 	body := serve(h, http.MethodGet, "/admin/e").Body.String()
 	var files []string
 	for _, m := range monacoLinks.FindAllStringSubmatch(body, -1) {

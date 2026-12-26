@@ -16,11 +16,11 @@ func sampleEditor(title string, l lang.Language, text string) webui.Editor[Sampl
 	return webui.Editor[Sample]{
 		Title: title,
 		Load:  func(context.Context) (Sample, webui.Loaded) { return Sample{Text: text}, webui.Ready() },
-		Content: webui.String[Sample]{
-			Label: title,
-			Load:  func(s Sample) string { return s.Text },
+		Content: webui.Code[Sample]{
+			Label:    title,
+			Load:     func(s Sample) string { return s.Text },
+			Language: l,
 		},
-		Language: l,
 	}
 }
 

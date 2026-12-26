@@ -665,17 +665,16 @@
 //
 // An [Editor] shows one text of a model in a code editor, Monaco, the editor of VS
 // Code, with syntax highlighting for its [lang.Language] and everything a code editor has.
-// Its Content is a [String]: with a Store the editor edits the text and saves it with
+// Its Content is a [Code], which also says what the text is written in: with a Store the editor edits the text and saves it with
 // its Submit, as a [Form] does, and without one it is a viewer. A [Diff] shows what
 // changed between two texts, side by side when the page is wide enough, and only
 // reads.
 //
 //	webui.Editor[Config]{
-//		Title:    "Configuration",
-//		Load:     loadConfig,
-//		Content:  ConfigText,
-//		Language: lang.YAML,
-//		Submit:   webui.Action[Config]{Run: saveConfig},
+//		Title:   "Configuration",
+//		Load:    loadConfig,
+//		Content: ConfigText, // a webui.Code[Config] with Language: lang.YAML
+//		Submit:  webui.Action[Config]{Run: saveConfig},
 //	}
 //
 // The editor is the files of pkg/codeeditor, which a program that has an Editor or a [Diff]
@@ -702,14 +701,14 @@
 // a viewer, a visitor whose Submit Guard refuses them, and every [Diff] are
 // highlighted only, so no service is sent for text that cannot change.
 //
-// A service can be told more than the text. An editor's Context is a folder, usually
+// A service can be told more than the text. The Context of an editor's Content is a folder, usually
 // embedded, with a directory for each language it gives context to: the declaration files
 // of the types the text may use, and compiler options, for TypeScript, and a schema for JSON.
 //
 //	//go:embed context
 //	var files embed.FS // context/typescript/env.d.ts, context/json/schema.json
 //
-//	webui.Editor[Rule]{ /* ... */ Language: lang.TypeScript, Context: files }
+//	webui.Code[Rule]{ /* ... */ Language: lang.TypeScript, Context: files } // the Content of an Editor
 //
 // An editor reads the directory named for its own language, which can hold a tsconfig.json
 // (only its compilerOptions are read), *.d.ts files at any depth, such as the types of a
