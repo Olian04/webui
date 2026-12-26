@@ -17,12 +17,14 @@ type Rule struct{ Source string }
 // own, so it checks the types as you type: the errors below are not marked by the library, and
 // fixing one removes it.
 var (
-	RuleSource = webui.String[Rule]{
+	RuleSource = webui.Code[Rule]{
 		Label:    "Paging rule",
 		Load:     func(r Rule) string { return r.Source },
 		Store:    func(r *Rule, v string) { r.Source = v },
 		Required: true,
 		Rules:    webui.StringRules{MaxLen: 64 << 10},
+		Language: lang.TypeScript,
+		Context:  editorContext,
 	}
 
 	RuleEditor = webui.Editor[Rule]{
@@ -30,9 +32,7 @@ var (
 		Description: "An Editor in TypeScript. With the language service imported, the types are checked as you type: this text has three errors to find and fix, and completion and hover work as in an IDE. Signal, Rule, rules and pageOnCall are not declared here: they come from the editor's Context, as do the compiler options (strict, no DOM).",
 		Load:        func(context.Context) (Rule, webui.Loaded) { return Rule{Source: service.Rule()}, webui.Ready() },
 
-		Content:  RuleSource,
-		Language: lang.TypeScript,
-		Context:  editorContext,
+		Content: RuleSource,
 		Submit: webui.Action[Rule]{
 			Guard: canEdit[Rule],
 			Run: func(_ context.Context, r Rule) (webui.Outcome, error) {

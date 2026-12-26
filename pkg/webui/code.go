@@ -82,6 +82,10 @@ func (a Code[M]) validateAccessor(v *viewValidator, at string, site accessorSite
 		return
 	}
 	validateValue(v, at, site, seen, a.Label, a.Load == nil, "func(M) string, returning the code")
+	if site.editor {
+		a.validateInEditor(v, at)
+		return
+	}
 	if a.Rows < 0 {
 		v.add(ErrOutOfRange, fmt.Sprintf("%s.Rows is %d", at, a.Rows), fmt.Sprintf("Use a number of lines, or 0 for the default of %d.", ir.DefaultCodeRows))
 	}
@@ -107,6 +111,33 @@ func (a Code[M]) validateAccessor(v *viewValidator, at string, site accessorSite
 	validateContext(v, at+".Context", "the Code", a.Context, a.Language, true)
 }
 
+// validateInEditor is validateAccessor for the Content of an Editor: the text is edited or read in the code editor of the panel, so its language is one that the code editor highlights, with a Store or without, and
+// the panel's height is the window's, so Rows says nothing, and a Help has no label beside which to be shown.
+func (a Code[M]) validateInEditor(v *viewValidator, at string) {
+	if a.Rows != 0 {
+		v.add(ErrConflict, at+".Rows is set in an Editor", "An Editor is as tall as the window; Rows is the height of a Code in a form field. Remove it.")
+	}
+	if a.Help != "" {
+		v.add(ErrConflict, at+".Help is set in an Editor", "An Editor has no label beside which a help is shown. Say it in the Description of the Editor, and remove Help.")
+	}
+	validateLanguage(v, at, a.Language)
+	if a.Store == nil {
+		if a.Required || a.Rules != (StringRules{}) {
+			v.add(ErrConflict, at+" has Required or Rules but no Store", "They limit what is saved, and an Editor that only reads saves nothing: remove them, or add a Store.")
+		}
+		validateContext(v, at+".Context", "the Code", a.Context, a.Language, false)
+		return
+	}
+	validateTextRules(v, at, a.Rules)
+	validateTextAreaRules(v, at, "edited as code", a.Rules)
+	validateContext(v, at+".Context", "the Code", a.Context, a.Language, true)
+}
+
+// editor is what makes the text of this Code a code editor: its language, the service that covers it, and what the service is given besides the text.
+func (a Code[M]) editor() *ir.Editor {
+	return &ir.Editor{Language: editorID(a.Language), Service: editorService(a.Language), Context: lowerContext(a.Context, a.Language)}
+}
+
 func (a Code[M]) lowerAccessor(name string) ir.Field {
 	f := head(name, a.Label, ir.KindString)
 	f.Display = ir.DisplayCode
@@ -116,7 +147,7 @@ func (a Code[M]) lowerAccessor(name string) ir.Field {
 		f.Rules, f.Multiline = lowerStringRules(a.Rules, a.Required), true
 		f.Set = setter(a.Store, func(raw string) (string, error) { return raw, nil })
 		f.Unset = unsetter(a.Store)
-		f.Code = &ir.Editor{Language: editorID(a.Language), Service: editorService(a.Language), Context: lowerContext(a.Context, a.Language)}
+		f.Code = a.editor()
 	}
 	return f
 }

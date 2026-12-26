@@ -53,8 +53,8 @@ into existence, and nothing is configured twice.
 | `Markdown` | A value that is markdown, set as markup in a read-only field of a form (the `.md` article of a `Document`, inside the field) and as its text, cut to its first lines, in a table cell. Refused where a line is shown. |
 | `Code` | A value that is code, coloured by the server as its language says, on a backdrop, with its lines as written: code that is read (a table cell, a read-only field, an item, a card) is the code when it fits its place and otherwise a summary and a button that opens it in a dialog (it chooses by its width and its lines, with no script, and has no scrollbar; a cell's limit is 3 lines, elsewhere `Rows`, 8 if unset, a placeholder); with a `Store`, in a form, the code editor of an `Editor` inside the field at least `Rows` lines (with `Required`, `Rules`, `Context`), taller where a form that is stretched has height to give; the editor has a button that opens it in a large modal (one `<dialog>` drawn in place while closed); sorted, filtered and exported as its text |
 | `Trend` | A figure's shape and how much it moved, in a cell or a read-only field: a change with an arrow and its sign, in three digits, in green or red by whether the way it moved is the good one, and a small line chart of a list of numbers as an SVG with its values in words as its name; sorted and filtered by the change |
-| `Editor.Language`, `Diff.Language` | The highlighting of the text, and for an editor that can be edited the language service that may be loaded for it |
-| `Editor.Context` | What an editable editor's language service is given besides the text, as files the page names by address and the browser fetches |
+| `Editor.Content`'s `Language`, `Diff.Language` | The highlighting of the text, and for an editor that can be edited the language service that may be loaded for it |
+| `Editor.Content`'s `Context` | What an editable editor's language service is given besides the text, as files the page names by address and the browser fetches |
 | `Markdown.TrustedOrigins` | The origins a picture in the text is drawn from, and the only ones the page's content security policy lets the browser fetch from; any other picture is a link |
 | `Table.Export` | *Export* with two small links, CSV and JSON, in the footer: every row the sort and the filters keep, not the page on screen |
 | `Form.Title` / `Table.Title`, `Description` | The panel header text, and an information icon whose popover shows the description on hover and on focus |
@@ -331,7 +331,7 @@ shows the range without a total and the *Next* button cannot be pre-disabled.
 ### `Editor` → a panel with a code editor
 
 One panel. Header carries the title and description. The body is a code editor with the
-`Language`'s highlighting, line numbers and search; with a `Store` on `Content` the editor edits
+language's of the `Content` (a `Code`) highlighting, line numbers and search; with a `Store` on `Content` the editor edits
 the text and the footer carries *Save*, as a `Form`'s does, and without one it is a viewer and
 has no footer. The text is saved through the same pipeline as a form: parse, `Rules`, `Store`,
 `Guard`, `Run`. `Content`'s `MaxLen` is the bound on the text, and a refused text is shown back as it

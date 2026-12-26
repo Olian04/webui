@@ -3,6 +3,7 @@ package webui_test
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -32,6 +33,19 @@ var (
 	snippetOld  = webui.String[snippet]{Label: "Before", Load: func(s snippet) string { return s.Before }}
 )
 
+// plain, codeIn and codeWith are a text as the Content of an Editor: the text of a String, in no language, in one, and in one with a Context.
+func plain(s webui.String[snippet]) webui.Code[snippet] { return codeIn(s, lang.Language(0)) }
+
+func codeIn(s webui.String[snippet], l lang.Language) webui.Code[snippet] {
+	return webui.Code[snippet]{Label: s.Label, Load: s.Load, Store: s.Store, Required: s.Required, Rules: s.Rules, Language: l}
+}
+
+func codeWith(s webui.String[snippet], l lang.Language, ctx fs.FS) webui.Code[snippet] {
+	c := codeIn(s, l)
+	c.Context = ctx
+	return c
+}
+
 func loadSnippet(context.Context) (snippet, webui.Loaded) {
 	return snippet{Text: "{\"a\": 1,\n\"b\": 2}\n", Before: "{\"a\": 1}\n"}, webui.Ready()
 }
@@ -56,12 +70,11 @@ func TestAnEditorWithAStoreIsATextBoxThatSavesLikeAForm(t *testing.T) {
 
 	var saved string
 	h := editorApp(webui.Editor[snippet]{
-		Title: "Config", Load: loadSnippet, Content: snippetText, Language: lang.JSON,
+		Title: "Config", Load: loadSnippet, Content: codeIn(snippetText, lang.JSON),
 		Submit: webui.Action[snippet]{Run: func(_ context.Context, s snippet) (webui.Outcome, error) {
 			saved = s.Text
 			return webui.Success("Saved"), nil
-		}},
-	})
+		}}})
 
 	body := serve(h, http.MethodGet, "/admin/e").Body.String()
 	p := page.Parse(t, body)
@@ -91,7 +104,7 @@ func TestAnEditorWithAStoreIsATextBoxThatSavesLikeAForm(t *testing.T) {
 func TestAnEditorWithNoStoreIsAViewerAndHasNoSaveButton(t *testing.T) {
 	t.Parallel()
 
-	h := editorApp(webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: snippetView, Language: lang.JSON})
+	h := editorApp(webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: codeIn(snippetView, lang.JSON)})
 	p := pageOf(t, h, "/admin/e")
 	assert.True(t, len(p.ByAllText(`"a": 1,`)) > 0) // the text is shown
 	_, editable := p.Field("f0")
@@ -103,12 +116,11 @@ func TestAnEditorWhoseGuardRefusesTheVisitorIsAViewerForThem(t *testing.T) {
 	t.Parallel()
 
 	h := editorApp(webui.Editor[snippet]{
-		Title: "Config", Load: loadSnippet, Content: snippetText,
+		Title: "Config", Load: loadSnippet, Content: plain(snippetText),
 		Submit: webui.Action[snippet]{
 			Guard: func(context.Context, snippet) error { return errors.New("read only for you") },
 			Run:   func(context.Context, snippet) (webui.Outcome, error) { return webui.Success("Saved"), nil },
-		},
-	})
+		}})
 	p := pageOf(t, h, "/admin/e")
 	assert.True(t, len(p.ByAllText(`"a": 1,`)) > 0) // the text is shown
 	_, editable := p.Field("f0")
@@ -122,9 +134,8 @@ func TestAnEditorPageIsOnlyGivenTheEditorsWorkerUnlessALanguageServiceIsImported
 	t.Parallel()
 
 	h := editorApp(webui.Editor[snippet]{
-		Title: "Config", Load: loadSnippet, Content: snippetText, Language: lang.JSON,
-		Submit: webui.Action[snippet]{Run: func(context.Context, snippet) (webui.Outcome, error) { return webui.Success("Saved"), nil }},
-	})
+		Title: "Config", Load: loadSnippet, Content: codeIn(snippetText, lang.JSON),
+		Submit: webui.Action[snippet]{Run: func(context.Context, snippet) (webui.Outcome, error) { return webui.Success("Saved"), nil }}})
 	body := serve(h, http.MethodGet, "/admin/e").Body.String()
 	m := regexp.MustCompile(`<script id="webui-code" type="application/json">([^<]*)</script>`).FindStringSubmatch(body)
 	assert.True(t, m != nil)
@@ -146,11 +157,9 @@ func TestAnEditorPageTakesALargeBodyAndOtherPagesDoNot(t *testing.T) {
 
 	big := strings.Repeat("x", 2<<20)
 	eh := editorApp(webui.Editor[snippet]{
-		Title: "Config", Load: loadSnippet, Content: webui.String[snippet]{
-			Label: "Snippet", Load: func(s snippet) string { return s.Text }, Store: func(s *snippet, v string) { s.Text = v },
-		},
-		Submit: webui.Action[snippet]{Run: func(context.Context, snippet) (webui.Outcome, error) { return webui.Success("Saved"), nil }},
-	})
+		Title: "Config", Load: loadSnippet, Content: webui.Code[snippet]{
+			Label: "Snippet", Load: func(s snippet) string { return s.Text }, Store: func(s *snippet, v string) { s.Text = v }},
+		Submit: webui.Action[snippet]{Run: func(context.Context, snippet) (webui.Outcome, error) { return webui.Success("Saved"), nil }}})
 	assert.Equal(t, post(eh, "/admin/e", formValues("f0", big)).Code, http.StatusSeeOther)
 
 	fh := editorApp(webui.Form[snippet]{
@@ -165,11 +174,10 @@ func TestAFailingEditorLoadFailsThePanelAndNotThePage(t *testing.T) {
 	t.Parallel()
 
 	h := editorApp(webui.Editor[snippet]{
-		Title: "Config", Content: snippetView,
+		Title: "Config", Content: plain(snippetView),
 		Load: func(context.Context) (snippet, webui.Loaded) {
 			return snippet{}, webui.Failed(errors.New("disk secret-path unreadable"))
-		},
-	})
+		}})
 	body := serve(h, http.MethodGet, "/admin/e").Body.String()
 	assert.Contains(t, body, "Could not load")
 	assert.False(t, strings.Contains(body, "secret-path"))
@@ -179,11 +187,11 @@ func TestAnEditorIsCheckedWhenTheAppCompiles(t *testing.T) {
 	t.Parallel()
 
 	run := func(context.Context, snippet) (webui.Outcome, error) { return webui.Success("Saved"), nil }
-	refuses(t, editorErrors(t, webui.Editor[snippet]{Content: snippetView}), "Editor", "Load")
-	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: snippetView, Language: lang.Language(9999)}), "9999", "not a language of package lang")
-	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: snippetView, Language: lang.Awk}), "Editor.Language", "\"awk\"", "server", "not highlighted by the code editor")
-	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: snippetText}), "Submit.Run")
-	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: snippetView, Submit: webui.Action[snippet]{Run: run}}), "Content", "Store")
+	refuses(t, editorErrors(t, webui.Editor[snippet]{Content: plain(snippetView)}), "Editor", "Load")
+	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: codeIn(snippetView, lang.Language(9999))}), "9999", "not a language of package lang")
+	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: codeIn(snippetView, lang.Awk)}), "Editor.Content.Language", "\"awk\"", "server", "not highlighted by the code editor")
+	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: plain(snippetText)}), "Submit.Run")
+	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: plain(snippetView), Submit: webui.Action[snippet]{Run: run}}), "Content", "Store")
 	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet}), "Content")
 }
 
@@ -194,7 +202,7 @@ func TestAnEditorTakesTheLanguagesOfOurOwnGrammarsAndTheApproximations(t *testin
 		lang.TOML: "toml", lang.Diff: "diff", lang.Makefile: "makefile", lang.Nginx: "nginx", lang.HTTP: "http", lang.TeX: "tex", lang.Haskell: "haskell",
 		lang.Terraform: "hcl", lang.Python2: "python", lang.SYSTEMD: "ini", lang.Vue: "html", lang.BashSession: "shell", lang.Elm: "haskell", lang.ERB: "html",
 	} {
-		editor := webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: snippetView, Language: l}
+		editor := webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: codeIn(snippetView, l)}
 		assert.Equal(t, len(pageOf(t, editorApp(editor), "/admin/e").ByAttr("data-language", id)), 1)
 		diff := webui.Diff[snippet]{Title: "Changes", Load: loadSnippet, Original: snippetOld, Modified: snippetView, Language: l}
 		assert.Equal(t, len(pageOf(t, editorApp(diff), "/admin/e").ByAttr("data-language", id)), 1) // MustCompile panics when the app is refused
@@ -202,7 +210,7 @@ func TestAnEditorTakesTheLanguagesOfOurOwnGrammarsAndTheApproximations(t *testin
 
 	// An approximation is highlighted as its relative and is given none of its language service: a Vue editor is not an HTML one.
 	save := func(context.Context, snippet) (webui.Outcome, error) { return webui.Success("Saved"), nil }
-	vue := editorApp(webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: snippetText, Language: lang.Vue, Submit: webui.Action[snippet]{Run: save}})
+	vue := editorApp(webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: codeIn(snippetText, lang.Vue), Submit: webui.Action[snippet]{Run: save}})
 	assert.False(t, strings.Contains(serve(vue, http.MethodGet, "/admin/e").Body.String(), `"html":`))
 }
 
@@ -253,7 +261,7 @@ func TestAFailingDiffLoadFailsThePanelAndNotThePage(t *testing.T) {
 func TestTheEditorAssetsAreImmutableGzippedAndNothingElseIsServed(t *testing.T) {
 	t.Parallel()
 
-	h := editorApp(webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: snippetView})
+	h := editorApp(webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: plain(snippetView)})
 	body := serve(h, http.MethodGet, "/admin/e").Body.String()
 	entry := regexp.MustCompile(`src="(/admin/_webui/monaco/code-[A-Z0-9]+\.js)"`).FindStringSubmatch(body)
 	assert.True(t, entry != nil)
@@ -285,7 +293,7 @@ func TestTheEditorAssetsAreImmutableGzippedAndNothingElseIsServed(t *testing.T) 
 func TestTheEditorsIconFontIsGzippedForAClientThatAcceptsIt(t *testing.T) {
 	t.Parallel()
 
-	h := editorApp(webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: snippetView}) // the font is linked by the stylesheet, which the editor page links
+	h := editorApp(webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: plain(snippetView)}) // the font is linked by the stylesheet, which the editor page links
 	fonts, err := filepath.Glob(filepath.Join("..", "pkg", "codeeditor", "editor", "assets", "codicon-*.ttf"))
 	assert.NoError(t, err)
 	assert.Equal(t, len(fonts), 1)
@@ -308,9 +316,8 @@ func TestARequiredEditorSaysWhatItNeedsInTheWordsOfTheServer(t *testing.T) {
 	t.Parallel()
 
 	h := editorApp(webui.Editor[snippet]{
-		Title: "Config", Load: loadSnippet, Content: snippetText, Language: lang.JSON,
-		Submit: webui.Action[snippet]{Run: func(context.Context, snippet) (webui.Outcome, error) { return webui.Success("Saved"), nil }},
-	})
+		Title: "Config", Load: loadSnippet, Content: codeIn(snippetText, lang.JSON),
+		Submit: webui.Action[snippet]{Run: func(context.Context, snippet) (webui.Outcome, error) { return webui.Success("Saved"), nil }}})
 	p := pageOf(t, h, "/admin/e")
 	box, _ := p.Field("f0")
 	assert.True(t, box.Required)
@@ -320,7 +327,7 @@ func TestARequiredEditorSaysWhatItNeedsInTheWordsOfTheServer(t *testing.T) {
 func TestTheEditorScriptLeavesTheEditorWithEscapeAndSaysHowAndSpeaksForTheControlItMakes(t *testing.T) {
 	t.Parallel()
 
-	h := editorApp(webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: snippetView})
+	h := editorApp(webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: plain(snippetView)})
 	body := serve(h, http.MethodGet, "/admin/e").Body.String()
 	entry := regexp.MustCompile(`src="(/admin/_webui/monaco/code-[A-Z0-9]+\.js)"`).FindStringSubmatch(body)
 	assert.True(t, entry != nil)
@@ -353,7 +360,7 @@ func (d *discard) WriteHeader(int)             {}
 // compressed once, and a request after the first costs the server little however large the file is. It is not run in parallel: what it measures is memory, which
 // anything else that runs would add to.
 func TestAnEditorFileIsCompressedOnceHoweverManyRequestsAskForIt(t *testing.T) {
-	h := editorApp(webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: snippetView})
+	h := editorApp(webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: plain(snippetView)})
 	worker := regexp.MustCompile(`"editor":"([^"]+)"`).FindStringSubmatch(serve(h, http.MethodGet, "/admin/e").Body.String()) // the largest of what it serves
 	assert.True(t, worker != nil)
 
@@ -375,4 +382,42 @@ func TestAnEditorFileIsCompressedOnceHoweverManyRequestsAskForIt(t *testing.T) {
 	runtime.ReadMemStats(&after)
 	// Compressing for each request costs at least the compressed file for each; once, a small part of it.
 	assert.True(t, (after.TotalAlloc-before.TotalAlloc)/requests < size/4)
+}
+
+func TestTheLanguageOfAnEditorsContentIsTheCodeEditorsWhetherOrNotItIsEdited(t *testing.T) {
+	t.Parallel()
+
+	// Redis is highlighted by the code editor and not coloured by the server: a viewer Code in a table is refused it, and the content of an Editor, which is read in the code editor, takes it.
+	table := webui.Table[snippet]{Title: "T", Loader: webui.RowsLoader[snippet]{Load: func(context.Context) ([]snippet, webui.Loaded) { return nil, webui.Ready() }}, Columns: []webui.Accessor[snippet]{codeIn(snippetView, lang.Redis)}}
+	refuses(t, editorErrors(t, table), "not coloured by the server")
+	_, err := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/e", View: webui.Editor[snippet]{Load: loadSnippet, Content: codeIn(snippetView, lang.Redis)}}}}.Compile("/admin")
+	assert.NoError(t, err)
+	// Awk is the other way about, and is refused for an editor that is edited as well as for one that is read.
+	save := webui.Action[snippet]{Run: func(context.Context, snippet) (webui.Outcome, error) { return webui.Success("x"), nil }}
+	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: codeIn(snippetText, lang.Awk), Submit: save}), "Editor.Content.Language")
+}
+
+func TestAnEditorsContentRefusesWhatHasNoPlaceInAPanel(t *testing.T) {
+	t.Parallel()
+
+	rows := plain(snippetView)
+	rows.Rows = 4
+	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: rows}), "Editor.Content.Rows", "as tall as the window")
+	help := plain(snippetView)
+	help.Help = "x"
+	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: help}), "Editor.Content.Help")
+	ctx := codeWith(snippetView, lang.JSON, ctxFiles(map[string]string{"json/schema.json": "{}"}))
+	refuses(t, editorErrors(t, webui.Editor[snippet]{Load: loadSnippet, Content: ctx}), "no Store")
+}
+
+func TestAnEditorIsOneEditorAndOneTextareaWhateverItsContentCarries(t *testing.T) {
+	t.Parallel()
+
+	body := serve(editorApp(webui.Editor[snippet]{
+		Title: "Config", Load: loadSnippet, Content: codeIn(snippetText, lang.JSON),
+		Submit: webui.Action[snippet]{Run: func(context.Context, snippet) (webui.Outcome, error) { return webui.Success("Saved"), nil }},
+	}), http.MethodGet, "/admin/e").Body.String()
+	assert.Equal(t, strings.Count(body, `data-code-editor`), 1)
+	assert.Equal(t, strings.Count(body, `<textarea`), 1)
+	assert.Contains(t, body, `data-language="json"`)
 }

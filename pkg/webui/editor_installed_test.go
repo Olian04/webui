@@ -22,7 +22,7 @@ func TestAnEditorOrADiffWithoutTheCodeEditorIsACompileError(t *testing.T) {
 	text := String[doc]{Label: "Text", Load: func(d doc) string { return d.Text }}
 	load := func(context.Context) (doc, Loaded) { return doc{}, Ready() }
 	for name, body := range map[string]View{
-		"an Editor": Editor[doc]{Title: "Doc", Load: load, Content: text},
+		"an Editor": Editor[doc]{Title: "Doc", Load: load, Content: Code[doc]{Label: text.Label, Load: text.Load}},
 		"a Diff":    Diff[doc]{Title: "Doc", Load: load, Original: text, Modified: String[doc]{Label: "New", Load: text.Load}},
 	} {
 		_, err := App{Pages: Pages{Page[None]{Path: "/e", View: body}}}.Compile("/admin")

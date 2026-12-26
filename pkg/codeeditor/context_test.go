@@ -27,16 +27,17 @@ func folder() fstest.MapFS {
 
 func contextEditor(fsys fstest.MapFS, language lang.Language, guard func(context.Context, doc) error, secret []byte) http.Handler {
 	return webui.App{Secret: secret, Pages: webui.Pages{webui.Page[webui.None]{Path: "/e", View: webui.Editor[doc]{
-		Title: "Doc", Language: language, Context: fsys,
-		Content: webui.String[doc]{
+		Title: "Doc",
+		Content: webui.Code[doc]{
 			Label: "Text", Load: func(d doc) string { return d.Text }, Store: func(d *doc, v string) { d.Text = v },
+			Language: language,
+			Context:  fsys,
 		},
 		Submit: webui.Action[doc]{
 			Guard: guard,
 			Run:   func(context.Context, doc) (webui.Outcome, error) { return webui.Success("Saved"), nil },
 		},
-		Load: func(context.Context) (doc, webui.Loaded) { return doc{}, webui.Ready() },
-	}}}}.MustCompile("/admin")
+		Load: func(context.Context) (doc, webui.Loaded) { return doc{}, webui.Ready() }}}}}.MustCompile("/admin")
 }
 
 type pageConfig struct {
@@ -157,11 +158,10 @@ func TestTwoEditorsGivenOneFolderHandOverEachFileOnce(t *testing.T) {
 	t.Parallel()
 
 	editor := webui.Editor[doc]{
-		Title: "Doc", Language: lang.TypeScript, Context: folder(),
-		Content: webui.String[doc]{Label: "Text", Load: func(d doc) string { return d.Text }, Store: func(d *doc, v string) { d.Text = v }},
+		Title:   "Doc",
+		Content: webui.Code[doc]{Label: "Text", Load: func(d doc) string { return d.Text }, Store: func(d *doc, v string) { d.Text = v }, Language: lang.TypeScript, Context: folder()},
 		Submit:  webui.Action[doc]{Run: func(context.Context, doc) (webui.Outcome, error) { return webui.Success("Saved"), nil }},
-		Load:    func(context.Context) (doc, webui.Loaded) { return doc{}, webui.Ready() },
-	}
+		Load:    func(context.Context) (doc, webui.Loaded) { return doc{}, webui.Ready() }}
 	second := editor
 	second.Title = "Another"
 	second.Content.Label = "Other text"

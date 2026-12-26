@@ -20,13 +20,13 @@ type doc struct{ Text string }
 
 func editor(language lang.Language) http.Handler {
 	return webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/e", View: webui.Editor[doc]{
-		Title: "Doc", Language: language,
-		Content: webui.String[doc]{
+		Title: "Doc",
+		Content: webui.Code[doc]{
 			Label: "Text", Load: func(d doc) string { return d.Text }, Store: func(d *doc, v string) { d.Text = v },
+			Language: language,
 		},
 		Submit: webui.Action[doc]{Run: func(context.Context, doc) (webui.Outcome, error) { return webui.Success("Saved"), nil }},
-		Load:   func(context.Context) (doc, webui.Loaded) { return doc{}, webui.Ready() },
-	}}}}.MustCompile("/admin")
+		Load:   func(context.Context) (doc, webui.Loaded) { return doc{}, webui.Ready() }}}}}.MustCompile("/admin")
 }
 
 func get(h http.Handler, target string) *httptest.ResponseRecorder {

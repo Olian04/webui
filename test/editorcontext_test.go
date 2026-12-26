@@ -27,7 +27,7 @@ func editorWith(language lang.Language, ctx fstest.MapFS, store bool) webui.Edit
 		content = snippetText
 		submit = webui.Action[snippet]{Run: func(context.Context, snippet) (webui.Outcome, error) { return webui.Success("Saved"), nil }}
 	}
-	return webui.Editor[snippet]{Title: "E", Load: loadSnippet, Content: content, Language: language, Submit: submit, Context: ctx}
+	return webui.Editor[snippet]{Title: "E", Load: loadSnippet, Content: codeWith(content, language, ctx), Submit: submit}
 }
 
 func TestAnEditorContextThatCannotBeUsedIsACompileErrorThatSaysWhy(t *testing.T) {
@@ -38,7 +38,7 @@ func TestAnEditorContextThatCannotBeUsedIsACompileErrorThatSaysWhy(t *testing.T)
 		body  webui.View
 		names []string
 	}{
-		{editorWith(lang.TypeScript, ctxFiles(ts), false), []string{"Editor.Context", "Store"}},
+		{editorWith(lang.TypeScript, ctxFiles(ts), false), []string{"Editor.Content.Context", "Store"}},
 		{editorWith(lang.Go, ctxFiles(ts), true), []string{`"go"`}},
 		{editorWith(lang.JSON, ctxFiles(ts), true), []string{`"json"`}},
 		{editorWith(lang.TypeScript, ctxFiles(map[string]string{"typescript/a.d.ts": "", "a.d.ts": ""}), true), []string{`"a.d.ts"`}},
@@ -48,7 +48,7 @@ func TestAnEditorContextThatCannotBeUsedIsACompileErrorThatSaysWhy(t *testing.T)
 	}
 	for _, tc := range cases {
 		got := editorErrors(t, tc.body)
-		refuses(t, got, append([]string{"Editor.Context"}, tc.names...)...) // each says where it comes from, and what
+		refuses(t, got, append([]string{"Editor.Content.Context"}, tc.names...)...) // each says where it comes from, and what
 	}
 }
 
@@ -57,18 +57,15 @@ func TestEditorsOnOnePageShareOneProgramSoTheyMayNotDisagreeAboutIt(t *testing.T
 
 	a := editorWith(lang.TypeScript, ctxFiles(map[string]string{"typescript/env.d.ts": "declare const x: 1;"}), true)
 	b := editorWith(lang.TypeScript, ctxFiles(map[string]string{"typescript/env.d.ts": "declare const x: 2;"}), true)
-	b.Content = webui.String[snippet]{Label: "Other", Load: snippetText.Load, Store: snippetText.Store}
 	refuses(t, editorErrors(t, webui.Stack{a, b}), "typescript/env.d.ts")
 
 	c := editorWith(lang.TypeScript, ctxFiles(map[string]string{"typescript/tsconfig.json": `{"compilerOptions": {"strict": true}}`}), true)
 	d := editorWith(lang.TypeScript, ctxFiles(map[string]string{"typescript/tsconfig.json": `{"compilerOptions": {"strict": false}}`}), true)
-	d.Content = b.Content
 	refuses(t, editorErrors(t, webui.Stack{c, d}), "compiler options")
 
 	// The same context twice, and a TypeScript editor beside a JavaScript one, are fine.
 	same := ctxFiles(map[string]string{"typescript/env.d.ts": "declare const x: 1;", "javascript/env.d.ts": "declare const y: 2;"})
 	e, f := editorWith(lang.TypeScript, same, true), editorWith(lang.JavaScript, same, true)
-	f.Content = b.Content
 	_, err := webui.App{Pages: webui.Pages{webui.Page[webui.None]{Path: "/e", View: webui.Stack{e, f}}}}.Compile("/admin")
 	assert.NoError(t, err)
 }

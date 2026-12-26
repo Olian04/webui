@@ -69,7 +69,7 @@ func TestAPageWithAnEditorAsksForItsModulesAndFontAsTheHeadIsRead(t *testing.T) 
 	assert.True(t, len(manifest.Preload) >= 3)
 	assert.Equal(t, len(manifest.Fonts), 1)
 
-	body := serve(editorApp(webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: snippetView, Language: lang.JSON}), http.MethodGet, "/admin/e").Body.String()
+	body := serve(editorApp(webui.Editor[snippet]{Title: "Config", Load: loadSnippet, Content: codeIn(snippetView, lang.JSON)}), http.MethodGet, "/admin/e").Body.String()
 	for _, module := range manifest.Preload {
 		assert.Contains(t, body, `<link rel="modulepreload" href="/admin/_webui/monaco/`+module+`" fetchpriority="low">`)
 	}

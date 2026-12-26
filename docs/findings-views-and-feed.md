@@ -55,7 +55,7 @@ Pushback on the framing: item Actions and grouping are not "Feed"-specific (any 
 2. **Item actions first?** (Recommended: yes, small, and the demo needs it.)
 3. **Grouping and nesting: in the model (`Group`, `Parent` funcs) or in the view?**
 4. **Live append: wanted at all?** If yes: cursor poll that appends, or a stream?
-5. **Editor:** express it over `Form{Code}` (webui-47w) and drop its viewer mode, or keep it? (A separate, smaller change.)
+5. **Editor:** (its `Content` is now a `Code`, with the language and the context on it; the panel stays) express it over `Form{Code}` (webui-47w) and drop its viewer mode, or keep it? (A separate, smaller change.)
 
 ## 4. The owner's notes on these findings, and what they change
 

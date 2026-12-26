@@ -13,13 +13,16 @@ import (
 // syntax as you type) is only offered to an editor that can be edited, and only because
 // this program imports pkg/codeeditor/json; without that import the editor still highlights.
 var (
-	ConfigText = webui.String[Config]{
+	ConfigText = webui.Code[Config]{
 		Label: "Configuration",
 		Load:  func(c Config) string { return c.Current },
 		Store: func(c *Config, v string) { c.Current = v },
 		// The text is bounded, as any field is: Rules apply to what is saved.
 		Required: true,
 		Rules:    webui.StringRules{MaxLen: 64 << 10},
+		// What the text is written in, and what its language service is given besides it.
+		Language: lang.JSON,
+		Context:  editorContext,
 	}
 	// A viewer's accessor has no Store, so an Editor or a Diff built on it only reads.
 	DeployedText = webui.String[Config]{
@@ -37,9 +40,7 @@ var ConfigEditor = webui.Editor[Config]{
 	Description: "An Editor with a Store on its Content. JSON, so its language service checks the syntax: break a bracket to see it. Its Context holds a schema, so a value that does not fit is marked too: try a sample of 2, a sink kind that is not stdout, file or http, or a missing listen.",
 	Load:        func(context.Context) (Config, webui.Loaded) { return service.Config(), webui.Ready() },
 
-	Content:  ConfigText,
-	Language: lang.JSON,
-	Context:  editorContext,
+	Content: ConfigText,
 	Submit: webui.Action[Config]{
 		Guard: canEdit[Config],
 		Run: func(_ context.Context, c Config) (webui.Outcome, error) {
